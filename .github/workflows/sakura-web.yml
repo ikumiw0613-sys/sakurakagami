@@ -14,8 +14,45 @@ concurrency:
   group: sakura-web-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  settings:
+    if: github.repository == 'ikumiw0613-sys/sakurakagami' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.WEB_BUILD != 'false')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - name: Check configuration without printing credentials
+        id: check
+        env:
+          LICENSE_OK: ${{ secrets.UNITY_LICENSE != '' }}
+          EMAIL_OK: ${{ secrets.UNITY_EMAIL != '' }}
+          PASSWORD_OK: ${{ secrets.UNITY_PASSWORD != '' }}
+          TOKEN_OK: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          DEPLOY: ${{ inputs.deploy == true || (github.event_name == 'push' && vars.CLOUDFLARE_AUTO_DEPLOY != 'false') }}
+        run: |
+          python3 - <<'PY'
+          import os
+          env = os.environ
+          keys = {"LICENSE_OK":"UNITY_LICENSE", "EMAIL_OK":"UNITY_EMAIL", "PASSWORD_OK":"UNITY_PASSWORD"}
+          missing = [key for flag, key in keys.items() if env[flag] != "true"]
+          build = not missing
+          deploy = env["DEPLOY"] == "true"
+          if deploy and env["TOKEN_OK"] != "true":
+              missing.append("CLOUDFLARE_API_TOKEN")
+          publish = deploy and not missing
+          with open(env["GITHUB_OUTPUT"], "a") as out:
+              print(f"build={str(build).lower()}", file=out)
+              print(f"publish={str(publish).lower()}", file=out)
+          with open(env["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(f"Build requested: {build} / Deploy requested and configured: {publish}", file=summary)
+              if missing:
+                  print("::warning::Missing repository secrets: " + ", ".join(missing))
+                  print("\nMissing repository secrets: " + ", ".join(missing), file=summary)
+          PY
   build:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.WEB_BUILD == 'true')
+    needs: settings
+    if: needs.settings.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -57,10 +94,9 @@ jobs:
           retention-days: 7
           compression-level: 0
   cloudflare:
-    needs: build
-    if: inputs.deploy == true || (github.event_name == 'push' && vars.CLOUDFLARE_AUTO_DEPLOY == 'true')
+    needs: [settings, build]
+    if: needs.settings.outputs.publish == 'true'
     runs-on: ubuntu-24.04
-    environment: cloudflare
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +116,7 @@ jobs:
       - name: Publish Worker and static assets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '9104b440bc5e4320d4b2da4ae3a0e150' }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
