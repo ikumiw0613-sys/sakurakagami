@@ -2,7 +2,9 @@
 
 ブラウザで遊べる和風ファンタジー 3D アクション RPG。Unity 6(URP)で作り、WebGL で書き出します。
 
-いま遊べるのは最初の舞台「桜の社」です。主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。大鳥居の妖狐に近づくと、刀での戦いが始まります。
+いま遊べるのは最初の舞台「桜の社」です。主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。狐火の道へ進むと狐面の小妖が3体現れ、すべて倒すと、大鳥居の下の水鏡から妖狐が現れます。
+
+目覚めから結びまで、第一章の物語が5つの会話で進みます。会話はクリックで次へ、Enter でまるごと飛ばせます。同じ会話は、ページを開き直すまで繰り返しません。
 
 ## 操作
 
@@ -12,10 +14,10 @@
 | 左クリック(J) | 斬る(5段)。長押しで居合の溜め、離して斬る |
 | 右クリック(K) | 防御。当たる直前(0.2秒以内)に押すと弾き、0.08秒以内なら完全弾き |
 | F | 鏡転。鏡影と自分の場所を入れ替える(空中や、斬っている途中でも) |
-| E | 断妖。霊障が崩れた妖狐の近くで、大技を決める |
+| E | 断妖。霊障が崩れた敵の近くで、とどめの大技を決める |
 | Q | 奥義「千本夜桜」。桜の紋が5枚たまると出せる |
 | Shift / C | 瞬歩、押し続けるとダッシュ / ゆっくり歩く |
-| ホイールを押す(Tab) | ロックオン |
+| ホイールを押す(Tab) | ロックオン。相手が複数なら、押すたびに次へ移り、ひと回りで外れる |
 | X | 抜刀・納刀(戦いのあとは自動で納めます) |
 | Space | ジャンプ |
 | マウス / ホイール | 視点 / カメラの距離 |
@@ -23,8 +25,20 @@
 | 1〜5 / 0 | 表情 / 表情を戻す |
 | Esc | 設定(画質、視点の速さ) |
 | クリック / Enter | 倒れたあとのやり直し / 勝ったあとの再戦 |
+| 会話中のクリック(Space、J) / Enter | 次の行へ / 場面ごと飛ばす |
 
 マウスを固定できない環境でも、マウスを動かせば見回せます。
+
+画質は、内蔵グラフィックのパソコンでは「軽い」から始まり、遊んでいる途中で遅くなると自動で下がります(`Quality.cs`)。120Hz 以上の画面では、発熱を抑えるため 60〜83fps で描きます(`index.html`)。
+
+## 小妖の技
+
+| 技 | しのぎ方 |
+| --- | --- |
+| 斬り込み(1〜2回) | 光った直後に弾く。完全弾きなら1回で崩れる |
+| 狐火(1つ) | 斬るか弾くと跳ね返り、大きく効く。溜めている間に斬ると消える |
+
+同時に攻めてくるのは1体だけです。崩れた小妖に断妖(E)を決めると、1回で倒せます。小妖をすべて倒すと体力が全快し、妖狐との戦いになります。妖狐に負けたときは、妖狐からやり直せます。
 
 ## 妖狐の技
 
@@ -60,16 +74,17 @@
 
 | 直したいもの | 場所 | 反映 |
 | --- | --- | --- |
-| 建物、木、地形、妖狐の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox`(引数なしで全部) |
+| 建物、木、地形、妖狐と小妖の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox koyo:koyo`(引数なしで全部) |
 | つぐみの剣戟の動き | `Assets/Game/Editor/MotionForge.Keys.cs` | `bash Tools/unity.sh MotionForge.Build`。見え方は `MotionSheet.Run` で `Shots/` に出ます |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
-| 戦いの強さ、技 | `Assets/Game/Scripts/Combat/`(妖狐は `FoxBoss.cs`、段ごとの威力は `SlashAction.cs`) | そのまま |
+| 物語の台本、表情、構図 | `Assets/Game/Story/story.txt` | `python Tools/make_story.py` のあと `SceneBuilder` |
+| 戦いの強さ、技 | `Assets/Game/Scripts/Combat/`(妖狐は `FoxBoss.cs`、小妖は `Koyo.cs` と `KoyoPack.cs`、段ごとの威力は `SlashAction.cs`) | そのまま |
 | 模様の画像 | `Tools/make_textures.py` | `python Tools/make_textures.py` |
 | 配置、光、材質 | `Assets/Game/Editor/SceneBuilder.cs` | Unity のメニュー「桜鏡」 |
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-story` で物語の通し)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
@@ -94,12 +109,15 @@
 | `PlayerCombat` | 抜刀しているか、ロックオン、攻撃を受けたときの判定(弾き・見切り) |
 | `SlashAction` `IaiAction` `DodgeAction` `GuardAction` `HurtAction` `DownAction` `SheatheAction` | 行動1つずつ |
 | `MirrorSelf` / `MirrorImage` | 直前の攻撃の記憶と鏡影の出し入れ / 鏡影1体 |
-| `FlipAction` `ExecuteAction` `OugiAction` | 鏡転、断妖、奥義 |
+| `FlipAction` `ExecuteAction` `RendAction` `OugiAction` | 鏡転、妖狐への断妖、小妖への断妖、奥義 |
+| `Foe` | 敵の共通の土台。継承すると、ロックオン・鏡影・奥義・狐火の相手になる |
 | `Cut` / `Trails` | ひと振りの決まりごとと当たり判定 / 剣閃 |
 | `Sword` / `CombatFx` / `CombatSound` / `CombatHud` | 刀 / 粒と光 / 音 / 画面表示 |
 | `CombatTime` | ヒットストップと、見切りの遅い時間。敵や弾は `Time.deltaTime * CombatTime.World` で動かす |
 | `FoxBoss`(第二形態は `FoxBoss.Second.cs`) / `FoxRig` / `FoxFire` | 妖狐の技と体力 / 四つ足の動き / 狐火 |
-| `Duel` | 始まり、勝ち負け、やり直し |
+| `Koyo` / `KoyoPack` / `KoyoRig` | 小妖1体 / 攻める順番 / 体の動き |
+| `Duel` | 始まり、勝ち負け、やり直し、物語の場面を出す時 |
+| `Story` | 会話の進行、字幕、構図 |
 
 行動は `PlayerAction` を継承した部品をつぐみに付けて足します。見本は `Combat/SampleAttack.cs` です(テスト専用で、ゲームには入りません)。攻撃を受ける側は `IDamageable` を持ちます(簡単な的なら `Combat/Health.cs` を付けるだけ)。ポーズ中は `Time.timeScale` が 0 になるので、敵も `Time.deltaTime` で動かせば一緒に止まります。
 

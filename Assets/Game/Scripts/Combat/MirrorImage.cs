@@ -19,7 +19,7 @@ public class MirrorImage : MonoBehaviour
     readonly HashSet<IDamageable> hit = new HashSet<IDamageable>();
     readonly List<Vector3> hits = new List<Vector3>();
     MaterialPropertyBlock look;
-    FoxBoss foe;
+    Foe foe;
     MirrorSelf owner;
     Stage stage;
     int next;
@@ -40,7 +40,7 @@ public class MirrorImage : MonoBehaviour
     }
 
     /// <summary>その場に現れて、斬撃を再現し始める</summary>
-    public void Appear(Vector3 at, Quaternion facing, List<(Cut, float)> replay, FoxBoss target, MirrorSelf from, int wallMask)
+    public void Appear(Vector3 at, Quaternion facing, List<(Cut, float)> replay, Foe target, MirrorSelf from, int wallMask)
     {
         transform.SetPositionAndRotation(at, facing);
         foe = target;
@@ -122,7 +122,15 @@ public class MirrorImage : MonoBehaviour
         animator.CrossFadeInFixedTime(c.state, .04f, 0, 0);
     }
 
-    bool Target => foe && foe.Lockable;
+    // 狙っていた相手が倒れたら、いちばん近い相手へ移る
+    bool Target
+    {
+        get
+        {
+            if (foe && !foe.Fighting) { var next = Foe.Nearest(transform.position, 14, f => f.Lockable); if (next) foe = next; }
+            return foe && foe.Lockable;
+        }
+    }
     Vector3 ToFoe()
     {
         var d = Target ? foe.Closest(transform.position) - transform.position : Vector3.zero;

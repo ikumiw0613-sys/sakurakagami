@@ -11,6 +11,7 @@ public class OugiAction : PlayerAction
     const float Spread = .35f, Gather = .55f, Release = 1.45f, SlashEnd = 1.98f, Sheathe = 2.06f, Click = 2.65f, End = 3.0f;
     const float SheatheSkip = .74f;   // 納刀の動きは、切っ先を鞘に当てたところから使う
     const int Count = 7;
+    const float Circle = 10;          // 効く範囲 (m)
 
     public MirrorImage model;         // 姿を写し取るための鏡影
     public Material ghost;
@@ -20,7 +21,7 @@ public class OugiAction : PlayerAction
     PlayerCombat combat;
     readonly List<Mesh> shapes = new List<Mesh>();
     MaterialPropertyBlock look, plate;
-    FoxBoss fox;
+    Foe fox;
     Vector3 centre;
     float time, angle0;
     int slashes, step;
@@ -41,7 +42,7 @@ public class OugiAction : PlayerAction
     /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
     public bool Ready => combat.Crest >= PlayerCombat.CrestMost && combat.Foe && combat.Foe.Lockable && Player.Motor.OnGround && Player.Allows(this);
     public override bool CanStart(in PlayerCommands c) => c.ultimate && Ready;
-    public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is ExecuteAction);
+    public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is ExecuteAction || now is RendAction);
 
     public override void Enter()
     {
@@ -122,7 +123,9 @@ public class OugiAction : PlayerAction
         Player.View.Shake(.3f);
         CombatTime.Slow(0, 1);
         combat.Mirror.Still = false;
-        fox.TakeDamage(new Damage { amount = Amount, posture = Posture, point = at, direction = transform.forward, source = gameObject });
+        // 水鏡の中にいる相手すべてに効く
+        foreach (var f in new List<Foe>(Foe.All))
+            if (f.Lockable && f.Distance(centre) < Circle) f.TakeDamage(new Damage { amount = Amount, posture = Posture, point = f.LockPoint, direction = f == fox ? transform.forward : f.transform.position - centre, source = gameObject });
     }
 
     Vector3 Seat(int i)

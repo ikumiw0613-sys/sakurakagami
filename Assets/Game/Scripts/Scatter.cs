@@ -4,7 +4,7 @@ using System.Collections.Generic; using UnityEngine; using UnityEngine.Rendering
 public class Scatter : MonoBehaviour
 {
     [System.Serializable] public class Set { public Mesh mesh; public Material[] mats; public Matrix4x4[] m; public float maxDist = 400, cell = 24; public bool shadow; public int layer; }
-    public Set[] sets; public float distScale = 1; class Cell { public Set s; public Matrix4x4[] m; public Bounds b; } List<Cell> cells;
+    public Set[] sets; public float distScale = 1, coarse = 1; class Cell { public Set s; public Matrix4x4[] m; public Bounds b; } List<Cell> cells;
     void OnEnable() => cells = null;
     void Build()
     {
@@ -19,6 +19,6 @@ public class Scatter : MonoBehaviour
     public void Draw(Camera cam)
     {
         if (cells == null) Build(); if (!cam) return; var p = cam.transform.position;
-        foreach (var c in cells) { if (Mathf.Sqrt(c.b.SqrDistance(p)) > c.s.maxDist * distScale) continue; for (int i = 0; i < c.s.mats.Length; i++) { var r = new RenderParams(c.s.mats[i]) { worldBounds = c.b, layer = c.s.layer, receiveShadows = true, shadowCastingMode = c.s.shadow && Mathf.Sqrt(c.b.SqrDistance(p)) < 45 ? ShadowCastingMode.On : ShadowCastingMode.Off }; Graphics.RenderMeshInstanced(r, c.s.mesh, i, c.m); } }
+        foreach (var c in cells) { if (Mathf.Sqrt(c.b.SqrDistance(p)) > c.s.maxDist * distScale) continue; for (int i = 0; i < c.s.mats.Length; i++) { var r = new RenderParams(c.s.mats[i]) { forceMeshLod = (short)Mathf.Min(c.s.mesh.lodCount - 1, Mathf.Sqrt(c.b.SqrDistance(p)) * coarse / 38), worldBounds = c.b, layer = c.s.layer, receiveShadows = true, shadowCastingMode = c.s.shadow && Mathf.Sqrt(c.b.SqrDistance(p)) < 45 ? ShadowCastingMode.On : ShadowCastingMode.Off }; Graphics.RenderMeshInstanced(r, c.s.mesh, i, c.m); } }
     }
 }

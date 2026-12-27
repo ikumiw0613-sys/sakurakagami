@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -20,7 +21,8 @@ public class PlayerCombat : MonoBehaviour
     public MirrorSelf Mirror { get; private set; }
     /// <summary>たまった桜の紋(0〜5)。斬る・弾く・見切るとたまる</summary>
     public float Crest { get; private set; }
-    public FoxBoss Foe { get; set; }
+    /// <summary>いま向き合っている相手。ロックオン中は固定し、そうでなければ近さと向きで選び直す</summary>
+    public Foe Foe { get; set; }
     public bool Armed => player.Anim.Armed;
     /// <summary>ロックオン中か</summary>
     public bool Locked { get; private set; }
@@ -33,7 +35,7 @@ public class PlayerCombat : MonoBehaviour
     public bool Moving { get; private set; }
     public bool HoldingDash { get; private set; }
     /// <summary>戦いから離れて落ち着いているか(自動で納刀する)</summary>
-    public bool Calm => clock > calmAt && !(Foe && Foe.Fighting);
+    public bool Calm => clock > calmAt && !Foe.AnyFighting;
 
     PlayerController player;
     DodgeAction dodge;
@@ -42,6 +44,7 @@ public class PlayerCombat : MonoBehaviour
     DownAction down;
     float clock, attackAt = -9, stepAt = -9, guardAt = -9, flipAt = -9, finishAt = -9, ultimateAt = -9, counterUntil = -9, safeUntil = -9, calmAt;
     bool relock;
+    readonly HashSet<Foe> seen = new HashSet<Foe>();   // ロックオンの切り替えで、もう回った相手
 
     void Awake()
     {
@@ -77,14 +80,54 @@ public class PlayerCombat : MonoBehaviour
         HoldingDash = c.dash;
         StepDirection = Moving ? Quaternion.Euler(0, player.View.Heading, 0) * new Vector3(c.move.x, 0, c.move.y).normalized : Vector3.zero;
 
-        if (c.lockOn) Locked = !Locked && Foe && Foe.Lockable;
-        if (Locked && !(Foe && Foe.Lockable)) { Locked = false; relock = Foe && Foe.Fighting; }   // 水の中へ消えた相手は、また現れたら追う
+        if (c.lockOn) NextLock();
+        if (Locked && !(Foe && Foe.Lockable))
+        {
+            Locked = false;
+            relock = Foe && Foe.Fighting;   // 水の中へ消えた相手は、また現れたら追う
+            var next = relock ? null : Foe.Nearest(transform.position, 20, f => f.Lockable);
+            if (next) { Foe = next; Locked = true; seen.Clear(); seen.Add(next); }   // 倒したら、次の相手へ
+        }
         if (relock && !(Foe && Foe.Fighting)) relock = false;
         if (relock && Foe.Lockable) { Locked = true; relock = false; }
+        if (!Locked && !relock) Pick();
         player.View.Target = Locked ? Foe.LockPoint : (Vector3?)null;
     }
 
-    public void LockOn() => Locked = Foe && Foe.Lockable;
+    public void LockOn()
+    {
+        if (!(Foe && Foe.Lockable)) Pick();
+        Locked = Foe && Foe.Lockable;
+        seen.Clear();
+        if (Locked) seen.Add(Foe);
+    }
+
+    // ロックオンのボタン: 押すたびに次の相手へ移り、ひと回りすると外れる
+    void NextLock()
+    {
+        if (!Locked) { Pick(); LockOn(); return; }
+        var next = Foe.Nearest(transform.position, 20, f => f.Lockable && !seen.Contains(f));
+        if (!next) { Locked = false; return; }
+        Foe = next;
+        seen.Add(next);
+    }
+
+    // 進もうとしている(または向いている)方の、近い相手を選ぶ。いまの相手を少しひいきして、目移りを防ぐ
+    void Pick()
+    {
+        var way = StepDirection == Vector3.zero ? transform.forward : StepDirection;
+        Foe best = null;
+        float least = 99;
+        foreach (var f in Foe.All)
+        {
+            if (!f.Lockable) continue;
+            float score = f.Distance(transform.position) + Vector3.Angle(way, Flat(f.transform.position - transform.position)) * .035f - (f == Foe ? 1 : 0);
+            if (score >= least) continue;
+            least = score;
+            best = f;
+        }
+        if (best) Foe = best;
+    }
     /// <summary>まだ使っていない攻撃・瞬歩の入力があるか</summary>
     public bool AttackWaiting => clock - attackAt < AttackBuffer;
     public bool StepWaiting => clock - stepAt < StepBuffer;

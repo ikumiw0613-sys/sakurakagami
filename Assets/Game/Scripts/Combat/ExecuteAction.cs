@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 断妖(E)。霊障が崩れた妖狐の前足を駆け上がり、頭の上で身をひるがえして、面を斬り裂く。
+/// 断妖(E)・妖狐。霊障が崩れた妖狐の前足を駆け上がり、頭の上で身をひるがえして、面を斬り裂く。
 /// 通り道は妖狐の体に合わせて毎回決めるので、どこから始めてもつながる。
 /// </summary>
 public class ExecuteAction : PlayerAction
@@ -24,14 +24,14 @@ public class ExecuteAction : PlayerAction
     }
 
     /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
-    public bool Ready => combat.Foe && combat.Foe.CanExecute && Player.Motor.OnGround && Player.Allows(this) && (combat.Foe.Closest(transform.position) - transform.position).magnitude < Range;
+    public bool Ready => combat.Foe is FoxBoss f && f.CanExecute && Player.Motor.OnGround && Player.Allows(this) && (f.Closest(transform.position) - transform.position).magnitude < Range;
     public override bool CanStart(in PlayerCommands c) => c.finish && Ready;
-    public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is OugiAction);
+    public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is OugiAction || now is RendAction);
 
     public override void Enter()
     {
         combat.UseFinish();
-        fox = combat.Foe;
+        fox = (FoxBoss)combat.Foe;
         fox.Hold(true);
         combat.Mirror.Still = true;   // 斬るまでは、鏡影も手を出さない
         time = 0;

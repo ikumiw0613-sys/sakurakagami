@@ -24,6 +24,10 @@ public partial class FoxBoss
     public bool Lurking => Now == Act.Lurk;
     /// <summary>断妖を受けられる状態か</summary>
     public bool CanExecute => Broken && !held && !executed;
+    /// <summary>会話のあいだ、面が割れたあとの姿のまま待たせる</summary>
+    public bool Hushed { get; set; }
+    /// <summary>吠え終わり、話し始められるか</summary>
+    public bool Unveiled => Now == Act.Unmask && time > UnmaskEnd - .4f;
     bool Untouchable => Now == Act.Rouse || Now == Act.Unmask || Now == Act.Sink || Now == Act.Lurk;
 
     bool held, executed;
@@ -121,6 +125,7 @@ public partial class FoxBoss
             player.View.Shake(.22f);
             for (int i = 0; i < 4; i++) SakuraWorld.Ripple(transform.position + Forward * i, 1.6f);
         }
+        if (Hushed) { time = Mathf.Min(time, UnmaskEnd); return; }
         var right = transform.right;
         player.View.Stage(transform.position + Forward * Mathf.Lerp(9.2f, 8.2f, time / UnmaskEnd) + right * 2.4f + Vector3.up * 1.2f, LockPoint + Vector3.up * Mathf.Lerp(-.1f, .7f, roar), 40);
         if (time > UnmaskEnd) Dive();

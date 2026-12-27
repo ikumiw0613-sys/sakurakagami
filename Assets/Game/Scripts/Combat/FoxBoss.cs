@@ -6,9 +6,9 @@ using Random = UnityEngine.Random;
 /// 白面の妖狐。間合いを見て、前足の薙ぎ払い(弾く)・突進(瞬歩でかわす)・狐火(斬るか弾いて返す)を使い分ける。
 /// 体力と別に霊障(体勢)を持ち、0 になるとしばらく崩れて動けない。第二形態と断妖は FoxBoss.Second.cs。
 /// </summary>
-public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
+public partial class FoxBoss : Foe
 {
-    public enum Act { Rest, Rouse, Stalk, Sweep, Charge, Fire, Hop, Recoil, Broken, Beaten, Unmask, Sink, Lurk, Pounce }
+    public enum Act { Rest, Rouse, Stalk, Sweep, Charge, Fire, Hop, Recoil, Broken, Beaten, Unmask, Sink, Lurk, Pounce, Emerge }
 
     [Header("強さ")] public float maxHealth = 3000, maxPosture = 100;
     public float sweepDamage = 15, chargeDamage = 26, fireDamage = 9, brokenBonus = 1.6f;
@@ -25,12 +25,13 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     public float Health { get; private set; }
     public float Posture { get; private set; }
     public Act Now { get; private set; } = Act.Rest;
-    public bool Fighting => Now != Act.Rest && Now != Act.Beaten;
-    public bool Lockable => Fighting && !Untouchable;
-    public bool Broken => Now == Act.Broken;
+    public override bool Fighting => Now != Act.Rest && Now != Act.Beaten && Now != Act.Emerge;
+    public override bool Lockable => Fighting && !Untouchable;
+    public override bool Broken => Now == Act.Broken;
     /// <summary>防げない攻撃の予兆が出ているか(赤い印)</summary>
-    public bool Danger => Now == Act.Charge && time < ChargeStart;
-    public float ActTime => time;
+    public override bool Danger => Now == Act.Charge && time < ChargeStart;
+    public override float ActTime => time;
+    public override string Doing => Now.ToString();
     public event Action Defeated, Struck;
     /// <summary>自動テスト用: 次に出す技を決める。null なら自分で選ぶ</summary>
     public Act? Order { get; set; }
@@ -47,7 +48,7 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     float[] emit;
 
     Vector3 Forward => -transform.forward;   // モデルの顔は -Z を向いている
-    public Vector3 LockPoint => rig.Head.position + Vector3.down * .35f;
+    public override Vector3 LockPoint => rig.Head.position + Vector3.down * .35f;
 
     void Awake()
     {
@@ -103,7 +104,7 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
 
     // ---- 当たり ----
     /// <summary>体の表面でいちばん近いところ(高さは無視)</summary>
-    public Vector3 Closest(Vector3 from)
+    public override Vector3 Closest(Vector3 from)
     {
         Vector3 a = transform.TransformPoint(0, 0, 2.2f), b = transform.TransformPoint(0, 0, -3.5f);
         a.y = b.y = from.y;
@@ -115,7 +116,7 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     }
     static float Girth(float u) => Mathf.Lerp(1.35f, .85f, Mathf.InverseLerp(.6f, 1, u));
 
-    public bool TakeDamage(in Damage d)
+    public override bool TakeDamage(in Damage d)
     {
         if (!Lockable || held || player.Combat.Health.Dead) return false;   // 断妖を受けている間と、つぐみが倒れたあとは、ほかの攻撃で決着しない
         bool broken = Broken;
@@ -163,7 +164,7 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     }
 
     /// <summary>弾かれた: 霊障が削れ、完全弾きなら大きくのけぞる</summary>
-    public void Deflected(bool perfect, Vector3 from)
+    public override void Deflected(bool perfect, Vector3 from)
     {
         if (!Lockable || Broken) return;
         Weaken(perfect ? 26 : 13);
@@ -203,9 +204,10 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
                 case Act.Sink: want = DoSink(dt); break;
                 case Act.Lurk: want = DoLurk(dt); break;
                 case Act.Pounce: want = DoPounce(dt); break;
+                case Act.Emerge: DoEmerge(); break;
             }
             velocity = Now == Act.Hop || Now == Act.Pounce ? Vector3.zero : Vector3.Lerp(velocity, want, 1 - Mathf.Exp(-(Now == Act.Charge ? 14 : 5) * dt));
-            if (Now != Act.Rest && Now != Act.Hop && Now != Act.Rouse && Now != Act.Sink && Now != Act.Pounce) Travel(dt);
+            if (Now != Act.Rest && Now != Act.Emerge && Now != Act.Hop && Now != Act.Rouse && Now != Act.Sink && Now != Act.Pounce) Travel(dt);
             rig.Velocity = transform.InverseTransformDirection(velocity);
             rig.Turn = yawSpeed;
         }
@@ -531,6 +533,7 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     // 体の中へ入り込んだら外へ押し出す。突進中は、かわした相手を引きずらないように止める
     void PushPlayer(float dt)
     {
+        if (Hidden || Now == Act.Emerge) return;
         if (Now == Act.Charge && time > ChargeStart && chargeLeft > 0 || (Now == Act.Hop || Now == Act.Pounce) && !landed || Now == Act.Rouse || Now == Act.Lurk || Now == Act.Sink || held) return;
         var p = player.transform.position;
         if (p.y > 2.6f) return;

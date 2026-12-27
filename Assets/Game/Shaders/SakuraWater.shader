@@ -14,7 +14,7 @@ Shader "Sakura/Water"
             #include "Sakura.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
-            TEXTURE2D(_Normal); SAMPLER(sampler_Normal); TEXTURE2D(_SkReflection); SAMPLER(sampler_SkReflection); float4 _SkRipple[16];
+            TEXTURE2D(_Normal); SAMPLER(sampler_Normal); TEXTURE2D(_SkReflection); SAMPLER(sampler_SkReflection); float4 _SkRipple[16]; float _SkStill;
             CBUFFER_START(UnityPerMaterial) float4 _Deep, _Shallow; float _Absorb, _Wave, _Refl; CBUFFER_END
             struct V { float4 cs : SV_POSITION; float3 wp : TEXCOORD0; float4 sp : TEXCOORD1; };
             V vert(float4 p : POSITION) { V o; o.wp = TransformObjectToWorld(p.xyz); o.cs = TransformWorldToHClip(o.wp); o.sp = ComputeScreenPos(o.cs); return o; }
@@ -27,11 +27,12 @@ Shader "Sakura/Water"
                 {   // 足元や花びらの波紋
                     float4 r = _SkRipple[k]; float a = t - r.z; float2 q = p - r.xy; float l = length(q) + 1e-4; float R = a * .95; float e = exp(-a * 1.5) * r.w * step(0, a) * step(a, 4) * exp(-pow(abs(l - R) * 5.5, 2)) ; float s = sin((l - R) * 26); n += q / l * s * e * .55; ring += saturate(s) * e;
                 }
+                n *= 1 - .93 * _SkStill;   // 物語の見せ場で、水が鏡のように静まる
                 float3 N = normalize(float3(n.x, 1, n.y)); float raw = SampleSceneDepth(uv); float sd = LinearEyeDepth(raw, _ZBufferParams), wd = i.sp.w; float thick = max(sd - wd, 0);
                 float2 off = n * .09 / (1 + d * .06) * saturate(thick * 6); float2 ruv = uv + off; float sd2 = LinearEyeDepth(SampleSceneDepth(ruv), _ZBufferParams); if (sd2 < wd) { ruv = uv; sd2 = sd; } float th = max(sd2 - wd, 0);
                 float3 under = SampleSceneColor(ruv); float dep = th * saturate(v.y + .05); under *= exp(-dep * _Absorb * (1 - _Shallow.rgb)); under = lerp(under, _Deep.rgb, 1 - exp(-dep * _Absorb * .55));
                 float2 rfl = float2(uv.x, 1 - uv.y) + float2(n.x, -abs(n.y) * 1.8) * .16 / (1 + d * .025); float3 R = SAMPLE_TEXTURE2D(_SkReflection, sampler_SkReflection, rfl).rgb;
-                float nv = saturate(dot(N, v)); float fr = .08 + .92 * pow(1 - nv, 2.6); fr = saturate(fr * 1.12) * _Refl; under *= lerp(1, float3(.10, .05, .07), _SkDark); fr = lerp(fr, .30 + .70 * fr, _SkDark); float3 c = lerp(under, R * lerp(float3(.86, .93, 1.06), float3(1.02, .92, .95), _SkDark), fr);   // 闇では水が黒い鏡になる
+                float nv = saturate(dot(N, v)); float fr = .08 + .92 * pow(1 - nv, 2.6); fr = saturate(fr * 1.12) * _Refl; under *= lerp(1, float3(.10, .05, .07), _SkDark); fr = lerp(fr, .30 + .70 * fr, _SkDark); fr = lerp(fr, .72 + .28 * fr, _SkStill); float3 c = lerp(under, R * lerp(float3(.86, .93, 1.06), float3(1.02, .92, .95), _SkDark), fr);   // 闇では水が黒い鏡になる
                 Light L = GetMainLight(TransformWorldToShadowCoord(i.wp)); float3 N3 = normalize(float3(n.x * 2.2, 1, n.y * 2.2)); float g = pow(saturate(dot(N3, normalize(L.direction + v))), 260); c += L.color * smoothstep(.45, .8, g) * .55 * L.shadowAttenuation;
                 float edge = (1 - smoothstep(.0, .055, th)) * smoothstep(.30, .62, Noise(p * .5 + t * .015).g + .12); c += _SkSky.rgb * edge * .35; c += _SkSky.rgb * ring * .9; c += LampLight(i.wp, N, .4) * .035;
                 return half4(Air(c, i.wp), 1);

@@ -22,6 +22,7 @@ public class PlayerCamera : MonoBehaviour
     Vector3 stageAt, stageLook;
     float stageFov;
     int stageFrame = -9;
+    bool cut;
 
     void Awake()
     {
@@ -42,16 +43,21 @@ public class PlayerCamera : MonoBehaviour
     /// <summary>画面を揺らす。強さは m のずれ</summary>
     public void Shake(float power) => shake = Mathf.Max(shake, power);
 
+    /// <summary>次の Stage を、なめらかに移らず、その場で切り替える</summary>
+    public void Cut() => cut = true;
+
     /// <summary>見せ場の構図。毎フレーム呼んでいる間だけ、いつものカメラから移る</summary>
     public void Stage(Vector3 at, Vector3 look, float wideness, float rate = 5)
     {
-        bool fresh = stage <= 0 || rate > 20 && stageRate <= 20;
+        bool fresh = cut || stage <= 0 || rate > 20 && stageRate <= 20;
         float k = fresh ? 1 : 1 - Mathf.Exp(-9 * Time.deltaTime);
         stageAt = Vector3.Lerp(stageAt, at, k);
         stageLook = Vector3.Lerp(stageLook, look, k);
         stageFov = wideness;
         stageRate = rate;
         stageFrame = Time.frameCount;
+        if (cut) stage = 1;
+        cut = false;
     }
 
     /// <summary>つぐみの向いている方を見る位置へ、いつものカメラを回しておく</summary>

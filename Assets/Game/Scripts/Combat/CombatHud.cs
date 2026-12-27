@@ -4,17 +4,19 @@ using UnityEngine.UI;
 /// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
 public class CombatHud : MonoBehaviour
 {
-    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask }
+    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin }
     public PlayerController player;
     public FoxBoss fox;
+    public KoyoPack pack;
     public Texture2D petal, foxName, danger, retry, rematch, keyFlip, keyExecute, keyOugi;
     public Texture2D[] words;   // Word の順
 
     static CombatHud I;
     static readonly Color Rose = new Color(1, .56f, .72f), Cyan = new Color(.45f, .85f, 1), Dark = new Color(.03f, .04f, .14f, .62f), Pale = new Color(1, .95f, .98f);
 
-    class Bar { public CanvasGroup group; public RectTransform fill, trail; public Image image; public float shown = 1; }
+    class Bar { public CanvasGroup group; public RectTransform fill, trail, back; public Image image; public float shown = 1; }
     Bar life, foe, posture;
+    (Bar life, Bar posture)[] small;   // 小妖の頭の上
     RawImage mark, warn, word, hint, flip, finish, ougi;
     readonly RawImage[] crest = new RawImage[PlayerCombat.CrestMost], crestBack = new RawImage[PlayerCombat.CrestMost];
     readonly float[] crestPop = new float[PlayerCombat.CrestMost];
@@ -27,9 +29,12 @@ public class CombatHud : MonoBehaviour
     /// <summary>暗転の濃さ(0〜1)</summary>
     public float Fade { get; set; }
     public Texture2D Hint { get; set; }
+    /// <summary>会話のあいだ、戦いの表示を消しておく</summary>
+    public bool Hidden { get; set; }
 
     FlipAction flipArt;
     ExecuteAction finishArt;
+    RendAction rendArt;
     OugiAction ougiArt;
 
     void Awake()
@@ -37,6 +42,7 @@ public class CombatHud : MonoBehaviour
         I = this;
         flipArt = player.GetComponent<FlipAction>();
         finishArt = player.GetComponent<ExecuteAction>();
+        rendArt = player.GetComponent<RendAction>();
         ougiArt = player.GetComponent<OugiAction>();
         canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -50,6 +56,8 @@ public class CombatHud : MonoBehaviour
         posture = MakeBar("霊障", new Vector2(.5f, 1), new Vector2(0, -95), 560, 5, Cyan, true);
         Picture("花", life.group.transform, petal, new Vector2(0, .5f), new Vector2(-20, 0), 34, Pale);
         Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
+        small = new (Bar, Bar)[pack.members.Length];
+        for (int i = 0; i < small.Length; i++) small[i] = (MakeBar("小妖の体力", new Vector2(.5f, .5f), Vector2.zero, 96, 5, Rose, true), MakeBar("小妖の霊障", new Vector2(.5f, .5f), Vector2.zero, 72, 3, Cyan, true));
         mark = Picture("印", root, petal, new Vector2(.5f, .5f), Vector2.zero, 26, Rose);
         warn = Picture("危", root, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
         word = Picture("言葉", root, words[0], new Vector2(.5f, .5f), new Vector2(0, -150), 60, Pale);
@@ -107,6 +115,7 @@ public class CombatHud : MonoBehaviour
         r.pivot = new Vector2(centered ? .5f : 0, .5f);
         r.anchoredPosition = at;
         r.sizeDelta = new Vector2(w + 4, h + 4);
+        b.back = r;
         b.group = back.gameObject.AddComponent<CanvasGroup>();
         RectTransform Part(string m, Color k, out Image i)
         {
@@ -143,20 +152,20 @@ public class CombatHud : MonoBehaviour
         if (!I) return;
         I.current = w;
         I.wordTime = 0;
-        bool big = w == Word.Win || w == Word.Lose;
+        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin;
         bool grand = w == Word.Ougi || w == Word.Unmask;
-        I.wordLength = big ? 4.5f : grand ? 2.0f : 1.0f;
-        Fit(I.word, I.words[(int)w], big ? 190 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
-        I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : grand ? -250 : -205);
+        I.wordLength = card ? 4 : big ? 4.5f : grand ? 2.0f : 1.0f;
+        Fit(I.word, I.words[(int)w], big ? 190 : card ? 128 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
+        I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : card ? 60 : grand ? -250 : -205);
     }
 
     void LateUpdate()
     {
         float dt = Time.deltaTime;
         var hp = player.Combat ? player.Combat.Health : null;
-        bool fighting = fox.Fighting;
-        foeShow = Mathf.MoveTowards(foeShow, fighting ? 1 : 0, dt * (fighting ? 1.2f : .5f));
-        lifeShow = Mathf.MoveTowards(lifeShow, fighting || hp && hp.Current < hp.max || player.Anim && player.Anim.Armed ? 1 : 0, dt * 2);
+        bool fighting = fox.Fighting && !Hidden, any = Foe.AnyFighting && !Hidden;
+        foeShow = Mathf.MoveTowards(foeShow, fighting ? 1 : 0, dt * (fighting ? 1.2f : Hidden ? 4 : .5f));
+        lifeShow = Mathf.MoveTowards(lifeShow, any || !Hidden && (hp && hp.Current < hp.max || player.Anim && player.Anim.Armed) ? 1 : 0, dt * (Hidden ? 4 : 2));
         foe.group.alpha = posture.group.alpha = foeShow;
         life.group.alpha = lifeShow;
         if (hp) Set(life, hp.Current / hp.max, dt, false);
@@ -164,8 +173,9 @@ public class CombatHud : MonoBehaviour
         Set(posture, fox.Posture / fox.maxPosture, dt * 3, true);
         posture.image.color = Color.Lerp(new Color(1, .75f, .3f), Cyan, Mathf.InverseLerp(.15f, .5f, fox.Posture / fox.maxPosture));
 
-        bool locked = player.Combat && player.Combat.Locked;
-        Place(mark, locked, fox.transform && locked ? fox.LockPoint : Vector3.zero, 0);
+        bool locked = player.Combat && player.Combat.Locked && !Hidden;
+        Place(mark, locked, locked ? player.Combat.Foe.LockPoint : Vector3.zero, 0);
+        Heads(dt);
         mark.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 60);
         bool alarm = fox.Danger && fox.ActTime > .1f;
         Place(warn, alarm, player.transform.position + Vector3.up * 1.62f, 96);
@@ -184,6 +194,32 @@ public class CombatHud : MonoBehaviour
         fade.color = new Color(.02f, .02f, .07f, Fade);
     }
 
+    // 小妖の体力と霊障は、それぞれの頭の上に出す
+    void Heads(float dt)
+    {
+        for (int i = 0; i < small.Length; i++)
+        {
+            var k = pack.members[i];
+            var (hp, stance) = small[i];
+            bool on = Spot(k.transform.position + Vector3.up * 1.78f, out var at) && k.Lockable && !Hidden;
+            hp.group.alpha = stance.group.alpha = on ? 1 : 0;
+            if (!k.Lockable) hp.shown = stance.shown = 1;
+            if (!on) continue;
+            Set(hp, k.Health / k.maxHealth, dt, true);
+            Set(stance, k.Posture / k.maxPosture, dt * 3, true);
+            hp.back.anchoredPosition = at;
+            stance.back.anchoredPosition = at + Vector2.down * 9;
+        }
+    }
+
+    bool Spot(Vector3 at, out Vector2 on)
+    {
+        on = Vector2.zero;
+        var cam = player.View ? player.View.cam : null;
+        var s = cam ? cam.WorldToScreenPoint(at) : Vector3.back;
+        return s.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(root, s, canvas.worldCamera, out on);
+    }
+
     // 桜の紋と、いま出せる技の案内
     void Arts(float dt, bool locked)
     {
@@ -198,11 +234,11 @@ public class CombatHud : MonoBehaviour
             crest[i].rectTransform.localScale = Vector3.one * (pop + (full ? .10f * Mathf.Sin(Time.time * 5 + i) : 0));
             crest[i].color = v >= 1 ? Color.Lerp(Rose, Color.white, 1 - crestPop[i]) : new Color(Rose.r, Rose.g, Rose.b, .45f);
         }
-        ougi.enabled = ougiArt.Ready;   // 案内は、押せば出るときだけ
+        ougi.enabled = ougiArt.Ready && !Hidden;   // 案内は、押せば出るときだけ
         ougi.color = new Color(Pale.r, Pale.g, Pale.b, .7f + .3f * Mathf.Sin(Time.time * 5));
         var image = c.Mirror.Latest;
-        Place(flip, flipArt.Ready, image ? image.transform.position + Vector3.up * 1.95f : Vector3.zero, 0);
-        finish.enabled = finishArt.Ready;
+        Place(flip, flipArt.Ready && !Hidden, image ? image.transform.position + Vector3.up * 1.95f : Vector3.zero, 0);
+        finish.enabled = (finishArt.Ready || rendArt.Ready) && !Hidden;
         finish.rectTransform.localScale = Vector3.one * (1 + .05f * Mathf.Sin(Time.time * 8));
     }
 
