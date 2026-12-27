@@ -18,7 +18,10 @@ public class PlayerCamera : MonoBehaviour
     const float Aside = 17;   // ロックオン中、肩越しに斜めから見る角度
     const int FoeLayer = 10;
     Vector3 focus;
-    float current, fov, blend, shake, wide;
+    float current, fov, blend, shake, wide, stage, stageRate, tilt;
+    Vector3 stageAt, stageLook;
+    float stageFov;
+    int stageFrame = -9;
 
     void Awake()
     {
@@ -31,11 +34,48 @@ public class PlayerCamera : MonoBehaviour
     {
         distance = Mathf.Clamp(distance * Mathf.Exp(-zoom * .12f), 1.0f, 9);
         yaw += look.x;
+        float was = pitch;
         pitch = Mathf.Clamp(pitch - look.y, -28, 68);
+        tilt = Target.HasValue ? tilt + pitch - was : 0;   // ロックオン中に見上げた・見下ろした分は、戻さずに残す
     }
 
     /// <summary>画面を揺らす。強さは m のずれ</summary>
     public void Shake(float power) => shake = Mathf.Max(shake, power);
+
+    /// <summary>見せ場の構図。毎フレーム呼んでいる間だけ、いつものカメラから移る</summary>
+    public void Stage(Vector3 at, Vector3 look, float wideness, float rate = 5)
+    {
+        bool fresh = stage <= 0 || rate > 20 && stageRate <= 20;
+        float k = fresh ? 1 : 1 - Mathf.Exp(-9 * Time.deltaTime);
+        stageAt = Vector3.Lerp(stageAt, at, k);
+        stageLook = Vector3.Lerp(stageLook, look, k);
+        stageFov = wideness;
+        stageRate = rate;
+        stageFrame = Time.frameCount;
+    }
+
+    /// <summary>つぐみの向いている方を見る位置へ、いつものカメラを回しておく</summary>
+    public void Behind() => yaw = transform.eulerAngles.y;
+
+    /// <summary>見下ろす角度を、ゆっくり寄せる</summary>
+    public void Nod(float to, float dt) => pitch = Mathf.Lerp(pitch, to, 1 - Mathf.Exp(-5 * dt));
+
+    // 見せ場の構図も、壁や柱の向こうへは回り込まない
+    void Direct(float dt)
+    {
+        stage = Mathf.MoveTowards(stage, Time.frameCount - stageFrame <= 1 ? 1 : 0, dt * (Time.frameCount - stageFrame <= 1 ? stageRate : 2.6f));
+        if (stage <= 0) return;
+        var d = stageAt - stageLook;
+        int mask = ~((1 << gameObject.layer) | (1 << 2) | (1 << FoeLayer));
+        var at = Physics.SphereCast(stageLook, .2f, d.normalized, out var hit, d.magnitude, mask, QueryTriggerInteraction.Ignore) && hit.distance > 1.5f ? stageLook + d.normalized * hit.distance : stageAt;
+        at.y = Mathf.Max(at.y, .25f);
+        float s = stage * stage * (3 - 2 * stage), n = Time.time * 34;
+        var c = cam.transform;
+        var q = Quaternion.LookRotation(stageLook - at);
+        at += q * new Vector3(Mathf.PerlinNoise(n, 1) - .5f, Mathf.PerlinNoise(2, n) - .5f, 0) * (2 * shake);
+        c.SetPositionAndRotation(Vector3.Lerp(c.position, at, s), Quaternion.Slerp(c.rotation, q, s));
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, stageFov, s);
+    }
 
     // 相手とつぐみが同時に画面へ入るように、向きを寄せる
     void Follow(float dt)
@@ -45,7 +85,7 @@ public class PlayerCamera : MonoBehaviour
         var d = Target.Value - (transform.position + Vector3.up * 1.2f);
         float flat = new Vector2(d.x, d.z).magnitude, k = 1 - Mathf.Exp(-7 * dt);
         if (flat > .8f) yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg - Aside, k * Mathf.InverseLerp(.8f, 3, flat));
-        pitch = Mathf.Lerp(pitch, Mathf.Clamp(15 - Mathf.Atan2(d.y, Mathf.Max(flat, 3)) * Mathf.Rad2Deg * .55f, -3, 21), k * .6f);
+        pitch = Mathf.Lerp(pitch, Mathf.Clamp(15 - Mathf.Atan2(d.y, Mathf.Max(flat, 3)) * Mathf.Rad2Deg * .55f, -3, 21) + tilt, k * .6f);
     }
 
     public void Rig(float dt, float speed, float dashSpeed, bool started)
@@ -83,5 +123,8 @@ public class PlayerCamera : MonoBehaviour
         var title = titlePos + new Vector3(Mathf.Sin(t * .17f) * .22f, Mathf.Sin(t * .23f) * .06f, Mathf.Sin(t * .13f) * .15f);
         cam.transform.SetPositionAndRotation(Vector3.Lerp(title, p, b), Quaternion.Slerp(Quaternion.LookRotation(titleLook - title), q, b));
         cam.fieldOfView = Mathf.Lerp(titleFov, fov, b);
+        Direct(dt);
+        // 間に入った枝や妖狐を透かす。起動画面と見せ場では透かさない
+        Shader.SetGlobalVector("_SkVeil", new Vector4(focus.x, focus.y, focus.z, b * (1 - stage)));
     }
 }

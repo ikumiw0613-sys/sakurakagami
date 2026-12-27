@@ -49,6 +49,15 @@ public class CombatFx : MonoBehaviour
         Petals(at, dir, strong ? 26 : 8, strong ? 5 : 3.2f);
     }
 
+    /// <summary>鏡影が斬りつけたところ。本体より控えめな、水の色</summary>
+    public static void MirrorHit(Vector3 at, Vector3 dir)
+    {
+        if (!I) return;
+        for (int i = 0; i < 14; i++) Emit(I.spark, at, (dir.normalized + Random.insideUnitSphere) * Random.Range(3f, 8f), Random.Range(.02f, .05f), Random.Range(.12f, .32f), Color.Lerp(new Color(.3f, .8f, 1), Color.white, Random.value));
+        Emit(I.glow, at, Vector3.zero, 1.2f, .11f, new Color(.5f, .85f, 1));
+        Petals(at, dir, 5, 3);
+    }
+
     public static void Petals(Vector3 at, Vector3 dir, int n, float speed)
     {
         if (!I) return;

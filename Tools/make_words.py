@@ -9,3 +9,5 @@ def make(name, text, size, gap=.12, weight=700):
     a = Image.new('L', im.size); a.paste(glow.point(lambda v: int(v * .62))); a.paste(255, mask=im); out.putalpha(a); out.save(os.path.join(OUT, f'ui_{name}.png')); print(name, out.size)
 make('fox', '白面の妖狐', 64, .30); make('danger', '危', 160, 0, 900); make('perfect', '花散らし', 96, .25); make('evade', '見切り', 96, .25); make('break', '霊障崩し', 120, .2); make('win', '調伏', 260, .3); make('lose', '散', 300, 0, 900)
 make('retry', 'クリックで、もう一度', 52, .12, 600); make('rematch', 'Enter で、もう一戦', 52, .10, 600)
+make('execute', '断妖', 120, .25, 900); make('ougi', '千本夜桜', 170, .28, 800); make('unmask', '白面解放', 170, .28, 900)
+make('key_execute', 'E  断妖', 72, .10); make('key_ougi', 'Q  奥義', 52, .10); make('key_flip', 'F  鏡転', 52, .10)

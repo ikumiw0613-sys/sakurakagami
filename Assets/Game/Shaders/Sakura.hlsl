@@ -5,6 +5,15 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 TEXTURE2D(_SkNoise); SAMPLER(sampler_SkNoise); TEXTURE2D(_SkLamp); SAMPLER(sampler_SkLamp);
 float4 _SkLampRect; float4 _SkFogA, _SkFogB, _SkShade, _SkSky, _SkGround, _SkLampColor; float4 _SkFogP, _SkFill; float4 _SkWind; float4 _SkFire[8]; float4 _SkFireColor;
+float _SkDark;   // 第二形態の闇 0〜1
+float4 _SkVeil;  // xyz: つぐみの胸の位置、w: 効き具合
+// カメラとつぐみの間に入ったものを、つぐみの周りだけ網目に抜く。映り込みでは抜かない
+void Veil(float3 wp, float2 px, float2 width, float least)
+{
+    if (_SkVeil.w <= 0 || _WorldSpaceCameraPos.y < 0) return; float3 a = _SkVeil.xyz - _WorldSpaceCameraPos, v = wp - _WorldSpaceCameraPos; float L = length(a), t = dot(v, a) / L, r = length(v - a / L * t);
+    float keep = max(smoothstep(width.x, width.y, r / max(t, .01)), smoothstep(L - 1.1, L - .5, t)) * smoothstep(.7, 2.4, length(v)); keep = lerp(1, max(keep, least), _SkVeil.w);
+    clip(keep - frac(52.9829189 * frac(dot(floor(px), float2(.06711056, .00583715)))) * .98 - .01);
+}
 float4 Noise(float2 uv) { return SAMPLE_TEXTURE2D(_SkNoise, sampler_SkNoise, uv); }
 float3 Lin(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 float4 TriNoise(float3 p, float3 n, float s)

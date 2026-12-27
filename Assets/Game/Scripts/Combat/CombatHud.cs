@@ -4,10 +4,10 @@ using UnityEngine.UI;
 /// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
 public class CombatHud : MonoBehaviour
 {
-    public enum Word { Perfect, Evade, Break, Win, Lose }
+    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask }
     public PlayerController player;
     public FoxBoss fox;
-    public Texture2D petal, foxName, danger, retry, rematch;
+    public Texture2D petal, foxName, danger, retry, rematch, keyFlip, keyExecute, keyOugi;
     public Texture2D[] words;   // Word の順
 
     static CombatHud I;
@@ -15,7 +15,9 @@ public class CombatHud : MonoBehaviour
 
     class Bar { public CanvasGroup group; public RectTransform fill, trail; public Image image; public float shown = 1; }
     Bar life, foe, posture;
-    RawImage mark, warn, word, hint;
+    RawImage mark, warn, word, hint, flip, finish, ougi;
+    readonly RawImage[] crest = new RawImage[PlayerCombat.CrestMost], crestBack = new RawImage[PlayerCombat.CrestMost];
+    readonly float[] crestPop = new float[PlayerCombat.CrestMost];
     Image fade;
     Canvas canvas;
     RectTransform root;
@@ -26,9 +28,16 @@ public class CombatHud : MonoBehaviour
     public float Fade { get; set; }
     public Texture2D Hint { get; set; }
 
+    FlipAction flipArt;
+    ExecuteAction finishArt;
+    OugiAction ougiArt;
+
     void Awake()
     {
         I = this;
+        flipArt = player.GetComponent<FlipAction>();
+        finishArt = player.GetComponent<ExecuteAction>();
+        ougiArt = player.GetComponent<OugiAction>();
         canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         var s = gameObject.AddComponent<CanvasScaler>();
@@ -45,6 +54,15 @@ public class CombatHud : MonoBehaviour
         warn = Picture("危", root, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
         word = Picture("言葉", root, words[0], new Vector2(.5f, .5f), new Vector2(0, -150), 60, Pale);
         hint = Picture("案内", root, retry, new Vector2(.5f, .5f), new Vector2(0, -190), 30, Pale);
+        for (int i = 0; i < crest.Length; i++)
+        {
+            var at = new Vector2(16 + i * 34, 34);
+            crestBack[i] = Picture("紋の跡", life.group.transform, petal, new Vector2(0, .5f), at, 27, new Color(.08f, .08f, .22f, .7f));
+            crest[i] = Picture("紋", life.group.transform, petal, new Vector2(0, .5f), at, 27, Rose);
+        }
+        ougi = Picture("奥義の案内", life.group.transform, keyOugi, new Vector2(0, .5f), new Vector2(238, 34), 30, Pale);
+        flip = Picture("鏡転の案内", root, keyFlip, new Vector2(.5f, .5f), Vector2.zero, 36, new Color(.75f, .93f, 1));
+        finish = Picture("断妖の案内", root, keyExecute, new Vector2(.5f, .5f), new Vector2(0, -262), 42, Pale);
         fade = Box("暗転", root, new Color(.02f, .02f, .07f, 0));
         fade.rectTransform.anchorMin = Vector2.zero;
         fade.rectTransform.anchorMax = Vector2.one;
@@ -126,9 +144,10 @@ public class CombatHud : MonoBehaviour
         I.current = w;
         I.wordTime = 0;
         bool big = w == Word.Win || w == Word.Lose;
-        I.wordLength = big ? 4.5f : 1.0f;
-        Fit(I.word, I.words[(int)w], big ? 190 : w == Word.Break ? 78 : 54);
-        I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : -205);
+        bool grand = w == Word.Ougi || w == Word.Unmask;
+        I.wordLength = big ? 4.5f : grand ? 2.0f : 1.0f;
+        Fit(I.word, I.words[(int)w], big ? 190 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
+        I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : grand ? -250 : -205);
     }
 
     void LateUpdate()
@@ -154,6 +173,7 @@ public class CombatHud : MonoBehaviour
         warn.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1, pop);
         warn.color = new Color(1, .22f, .16f, pop);
 
+        Arts(dt, locked);
         wordTime += dt;
         float a = Mathf.Clamp01(wordTime * 9) * Mathf.Clamp01((wordLength - wordTime) * (wordLength > 2 ? 1.2f : 3));
         word.color = new Color(Pale.r, Pale.g, Pale.b, a);
@@ -162,6 +182,28 @@ public class CombatHud : MonoBehaviour
         if (Hint && hint.texture != Hint) Fit(hint, Hint, 30);
         hint.color = new Color(Pale.r, Pale.g, Pale.b, .65f + .35f * Mathf.Sin(Time.time * 3));
         fade.color = new Color(.02f, .02f, .07f, Fade);
+    }
+
+    // 桜の紋と、いま出せる技の案内
+    void Arts(float dt, bool locked)
+    {
+        var c = player.Combat;
+        if (!c) return;
+        bool full = c.Crest >= PlayerCombat.CrestMost;
+        for (int i = 0; i < crest.Length; i++)
+        {
+            float v = Mathf.Clamp01(c.Crest - i);
+            crestPop[i] = v >= 1 ? Mathf.MoveTowards(crestPop[i], 1, dt * 4) : 0;
+            float pop = v >= 1 ? 1 + .7f * Mathf.Sin(crestPop[i] * Mathf.PI) : v;
+            crest[i].rectTransform.localScale = Vector3.one * (pop + (full ? .10f * Mathf.Sin(Time.time * 5 + i) : 0));
+            crest[i].color = v >= 1 ? Color.Lerp(Rose, Color.white, 1 - crestPop[i]) : new Color(Rose.r, Rose.g, Rose.b, .45f);
+        }
+        ougi.enabled = ougiArt.Ready;   // 案内は、押せば出るときだけ
+        ougi.color = new Color(Pale.r, Pale.g, Pale.b, .7f + .3f * Mathf.Sin(Time.time * 5));
+        var image = c.Mirror.Latest;
+        Place(flip, flipArt.Ready, image ? image.transform.position + Vector3.up * 1.95f : Vector3.zero, 0);
+        finish.enabled = finishArt.Ready;
+        finish.rectTransform.localScale = Vector3.one * (1 + .05f * Mathf.Sin(Time.time * 8));
     }
 
     void Place(RawImage i, bool on, Vector3 at, float rise)

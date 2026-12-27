@@ -15,11 +15,20 @@ public static partial class SceneBuilder
         SwordPart("saya", saya).name = "saya";
         sword.blade = SwordPart("katana", saya);
         sword.blade.name = "katana";
-        sword.trail = Mat("trail", "Fx", ("_Mode", 6f), ("_Dst", 10f), ("_Color", C(1.0f, .75f, 1.1f)), ("_Core", C(1.6f, 1.5f, 1.7f)));
+        var trail = Mat("trail", "Fx", ("_Mode", 6f), ("_Dst", 10f), ("_Color", C(1.0f, .75f, 1.1f)), ("_Core", C(1.6f, 1.5f, 1.7f)));
         pl.AddComponent<Health>().max = 100;
         pl.AddComponent<PlayerCombat>();
+        var ghost = Mat("ghost", "Ghost", ("_Color", C(.16f, .55f, 1.05f)), ("_Rim", C(.9f, 1.9f, 2.8f)), ("_Petal", C(2.2f, .9f, 1.5f)), ("_Body", .52f));
+        var mirror = pl.AddComponent<MirrorSelf>();
+        mirror.images = Enumerable.Range(0, 2).Select(i => Image(ghost, an.runtimeAnimatorController, i)).ToArray();
         // 並び順が、同じ瞬間に始められるときの優先順
-        foreach (var t in new[] { typeof(DownAction), typeof(HurtAction), typeof(DodgeAction), typeof(GuardAction), typeof(IaiAction), typeof(SlashAction), typeof(SheatheAction) }) pl.AddComponent(t);
+        foreach (var t in new[] { typeof(DownAction), typeof(HurtAction), typeof(OugiAction), typeof(ExecuteAction), typeof(FlipAction), typeof(DodgeAction), typeof(GuardAction), typeof(IaiAction), typeof(SlashAction), typeof(SheatheAction) }) pl.AddComponent(t);
+
+        var ougi = pl.GetComponent<OugiAction>();
+        ougi.model = mirror.images[0];
+        ougi.ghost = ghost;
+        var plate = new Mesh { vertices = new[] { new Vector3(-1, 0, -1), new Vector3(1, 0, -1), new Vector3(1, 0, 1), new Vector3(-1, 0, 1) }, triangles = new[] { 0, 2, 1, 0, 3, 2 }, bounds = new Bounds(Vector3.zero, Vector3.one * 200) };
+        ougi.disc = MeshObj("水鏡", Save(plate, "mirror_disc"), Mat("mirror", "Mirror"), NoReflect).GetComponent<Renderer>();
 
         // 妖狐
         fox.layer = FoeL;
@@ -35,10 +44,40 @@ public static partial class SceneBuilder
         hit.radius = .65f;
         boss.firePrefab = ball.AddComponent<FoxFire>();
         ball.SetActive(false);
+        // 妖狐と幹は、つぐみを隠すときに透ける。ほかの物と共用の材質は、妖狐用に写しを作る
+        Material Veiled(Material m) { m.EnableKeyword("_VEIL"); EditorUtility.SetDirty(m); return m; }
+        Veiled(mats["bark"]);
+        boss.skin.sharedMaterials = boss.skin.sharedMaterials.Select(m =>
+        {
+            if (m == mats["fur"] || m == mats["mask"] || m == mats["eye"]) return Veiled(m);
+            var copy = Mat("fox_" + m.name, "Environment");
+            copy.CopyPropertiesFromMaterial(m);
+            return Veiled(copy);
+        }).ToArray();
+        boss.mask = mats["mask"];
+        boss.bare = Mat("none", "None");
+        // 第二形態で尾の先に灯る火。水の中にいるときは、映り込みにだけ描く
+        var small = Save(Cards(new[] { (new Vector3(0, -.1f, 0), new Vector2(1.15f, 1.5f), .61f, 1f) }), "foxfire_tail");
+        small.bounds = new Bounds(Vector3.zero, Vector3.one * 5);
+        boss.tailFires = fox.GetComponent<FoxIdle>().bones.Where(b => b.name.StartsWith("tail") && b.name.EndsWith("_6")).Select(b =>
+        {
+            var f = MeshObj("foxfire_tail", small, flame);
+            f.transform.SetParent(b, false);
+            var along = b.position - b.parent.position;
+            f.transform.position = b.position + along * .85f;
+            return f.transform;
+        }).ToArray();
+        if (boss.tailFires.Length != 7) throw new Exception("尾の先の骨が見つかりません");
+        boss.bodies = boss.tailFires.Select(f => f.gameObject).Append(boss.skin.gameObject).ToArray();
+        var eye = pc.GetComponent<PlayerCamera>();
+        eye.cam.cullingMask &= ~(1 << FoxBoss.MirrorLayer);
 
         // エフェクト
         var fx = new GameObject("CombatFx").AddComponent<CombatFx>();
         var spark = Mat("spark", "Fx", ("_Mode", 7f), ("_Color", C(3.2f, 3.2f, 3.2f)));
+        var trails = fx.gameObject.AddComponent<Trails>();
+        trails.material = trail;
+        trails.view = eye;
         fx.spark = Particles("spark", fx.transform, spark, 900, .9f, .10f, .045f);
         fx.drop = Particles("drop", fx.transform, spark, 700, 1.1f, 0, .030f);
         fx.ember = Particles("ember", fx.transform, Mat("ember", "Fx", ("_Mode", 7f), ("_Color", C(1.1f, 1.1f, 1.1f))), 600, -.05f, 0, 0);
@@ -59,13 +98,41 @@ public static partial class SceneBuilder
         hud.danger = Tex("ui_danger");
         hud.retry = Tex("ui_retry");
         hud.rematch = Tex("ui_rematch");
-        hud.words = new[] { "perfect", "evade", "break", "win", "lose" }.Select(n => Tex("ui_" + n)).ToArray();
+        hud.keyFlip = Tex("ui_key_flip");
+        hud.keyExecute = Tex("ui_key_execute");
+        hud.keyOugi = Tex("ui_key_ougi");
+        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask" }.Select(n => Tex("ui_" + n)).ToArray();
         var duel = new GameObject("Duel").AddComponent<Duel>();
         duel.player = pc;
         duel.fox = boss;
         duel.hud = hud;
         duel.world = world;
         duel.path = path;
+    }
+
+    // 鏡影: つぐみと同じ体と動きを持ち、水の材質で描くもの。揺れものや表情の部品は外す
+    static MirrorImage Image(Material ghost, RuntimeAnimatorController moves, int i)
+    {
+        var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tsugumi/tsugumi.vrm"));
+        PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        g.name = "鏡影" + (i + 1);
+        g.transform.position = new Vector3(0, -30, 0);
+        for (int pass = 0; pass < 3; pass++)   // 互いに頼り合う部品があるので、外せるものから順に
+            foreach (var m in g.GetComponentsInChildren<MonoBehaviour>(true)) if (m) UnityEngine.Object.DestroyImmediate(m);
+        var a = g.GetComponent<Animator>();
+        a.runtimeAnimatorController = moves;
+        a.applyRootMotion = false;
+        a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        var s = g.AddComponent<MirrorImage>();
+        s.animator = a;
+        var skins = g.GetComponentsInChildren<SkinnedMeshRenderer>();
+        foreach (var r in skins)
+        {
+            r.sharedMaterials = r.sharedMaterials.Select(_ => ghost).ToArray();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        s.skins = skins;
+        return s;
     }
 
     // 粒は CombatFx.Emit から1つずつ出す。stretch が 0 でなければ、飛ぶ向きへ伸ばす

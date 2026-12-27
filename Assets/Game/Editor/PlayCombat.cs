@@ -1,6 +1,6 @@
 // 剣戟の自動テスト: 斬る・受ける・弾く・かわす・倒れる・やり直すを順に確かめる。-bot を付けると、人の反応の遅れをまねた模擬戦闘で強さの釣り合いを見る
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine;
-public static class PlayCombat
+public static partial class PlayCombat
 {
     static IEnumerator<int> run;
     static int wait, fails, last;
@@ -15,6 +15,7 @@ public static class PlayCombat
         foreach (var o in new UnityEngine.Object[] { UnityEngine.Object.FindFirstObjectByType<Duel>().gameObject, UnityEngine.Object.FindFirstObjectByType<CombatHud>().gameObject, UnityEngine.Object.FindFirstObjectByType<FoxBoss>() }) UnityEngine.Object.DestroyImmediate(o);
         Physics.IgnoreLayerCollision(p.gameObject.layer, 10, false);   // 妖狐との衝突を、剣戟を足す前の状態へ戻す
         foreach (var a in p.GetComponents<PlayerAction>()) if (!(a is WaveAction)) UnityEngine.Object.DestroyImmediate(a);
+        UnityEngine.Object.DestroyImmediate(p.GetComponent<MirrorSelf>());
         UnityEngine.Object.DestroyImmediate(p.GetComponent<PlayerCombat>());
         p.RefreshActions();
     }
@@ -26,7 +27,7 @@ public static class PlayCombat
         EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
-        run = Has("-bot") ? Bot() : Steps();
+        run = Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
@@ -279,7 +280,7 @@ public static class PlayCombat
         Shot("again");
         // 勝つ
         fox.Passive = true;
-        fox.TakeDamage(new Damage { amount = 99999, point = fox.LockPoint, direction = Vector3.forward, source = p.gameObject });
+        for (int i = 0; i < 1500 && fox.Now != FoxBoss.Act.Beaten; i++) { p.Combat.Protect(1); fox.TakeDamage(new Damage { amount = 99999, point = fox.LockPoint, direction = Vector3.forward, source = p.gameObject }); yield return 1; }   // 面が割れるところを挟む
         yield return 200;
         Check("妖狐が鎮まる", duel.Now == Duel.Phase.Won && fox.Now == FoxBoss.Act.Beaten && !p.Combat.Locked, $"{duel.Now} {fox.Now}");
         Shot("won");
@@ -310,6 +311,7 @@ public static class PlayCombat
             const int Rounds = 3;
             float total = 0, left = 0;
             var used = new Dictionary<FoxBoss.Act, int>();
+            int finishes = 0, ougis = 0, flips = 0; float half = 0;
             int perfect = 0, parry = 0, evade = 0, hurt = 0, broken = 0;
             for (int round = 0; round < Rounds; round++)
             {
@@ -334,14 +336,23 @@ public static class PlayCombat
                         did = false;
                         used[act] = (used.TryGetValue(act, out var n) ? n : 0) + 1;
                         if (act == FoxBoss.Act.Broken) broken++;
-                        plan = (act == FoxBoss.Act.Sweep ? .62f : 9) + UnityEngine.Random.Range(-jitter, jitter);
+                        plan = (act == FoxBoss.Act.Sweep ? .62f : act == FoxBoss.Act.Pounce ? .36f : 9) + UnityEngine.Random.Range(-jitter, jitter);
                         if (UnityEngine.Random.value < miss) plan = 99;
                     }
                     seen = fox.ActTime;
                     var c = p.Controls.script;
                     c.guardHeld = false;
                     c.move = Vector2.zero;
-                    if (act == FoxBoss.Act.Sweep && !did && fox.ActTime >= plan) { did = true; c.guard = true; }
+                    if ((act == FoxBoss.Act.Sweep || act == FoxBoss.Act.Pounce) && !did && fox.ActTime >= plan) { did = true; c.guard = true; }
+                    else if (fox.Lurking)
+                    {
+                        // 映り込みを目で追って、そちらへ体を向ける
+                        var to = Flat(fox.transform.position - P);
+                        if (plan < 50 && Vector3.Angle(p.transform.forward, to) > 25) { p.View.yaw = Mathf.MoveTowardsAngle(p.View.yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 3); c.move = Vector2.up; c.slow = true; }
+                    }
+                    else if (act == FoxBoss.Act.Pounce || act == FoxBoss.Act.Sink || act == FoxBoss.Act.Unmask) { }
+                    else if (fox.CanExecute && fox.ActTime > .6f && fox.ActTime < .8f + greed && Now != "ExecuteAction") { if (far > 2) c.move = Vector2.up; c.finish = true; }
+                    else if (p.Combat.Crest >= 5 && UnityEngine.Random.value < greed * .05f) c.ultimate = true;
                     else if (act == FoxBoss.Act.Charge)
                     {
                         if (!did && plan < 50 && fox.ActTime > 1.05f && far < 4 + UnityEngine.Random.Range(-14, 14) * jitter) { did = true; c.move = Vector2.right; c.step = true; }
@@ -352,14 +363,19 @@ public static class PlayCombat
                         if (far > 2.2f && !fire) c.move = Vector2.up;
                         else if (UnityEngine.Random.value < greed * .16f && (far < 2.4f || fire)) c.attack = true;
                     }
+                    if (p.Combat.Mirror.Count > 0 && far > 3 && UnityEngine.Random.value < greed * .02f) { c.flip = true; }
                     p.Controls.script = c;
+                    if (!fox.Second) half = t;
                     if (p.State != state)
                     {
                         state = p.State;
+                        if (state == "Climb") finishes++;
+                        if (Now == "OugiAction" && state == "IaiStance") ougis++;
+                        if (Now == "FlipAction") flips++;
                         if (state.StartsWith("Parry")) { if (p.Combat.CounterReady) perfect++; else parry++; }
                         if (state == "Hurt") hurt++;
                     }
-                    if (CombatTime.Slowed && !wasSlow) evade++;
+                    if (CombatTime.Slowed && !wasSlow && Now == "DodgeAction") evade++;
                     wasSlow = CombatTime.Slowed;
                     yield return 1;
                 }
@@ -369,7 +385,7 @@ public static class PlayCombat
                 fox.Settle();
                 yield return 5;
             }
-            Debug.Log($"SAKURA BOT {name}: 勝ち {wins}/{Rounds} 平均 {total / Rounds:F0}秒 負けたときの残り {(wins < Rounds ? left / (Rounds - wins) : 0):P0} 弾き {parry} 完全 {perfect} 見切り {evade} 被弾 {hurt} 崩し {broken} 技 {string.Join(" ", used.Where(u => u.Key != FoxBoss.Act.Stalk).Select(u => u.Key + ":" + u.Value))}");
+            Debug.Log($"SAKURA BOT {name}: 勝ち {wins}/{Rounds} 平均 {total / Rounds:F0}秒 負けたときの残り {(wins < Rounds ? left / (Rounds - wins) : 0):P0} 弾き {parry} 完全 {perfect} 見切り {evade} 被弾 {hurt} 崩し {broken} 断妖 {finishes} 奥義 {ougis} 鏡転 {flips} 最後の回の第一形態 {half:F0}秒 技 {string.Join(" ", used.Where(u => u.Key != FoxBoss.Act.Stalk).Select(u => u.Key + ":" + u.Value))}");
         }
     }
 }

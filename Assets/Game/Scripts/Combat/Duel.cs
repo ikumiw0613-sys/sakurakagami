@@ -66,14 +66,16 @@ public class Duel : MonoBehaviour
 
     void Win()
     {
+        if (Now == Phase.Won || Now == Phase.Lost || player.Combat.Health.Dead) return;   // 先についた決着が勝敗になる
         Go(Phase.Won);
         player.Combat.Health.Heal(999);
     }
 
     void Lose()
     {
-        if (Now == Phase.Lost || Now == Phase.Retry) return;
+        if (Now == Phase.Lost || Now == Phase.Retry || Now == Phase.Won) return;
         Go(Phase.Lost);
+        player.Combat.Mirror.Clear(false);   // 鏡影は主とともに散る
     }
 
     /// <summary>倒れたところからやり直す</summary>
@@ -110,7 +112,7 @@ public class Duel : MonoBehaviour
                 var off = player.transform.position - fox.arena;
                 off.y = 0;
                 away = off.magnitude > leave ? away + Time.deltaTime : 0;
-                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); }
+                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
                 break;
             case Phase.Won:
                 if (before < 1.3f && time >= 1.3f) { CombatHud.Say(CombatHud.Word.Win); CombatSound.Play("win", .9f); }

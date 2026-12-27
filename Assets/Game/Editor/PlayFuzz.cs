@@ -3,15 +3,16 @@ using System; using System.Collections.Generic; using UnityEditor; using UnityEd
 public static class PlayFuzz
 {
     static int last = -1, f, bad, seed; static Keyboard kb; static System.Random rnd; static readonly Queue<string> log = new Queue<string>(); static readonly HashSet<Key> held = new HashSet<Key>(); const int End = 9000;
-    static readonly Key[] Use = { Key.W, Key.A, Key.S, Key.D, Key.LeftShift, Key.C, Key.Space, Key.R, Key.R, Key.R, Key.Digit1, Key.Escape, Key.J, Key.J, Key.J, Key.K, Key.K, Key.LeftShift, Key.X, Key.Tab, Key.Enter };
+    static readonly Key[] Use = { Key.W, Key.A, Key.S, Key.D, Key.LeftShift, Key.C, Key.Space, Key.R, Key.R, Key.R, Key.Digit1, Key.Escape, Key.J, Key.J, Key.J, Key.K, Key.K, Key.LeftShift, Key.X, Key.Tab, Key.Enter, Key.F, Key.F, Key.E, Key.E, Key.Q };
     public static void Run() { EditorSceneManager.OpenScene(SceneBuilder.ScenePath); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-seed"); seed = i >= 0 ? int.Parse(a[i + 1]) : 1; f = bad = 0; kb = null; EditorApplication.update += Tick; EditorApplication.EnterPlaymode(); }
     static void Tick()
     {
         if (!EditorApplication.isPlaying) return; if (Time.frameCount == last) return; last = Time.frameCount;
         try { Step(); f++; } catch (Exception e) { Debug.LogException(e); Quit(1); }
     }
-    static void Quit(int code) { EditorApplication.update -= Tick; Debug.Log($"SAKURA fuzz finished seed {seed} {f} frames, bad {bad}"); EditorApplication.Exit(code); }
+    static void Quit(int code) { EditorApplication.update -= Tick; Debug.Log($"SAKURA fuzz finished seed {seed} {f} frames, bad {bad} | {string.Join(" ", used)}"); EditorApplication.Exit(code); }
     // 行動がないのに剣戟の姿のまま、刀の場所と構えが合わない、時間が止まったまま、場外へ出た
+    static readonly Dictionary<string, int> used = new Dictionary<string, int>();
     static int stuck; static bool was; static Vector3 prev;
     static bool Odd(PlayerController p)
     {
@@ -29,6 +30,9 @@ public static class PlayFuzz
         if (f == 60) { p.Motor.Warp(new Vector3(6, .1f, 8)); }   // 妖狐のそばから始め、戦いながら試す
         { var q = p.transform.position; bool outside = Mathf.Abs(q.x) > 34.5f || q.z < -26 || q.z > 29.5f && q.y < 1; if (outside && !was) Debug.Log($"SAKURA fuzz {f} 柵の外へ {q} 前 {prev} {p.State} 妖狐 {UnityEngine.Object.FindFirstObjectByType<FoxBoss>().Now}"); was = outside; prev = q; }
         if (f % 1500 == 0) { var d = UnityEngine.Object.FindFirstObjectByType<Duel>(); Debug.Log($"SAKURA fuzz {f} {d.Now} 妖狐 {d.fox.Now} {d.fox.Health:F0} 体力 {p.Combat.Health.Current:F0}"); }
+        // 技と第二形態まで必ず通るように、紋をためる・鏡影を出す・崩す・面を割る
+        if (f % 400 == 200) p.Combat.Gain(5); if (f % 350 == 100) p.Combat.Mirror.Leave(p.transform.position, p.transform.rotation); { var x = p.Combat.Foe; if (x && x.Lockable && !x.Broken && f % 700 == 300) for (int i = 0; i < 9 && !x.Broken; i++) x.Deflected(false, p.transform.position); if (x && x.Lockable && f % 2500 == 1200) x.TakeDamage(new Damage { amount = 1600, source = p.gameObject }); if (p.Action) used[p.Action.GetType().Name] = used.TryGetValue(p.Action.GetType().Name, out var c0) ? c0 + 1 : 1; if (x) used[x.Now.ToString()] = used.TryGetValue(x.Now.ToString(), out var c1) ? c1 + 1 : 1; }
+        if (f == 4500 && !p.Combat.Foe.Fighting) p.Motor.Warp(new Vector3(6, .1f, 8));
         if (f >= End) { Quit(0); return; }
         Time.captureDeltaTime = seed % 2 == 1 ? 1f / 60 : rnd.NextDouble() < .7 ? .016f + (float)rnd.NextDouble() * .05f : .1f + (float)rnd.NextDouble();   // 偶数の種は処理落ちを混ぜる
         if (rnd.NextDouble() < .01) { p.gameObject.SendMessage("Pause"); if (rnd.NextDouble() < .5) p.gameObject.SendMessage("Begin"); } else if (p.Session.Paused && rnd.NextDouble() < .3) p.gameObject.SendMessage("Begin");   // 起動画面(HTML)からの呼び出し

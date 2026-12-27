@@ -4,13 +4,13 @@ Shader "Sakura/Environment"
     {
         _Tint("色", Color) = (1,1,1,1) [NoScaleOffset]_MainTex("模様", 2D) = "white" {}
         _Chip("塗装のはがれ", Range(0,1)) = 0  _Grain("木目", Range(0,1)) = 0  _Stone("石の斑", Range(0,1)) = 0  _Moss("苔", Range(0,1)) = 0  _Wet("濡れ", Range(0,1)) = 0  _Tiles("瓦", Range(0,1)) = 0
-        _Emit("発光", Range(0,8)) = 0  _Rim("縁の光", Range(0,2)) = .35  _Spec("つや", Range(0,2)) = .1  _Soft("影の柔らかさ", Range(0,.6)) = .08  _Shade("影の色", Color) = (.62,.62,.95,1)  _Fog("霧", Range(0,1)) = 1 _Scale("模様の細かさ", Range(.02,3)) = 1
+        _Emit("発光", Range(0,8)) = 0  _Rim("縁の光", Range(0,2)) = .35  _Spec("つや", Range(0,2)) = .1  _Soft("影の柔らかさ", Range(0,.6)) = .08  _Shade("影の色", Color) = (.62,.62,.95,1)  _Fog("霧", Range(0,1)) = 1 _Scale("模様の細かさ", Range(.02,3)) = 1 _Turn("闇で青く灯る", Range(0,1)) = 0 _Vein("闇で光る紅", Range(0,2)) = 0
         [Enum(UnityEngine.Rendering.CullMode)]_Cull("Cull", Float) = 2
     }
     HLSLINCLUDE
     #include "Sakura.hlsl"
     TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-    CBUFFER_START(UnityPerMaterial) float4 _Tint, _Shade; float _Chip, _Grain, _Stone, _Moss, _Wet, _Tiles, _Emit, _Rim, _Spec, _Soft, _Fog, _Cull, _Scale; CBUFFER_END
+    CBUFFER_START(UnityPerMaterial) float4 _Tint, _Shade; float _Chip, _Grain, _Stone, _Moss, _Wet, _Tiles, _Emit, _Rim, _Spec, _Soft, _Fog, _Cull, _Scale, _Turn, _Vein; CBUFFER_END
     ENDHLSL
     SubShader
     {
@@ -23,12 +23,16 @@ Shader "Sakura/Environment"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma shader_feature_local_fragment _VEIL
             #pragma multi_compile_instancing
             struct A { float4 p : POSITION; float3 n : NORMAL; float4 c : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 cs : SV_POSITION; float3 wp : TEXCOORD0; float3 n : TEXCOORD1; float4 c : COLOR; float2 uv : TEXCOORD2; float3 op : TEXCOORD3; float3 on : TEXCOORD4; };
             V vert(A i) { UNITY_SETUP_INSTANCE_ID(i); V o; o.wp = TransformObjectToWorld(i.p.xyz); o.cs = TransformWorldToHClip(o.wp); o.n = TransformObjectToWorldNormal(i.n); o.c = i.c; o.uv = i.uv; o.op = i.p.xyz; o.on = i.n; return o; }
             half4 frag(V i, bool face : SV_IsFrontFace) : SV_Target
             {
+            #ifdef _VEIL
+                Veil(i.wp, i.cs.xy, float2(.13, .26), .22);   // 幹と妖狐だけ。床や壁では使わない
+            #endif
                 float3 n = normalize(i.n) * (face ? 1 : -1); float3 c = Lin(i.c.rgb) * _Tint.rgb * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb; float ao = i.c.a, spec = _Spec; float3 on = normalize(i.on);
                 float4 a = TriNoise(i.op, on, .23 * _Scale), b = TriNoise(i.op.zyx, on.zyx, .9 * _Scale); float dist = distance(i.wp, _WorldSpaceCameraPos), nearK = saturate(1 - dist / 70);
                 if (_Tiles > 0)
@@ -46,6 +50,7 @@ Shader "Sakura/Environment"
                 float wet = _Wet * saturate(1 - abs(i.wp.y) * 3) * smoothstep(.3, .6, a.r + (n.y - .8)); c *= 1 - wet * .38; spec += wet * .22; if (_Wet > 0) n = normalize(n + float3(b.r - .5, 0, b.g - .5) * .25 * n.y);
                 Toon s; s.albedo = c; s.n = n; s.p = i.wp; s.ao = ao; s.rim = _Rim; s.spec = spec; s.soft = _Soft; s.shade = _Shade.rgb; float3 o = ToonLight(s, 0); 
                 if (wet > 0) { float3 R = reflect(normalize(i.wp - _WorldSpaceCameraPos), n); float f = pow(1 - saturate(R.y), 4); o += lerp(_SkSky.rgb * .5, FogColor(R), .7) * f * wet * .55 + LampLight(i.wp, R, .1) * wet * .12; }
+                c = lerp(c, c.bgr * float3(.6, .9, 1.25), _Turn * _SkDark); o = lerp(o, o.bgr, _Turn * _SkDark); if (_Vein > 0) o += float3(2.6, .10, .22) * (saturate((c.r - max(c.g, c.b)) * 2.2) * _Vein * _SkDark * (.75 + .25 * sin(_Time.y * 3 - i.wp.y * 2)));
                 o += c * _Emit * (.94 + .06 * sin(_Time.y * 6 + i.wp.x)); return half4(lerp(o, Air(o, i.wp), _Fog), 1);
             }
             ENDHLSL

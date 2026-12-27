@@ -6,7 +6,7 @@ public static partial class MotionForge
 {
     static readonly (string state, string clip)[] States = {
         ("ArmedJump", "armed_jump"), ("ArmedLand", "armed_land"), ("Slash1", "slash1"), ("Slash2", "slash2"), ("Slash3", "slash3"), ("Slash4", "slash4"), ("Slash5", "slash5"), ("IaiStance", "iai_stance"), ("Iai", "iai"),
-        ("Draw", "draw"), ("Sheathe", "sheathe"), ("Step", "step"), ("StepBack", "step_back"), ("Guard", "guard"), ("GuardHit", "guard_hit"), ("Parry1", "parry1"), ("Parry2", "parry2"), ("Hurt", "hurt"), ("Down", "down") };
+        ("Draw", "draw"), ("Sheathe", "sheathe"), ("Step", "step"), ("StepBack", "step_back"), ("Guard", "guard"), ("GuardHit", "guard_hit"), ("Parry1", "parry1"), ("Parry2", "parry2"), ("Hurt", "hurt"), ("Down", "down"), ("Execute", "execute"), ("Climb", "armed_run") };
     static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
     static Vector4 F(float x, float z, float yaw, float lift = 0) => new Vector4(x, z, yaw, lift);
     static Quaternion B(Vector3 blade, Vector3 edge) => Quaternion.LookRotation(blade, edge);
@@ -43,6 +43,12 @@ public static partial class MotionForge
         yield return M("slash5", s4.At(0).With(k => k.turn = 0), st.At(.15f).With(k => { k.hip = V(0, .16f, 0); k.hipR = V(-4, 0, 0); k.spine = V(-14, 0, 0); k.head = V(8, 0, 0); k.r = V(.02f, 1.70f, .05f); k.plane = 2; k.angle = -118; k.fr = F(.08f, .10f, 4, .34f); k.fl = F(-.09f, -.20f, -10, .20f); k.toe = new Vector2(40, 24); k.elbowR = V(.9f, .1f, .5f); k.elbowL = V(-.9f, .1f, .5f); }),
             st.At(.265f).With(k => { k.arc = true; k.hip = V(0, .20f, .02f); k.hipR = V(-6, 0, 0); k.spine = V(-20, 0, 0); k.head = V(12, 0, 0); k.r = V(.02f, 1.75f, -.02f); k.plane = 2; k.angle = -146; k.fr = F(.08f, .14f, 4, .38f); k.fl = F(-.09f, -.26f, -10, .24f); k.toe = new Vector2(46, 20); k.elbowR = V(.9f, .1f, .5f); k.elbowL = V(-.9f, .1f, .5f); }),
             s5.At(.33f).With(k => { k.arc = true; k.hip = V(0, -.04f, .10f); k.hipR = V(6, 0, 0); k.spine = V(8, 0, 0); k.r = V(.01f, 1.32f, .42f); k.angle = -40; k.fr = F(.11f, .34f, 4, .08f); k.fl = F(-.11f, -.30f, -24, .04f); }), s5.At(.375f).With(k => k.arc = true), s5.At(.66f).With(k => { k.arc = true; k.angle = 33; k.hip.y = -.285f; }), st.At(1.0f));
+
+        // 断妖: 宙で体を丸めて回り、開いて振りかぶり、落ちながら真下へ斬り抜く(ExecuteAction の時刻から .78 秒引いたもの)
+        var tuck = st.At(.20f).With(k => { k.hip = V(0, .05f, 0); k.hipR = V(20, 0, 0); k.spine = V(30, 0, 0); k.head = V(24, 0, 0); k.r = V(.12f, 1.08f, .30f); k.plane = 2; k.angle = -70; k.fr = F(.09f, .22f, 0, .62f); k.fl = F(-.09f, .14f, 0, .55f); k.toe = new Vector2(40, 40); });
+        var high = st.At(.50f).With(k => { k.hip = V(0, .10f, .02f); k.hipR = V(-8, 0, 0); k.spine = V(-22, 0, 0); k.head = V(20, 0, 0); k.r = V(.02f, 1.75f, -.04f); k.plane = 2; k.angle = -150; k.fr = F(.10f, .20f, 4, .42f); k.fl = F(-.11f, -.34f, -10, .30f); k.toe = new Vector2(48, 24); k.elbowR = V(.9f, .1f, .5f); k.elbowL = V(-.9f, .1f, .5f); });
+        yield return M("execute", tuck.At(0).With(k => { k.hipR = V(6, 0, 0); k.spine = V(6, 0, 0); k.fr = F(.09f, .24f, 0, .30f); k.fl = F(-.09f, -.20f, 0, .16f); }), tuck.At(.16f), tuck.At(.34f), high.At(.52f), high.At(.64f).With(k => k.arc = true), s5.At(.76f).With(k => { k.arc = true; k.hip = V(0, .02f, .10f); k.angle = 10; k.r = V(.01f, 1.10f, .44f); k.fr = F(.11f, .34f, 4, .16f); k.fl = F(-.11f, -.30f, -24, .14f); }),
+            s5.At(.85f).With(k => { k.arc = true; k.hip.y = -.34f; k.angle = 34; }), s5.At(1.15f).With(k => { k.arc = true; k.hip.y = -.30f; k.angle = 36; }), st.At(1.42f));
 
         // 居合: 鞘に手をかけて沈む → 左から右へ抜き放つ
         var ia = st.At(0).With(k => { k.sheath = 1; k.hilt = 0; k.onSaya = 1; k.hip = V(-.01f, -.235f, -.02f); k.hipR = V(10, -30, 0); k.spine = V(16, -16, 0); k.head = V(6, 0, 0); k.fr = F(.12f, .34f, 6); k.fl = F(-.13f, -.34f, -46); k.toe = new Vector2(26, 0); k.elbowR = V(.8f, -.4f, .5f); k.elbowL = V(-.8f, .1f, -.7f); });

@@ -9,6 +9,8 @@ public struct PlayerCommands
     public bool dash, slow, jump, wave;
     /// <summary>剣戟: 押した瞬間のもの(attack, guard, step, lockOn, sheathe)と、押し続けているか</summary>
     public bool attack, attackHeld, guard, guardHeld, step, lockOn, sheathe;
+    /// <summary>鏡転(F)、断妖(E)、奥義(Q)</summary>
+    public bool flip, finish, ultimate;
     /// <summary>選ばれている表情(-1 はなし)</summary>
     public int face;
 }
@@ -29,7 +31,7 @@ public class PlayerControls : MonoBehaviour
         if (scripted)
         {
             var s = script;
-            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = false;
+            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.flip = script.finish = script.ultimate = false;
             return s;
         }
         var c = new PlayerCommands();
@@ -38,7 +40,7 @@ public class PlayerControls : MonoBehaviour
             ReadKeys(ref c, Keyboard.current);
             ReadMouse(ref c, Mouse.current);
             ReadPad(ref c, Gamepad.current, dt);
-            if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
+            if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = c.flip = c.finish = c.ultimate = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
         }
         c.face = face;
         return c;
@@ -62,6 +64,9 @@ public class PlayerControls : MonoBehaviour
         c.guardHeld = k.kKey.isPressed;
         c.lockOn = k.tabKey.wasPressedThisFrame;
         c.sheathe = k.xKey.wasPressedThisFrame;
+        c.flip = k.fKey.wasPressedThisFrame;
+        c.finish = k.eKey.wasPressedThisFrame;
+        c.ultimate = k.qKey.wasPressedThisFrame;
         if (k.digit0Key.wasPressedThisFrame) face = -1;
         for (int i = 0; i < PlayerFace.Presets.Length; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) face = i;
     }
@@ -69,7 +74,7 @@ public class PlayerControls : MonoBehaviour
     void ReadMouse(ref PlayerCommands c, Mouse m)
     {
         if (m == null) return;
-        c.look = m.delta.ReadValue() * sensitivity;   // 固定できない環境でも、動かした分だけ見回す
+        c.look = Vector2.ClampMagnitude(m.delta.ReadValue(), 400) * sensitivity;   // 固定できない環境でも、動かした分だけ見回す。ブラウザが止まった後にまとめて届く動きで、視点が飛ばないようにする
         c.attack |= m.leftButton.wasPressedThisFrame;
         c.attackHeld |= m.leftButton.isPressed;
         c.guard |= m.rightButton.wasPressedThisFrame;
@@ -91,6 +96,9 @@ public class PlayerControls : MonoBehaviour
         c.guardHeld |= g.leftShoulder.isPressed;
         c.lockOn |= g.rightStickButton.wasPressedThisFrame;
         c.sheathe |= g.dpad.down.wasPressedThisFrame;
+        c.flip |= g.buttonEast.wasPressedThisFrame;
+        c.finish |= g.buttonNorth.wasPressedThisFrame;
+        c.ultimate |= g.leftTrigger.wasPressedThisFrame;
         c.jump |= g.buttonSouth.wasPressedThisFrame;
         c.look += g.rightStick.ReadValue() * 150 * dt;
     }

@@ -8,6 +8,8 @@ public struct Damage
     public float posture;
     /// <summary>防御も弾きも効かない(赤い印の攻撃)。瞬歩でかわす</summary>
     public bool unblockable;
+    /// <summary>不意打ち。来る方を向いていないと防げない</summary>
+    public bool sneak;
     public Vector3 point, direction;
     public GameObject source;
 }

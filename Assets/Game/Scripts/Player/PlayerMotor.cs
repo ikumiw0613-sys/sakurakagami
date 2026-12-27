@@ -17,6 +17,8 @@ public class PlayerMotor : MonoBehaviour
     public bool OnGround { get; private set; }
     /// <summary>斬り込みや瞬歩が、歩きとは別に加える速さ。1フレームで消えるので毎フレーム入れる</summary>
     public Vector3 Drift { get; set; }
+    /// <summary>決まった通り道を動くときの、このフレームの位置(断妖)。入っている間は重力も壁も効かない</summary>
+    public Vector3? Path { get; set; }
     public event Action TookOff, Landed;
 
     CharacterController body;
@@ -48,6 +50,8 @@ public class PlayerMotor : MonoBehaviour
     /// <summary>重力と着地</summary>
     public void Fall(float dt)
     {
+        if (Path.HasValue) { OnGround = Grounded = true; vy = -3; coyote = fallSpeed = 0; return; }
+        if (dt <= 0) return;   // 時間が止まっている間は、立っているか浮いているかも変わらない
         OnGround = body.isGrounded && vy <= 0;
         if (OnGround)
         {
@@ -88,9 +92,26 @@ public class PlayerMotor : MonoBehaviour
         return true;
     }
 
+    /// <summary>跳ぶ溜めと落ちる勢いを消す。行動が体の動きを引き取るときに呼ぶ</summary>
+    public void Settle()
+    {
+        windup = 0;
+        buffer = 9;
+        vy = -3;
+        Speed = 0;
+    }
+
     public void Move(float dt)
     {
-        body.Move((transform.forward * Speed + Vector3.up * vy + Drift) * dt);
+        if (Path.HasValue)
+        {
+            body.enabled = false;
+            transform.position = Path.Value;
+            Drift = Vector3.zero;
+            return;
+        }
+        if (!body.enabled) body.enabled = true;
+        if (dt > 0) body.Move((transform.forward * Speed + Vector3.up * vy + Drift) * dt);
         Drift = Vector3.zero;
         if (transform.position.y < -6) Warp(start);   // 地面の外へ落ちたら最初の場所へ
     }
@@ -114,6 +135,7 @@ public class PlayerMotor : MonoBehaviour
 
     public void Warp(Vector3 p)
     {
+        Path = null;
         body.enabled = false;
         transform.position = p;
         body.enabled = true;
