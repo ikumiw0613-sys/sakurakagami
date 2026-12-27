@@ -1,0 +1,52 @@
+# 剣戟の効果音を計算で作る: python Tools/make_sounds.py  → Assets/Game/Audio/*.wav
+import numpy as np, os, wave
+SR = 32000; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Game', 'Audio'); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(7)
+T = lambda s: np.arange(int(SR * s)) / SR
+def band(x, lo, hi):                                       # 帯域だけ残す。lo, hi は時間で変わってもよい(短い窓で処理)
+    n = len(x); w = 1024; h = w // 4; win = np.hanning(w); y = np.zeros(n + w); s = np.zeros(n + w); x = np.pad(x, (0, w)); f = np.fft.rfftfreq(w, 1 / SR)
+    for i in range(0, n, h):
+        a, b = (v[min(i, n - 1)] if np.ndim(v) else v for v in (lo, hi)); g = 1 / (1 + (a / np.maximum(f, 1)) ** 6) / (1 + (f / b) ** 6); y[i:i + w] += np.fft.irfft(np.fft.rfft(x[i:i + w] * win) * g, w) * win; s[i:i + w] += win ** 2
+    return (y / np.maximum(s, .1))[:n]
+noise = lambda s: rng.normal(size=int(SR * s))
+def env(t, a, d, p=1.0): return np.clip(t / a, 0, 1) * np.exp(-np.maximum(t - a, 0) / d) ** p
+def ring(t, fs, ds, amp=None): return sum((1 if amp is None else amp[i]) * np.sin(2 * np.pi * f * t + i * 1.7) * np.exp(-t / d) for i, (f, d) in enumerate(zip(fs, ds)))
+def echo(x, s=.5, mix=.22, bright=5200):                    # 水辺の響き
+    t = T(s); ir = band(rng.normal(size=len(t)) * np.exp(-t / (s * .28)), 250, bright); ir /= np.sqrt((ir ** 2).sum()); n = len(x) + len(ir); L = 1 << int(np.ceil(np.log2(n))); w = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)[:n]; return np.pad(x, (0, len(ir))) + w * mix
+def save(name, x, peak=.85):
+    x = np.tanh(x / np.abs(x).max() * 1.25); x = x / np.abs(x).max() * peak; f = int(SR * .006); x[-f:] *= np.linspace(1, 0, f); e = np.flatnonzero(np.abs(x) > .002)[-1] + 1; x = x[:e]
+    with wave.open(os.path.join(OUT, name + '.wav'), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
+    spec = np.abs(np.fft.rfft(x)); print(f'{name:8} {len(x) / SR:.2f}s rms {np.sqrt((x ** 2).mean()):.3f} 重心 {(spec * np.fft.rfftfreq(len(x), 1 / SR)).sum() / spec.sum():.0f}Hz')
+def whoosh(s, lo, hi, peak=.4, sharp=2.6): t = T(s); u = t / s; e = np.exp(-((u - peak) / (.42 / sharp)) ** 2); c = lo + (hi - lo) * np.exp(-((u - peak) / .28) ** 2); return band(noise(s), c * .6, c * 1.7) * e
+def steel(s, base, bright=1.0, d=.35):                      # 刀の響き: 整数倍にならない高い倍音を重ねる
+    t = T(s); fs = np.array([1, 1.51, 2.29, 2.76, 3.93, 5.18, 6.42]) * base; fs = fs[fs < SR * .46]; return ring(t, fs, d / (1 + np.arange(len(fs)) * .45), bright ** np.arange(len(fs)) * .8 ** np.arange(len(fs))) * np.clip(t / .0006, 0, 1)
+def add(*xs): n = max(len(x) + o for x, o in xs); y = np.zeros(n); [y.__setitem__(slice(o, o + len(x)), y[o:o + len(x)] + x) for x, o in xs]; return y
+at = lambda s: int(SR * s)
+def thump(s, f0, f1, d): t = T(s); f = f1 + (f0 - f1) * np.exp(-t / .035); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(t, .002, d)
+def voice(s, f, rough, formants, e):                        # 獣の声: 荒れた声帯の音に口の響きを重ねる
+    t = T(s); f = f * (1 + .03 * np.sin(2 * np.pi * 23 * t) + rough * np.interp(t, T(s)[::200], rng.normal(size=len(t[::200])))); ph = np.cumsum(f) / SR; src = (2 * (ph % 1) - 1) + .5 * (2 * ((ph * .5) % 1) - 1) + rng.normal(size=len(t)) * .35; return sum(band(src, c * .75, c * 1.3) * g for c, g in formants) * e
+# 刀
+save('swing', whoosh(.26, 700, 3400), .6); save('swing2', add((whoosh(.36, 420, 2900, .42), 0), (thump(.3, 130, 60, .08) * .5, at(.08))), .75)
+t = T(.5); scrape = band(noise(.5), 2600 + 3800 * t / .5, 9000 + 3000 * t / .5) * np.exp(-((t - .10) / .07) ** 2); save('draw', echo(add((scrape * .8, 0), (steel(.7, 2350, .9, .28) * .35, at(.10)))), .6)
+t = T(.32); save('sheathe', echo(add((band(noise(.32), 1800, 6000) * (t / .32) ** 2 * .5, 0), (steel(.10, 1500, .6, .02), at(.30)), (thump(.12, 420, 180, .02) * 1.4, at(.30)))), .7)
+cut = lambda s, lo: band(noise(s), lo, 6500) * env(T(s), .001, .030)
+save('hit', add((cut(.2, 900), 0), (thump(.2, 260, 90, .05) * 1.1, 0), (steel(.25, 2900, .7, .05) * .18, 0)), .8)
+save('hit2', echo(add((cut(.3, 500) * 1.2, 0), (thump(.4, 200, 48, .12) * 1.7, 0), (steel(.4, 2500, .7, .09) * .25, 0), (cut(.2, 1500) * .6, at(.045)))), .92)
+save('guard', echo(add((steel(.35, 980, .75, .07), 0), (thump(.2, 220, 110, .05) * 1.2, 0), (cut(.1, 2500) * .5, 0))), .75)
+save('parry', echo(add((steel(.9, 1760, 1.0, .30), 0), (cut(.1, 3000) * .9, 0), (steel(.6, 2637, .9, .16) * .4, at(.004)))), .85)
+save('perfect', echo(add((steel(1.6, 2093, 1.05, .62), 0), (steel(1.6, 3140, 1.0, .5) * .55, at(.003)), (cut(.12, 2500) * 1.3, 0), (thump(.5, 180, 42, .16) * 1.1, 0)), .9, .3), .95)
+save('evade', echo(add((whoosh(.7, 300, 1800, .25, 1.6), 0), (ring(T(1.0), [1318, 1975, 2637], [.4, .3, .25]) * .10 * env(T(1.0), .05, .5), at(.06))), .8, .35), .65)
+save('step', add((whoosh(.24, 500, 2200, .3), 0), (band(noise(.2), 1500, 7000) * env(T(.2), .01, .05) * .35, at(.03))), .5)
+save('charge', echo(add((ring(T(.6), [1568, 2349, 3136], [.22, .18, .12]) * np.clip(T(.6) / .004, 0, 1), 0), (cut(.05, 5000) * .4, 0)), .5, .3), .5)
+save('hurt', add((thump(.35, 210, 70, .09) * 1.4, 0), (cut(.2, 400), 0)), .8); save('down', echo(add((thump(.7, 150, 40, .2), 0), (steel(.8, 740, .7, .25) * .3, at(.30)), (cut(.2, 300) * .5, at(.42)))), .8)
+# 妖狐
+s = 1.7; t = T(s); save('roar', echo(voice(s, 95 + 75 * np.exp(-((t - .45) / .35) ** 2), .05, ((420, 1.2), (900, 1.0), (1900, .5), (3300, .22)), np.clip(t / .12, 0, 1) * np.clip((s - t) / .8, 0, 1)), 1.2, .4), .95)
+s = .9; t = T(s); save('growl', voice(s, 58 + 26 * t, .09, ((260, 1.3), (620, .8), (1300, .3)), np.clip(t / .25, 0, 1) * np.clip((s - t) / .25, 0, 1)), .75)
+s = .9; t = T(s); save('whine', echo(voice(s, 520 * np.exp(-t * 1.1) + 90 * np.sin(t * 14) * np.exp(-t * 3), .02, ((900, 1.0), (1700, .7), (3000, .3)), np.clip(t / .03, 0, 1) * np.exp(-t / .4)), .9, .35), .7)
+save('claw', add((whoosh(.42, 220, 1500, .4, 2.0), 0), (whoosh(.3, 1200, 4200, .5) * .5, at(.08))), .85); save('glint', ring(T(.4), [3520, 5274, 7040], [.10, .08, .05]) * np.clip(T(.4) / .002, 0, 1), .5)
+t = T(.8); save('danger', echo(add((ring(t, [196, 207.6, 415, 622], [.4, .4, .25, .2]) * np.clip(t / .006, 0, 1), 0), (thump(.5, 120, 50, .2) * 1.2, 0)), .7, .3), .85)
+save('gather', echo(whoosh(1.0, 200, 1300, .8, 1.2), .6, .3), .6); save('dash', add((whoosh(.8, 150, 900, .2, 1.3), 0), (band(noise(.8), 900, 5000) * env(T(.8), .05, .25) * .5, 0), (thump(.4, 110, 40, .15) * 1.3, 0)), .95)
+save('leap', add((whoosh(.5, 180, 800, .3, 1.5), 0), (band(noise(.3), 1000, 6000) * env(T(.3), .005, .08) * .4, 0)), .7); save('land', add((thump(.8, 100, 32, .25) * 1.6, 0), (band(noise(.7), 500, 5000) * env(T(.7), .008, .16) * .7, 0)), .95)
+save('fire', whoosh(.5, 250, 1500, .25, 1.4), .6); save('burst', add((band(noise(.5), 200, 2600) * env(T(.5), .003, .10), 0), (thump(.3, 160, 60, .08), 0)), .75)
+save('break', echo(add((steel(1.2, 620, .95, .4), 0), (steel(1.0, 1244, .95, .35) * .7, at(.02)), (thump(.9, 140, 36, .3) * 1.8, 0), (cut(.4, 600), 0)), 1.1, .4), .95)
+bell = lambda f, d: ring(T(d), np.array([1, 2.0, 2.76, 5.4]) * f, [d * .35, d * .22, d * .14, d * .06], [1, .4, .5, .2]) * np.clip(T(d) / .003, 0, 1)
+save('win', echo(add(*[(bell(f, 3.0) * g, at(o)) for f, o, g in ((587.3, 0, .8), (880, .22, .7), (932.3, .44, .6), (1174.7, .70, .8), (293.7, .70, .8))]), 1.6, .4), .8)

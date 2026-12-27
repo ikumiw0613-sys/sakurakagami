@@ -11,14 +11,21 @@ public class PlayerAnimation : MonoBehaviour
     public Animator animator;
     public string State { get; private set; } = Locomotion;
     public float StateTime { get; private set; }
+    /// <summary>刀を抜いているか。立つ・歩く・跳ぶの動きが、刀を持ったものに替わる</summary>
+    public bool Armed { get; set; }
 
-    public void Tick(float dt) => StateTime += dt;
+    public void Tick(float dt)
+    {
+        StateTime += dt;
+        float speed = CombatTime.Player;   // 斬った瞬間に止める(ヒットストップ)
+        if (animator.speed != speed) animator.speed = speed;
+    }
 
     public void Play(string state, float fade)
     {
         State = state;
         StateTime = 0;
-        animator.CrossFadeInFixedTime(state, fade, 0, 0);
+        animator.CrossFadeInFixedTime(Armed && (state == Locomotion || state == Jump || state == Land) ? "Armed" + state : state, fade, 0, 0);
     }
 
     public void SetSpeed(float speed)

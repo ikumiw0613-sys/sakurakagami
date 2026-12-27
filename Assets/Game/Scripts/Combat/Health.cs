@@ -23,6 +23,9 @@ public class Health : MonoBehaviour, IDamageable
         return true;
     }
 
+    /// <summary>倒れたあとでも、満タンから始め直す</summary>
+    public void Restore() => Current = max;
+
     public void Heal(float amount)
     {
         if (!Dead && amount > 0) Current = Mathf.Min(max, Current + amount);

@@ -19,6 +19,8 @@ public class PlayerController : MonoBehaviour
     public PlayerFace Face { get; private set; }
     public PlayerVisuals Visuals { get; private set; }
     public PlayerEffects Effects { get; private set; }
+    /// <summary>剣戟のまとめ役(付いていなければ null)</summary>
+    public PlayerCombat Combat { get; private set; }
 
     /// <summary>いま行っている行動(なければ null)</summary>
     public PlayerAction Action { get; private set; }
@@ -38,6 +40,7 @@ public class PlayerController : MonoBehaviour
         Face = GetComponent<PlayerFace>();
         Visuals = GetComponent<PlayerVisuals>();
         Effects = GetComponent<PlayerEffects>();
+        Combat = GetComponent<PlayerCombat>();
         RefreshActions();
         Motor.TookOff += Effects.TakeOff;
         Motor.Landed += Effects.Land;
@@ -52,11 +55,12 @@ public class PlayerController : MonoBehaviour
         Session.Tick(Controls.scripted);
         if (Session.Paused) return;
 
-        float dt = Mathf.Min(Time.deltaTime, .05f);
+        float dt = Mathf.Min(Time.deltaTime, .05f) * CombatTime.Player;
         command = Controls.Read(Session, dt);
+        if (Combat) Combat.Tick(dt, ref command);
         if (Action) Action.Filter(ref command);
 
-        Motor.Drive(dt, command, View.yaw);
+        Motor.Drive(dt, command, View.Heading);
         Anim.Tick(dt);
         Motor.Fall(dt);
         TickJump(dt);

@@ -4,7 +4,7 @@ public class WaveAction : PlayerAction
     public override int Face => 0;
 
     public override bool CanStart(in PlayerCommands command) =>
-        command.wave && Player.Motor.OnGround && Player.Anim.State == PlayerAnimation.Locomotion && Player.Motor.Speed < .3f;
+        command.wave && !Player.Anim.Armed && Player.Motor.OnGround && Player.Anim.State == PlayerAnimation.Locomotion && Player.Motor.Speed < .3f;
 
     public override void Enter() => Player.Anim.Play(PlayerAnimation.Wave, .2f);
 

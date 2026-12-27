@@ -97,7 +97,7 @@ public class GameSession : MonoBehaviour
         float s = Screen.height / 900f;
         hint ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter };
         hint.fontSize = Mathf.Max(12, Mathf.RoundToInt((Playing ? 16 : 26) * s));
-        string t = Playing ? "WASD 移動　Shift ダッシュ　Space ジャンプ　マウス 視点　R 手を振る　Esc 止める" : "この画面をクリックすると" + (Started ? "再開します" : "始まります");
+        string t = Playing ? "WASD 移動　Shift 瞬歩・ダッシュ　Space ジャンプ　左クリック 斬る・長押しで居合　右クリック 防御・弾き　ホイール押し ロックオン　Esc 止める" : "この画面をクリックすると" + (Started ? "再開します" : "始まります");
         var r = new Rect(0, 0, Screen.width, Screen.height - 22 * s);
         hint.normal.textColor = new Color(.02f, .03f, .15f, .8f);
         GUI.Label(new Rect(2, 2, r.width, r.height), t, hint);

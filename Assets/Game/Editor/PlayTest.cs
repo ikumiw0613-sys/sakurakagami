@@ -9,7 +9,7 @@ public static class PlayTest
     static void Tp(PlayerController p, Vector3 v) { var c = p.GetComponent<CharacterController>(); c.enabled = false; p.transform.position = v; c.enabled = true; }
     static IEnumerator<int> Steps()
     {
-        yield return 60; var p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); Vector3 P() => p.transform.position;
+        yield return 60; var p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); Vector3 P() => p.transform.position; UnityEngine.Object.FindFirstObjectByType<Duel>().enabled = false;   // 剣戟は PlayCombat で確かめる
         // 本物のキー入力で、始める、歩く、止める、再開する
         var st = InputSystem.settings; st.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; st.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; var kb = InputSystem.AddDevice<Keyboard>(); kb.MakeCurrent(); void Keys(params Key[] ks) { InputSystem.QueueStateEvent(kb, new KeyboardState(ks)); }
         Check("始める前は待つ", !p.Session.Playing, $"{p.Session.Playing}"); var b = P(); Keys(Key.W); yield return 90; Check("キーで始まり歩く", p.Session.Playing && (P() - b).magnitude > 3, $"{p.Session.Playing} {(P() - b).magnitude:F1}m"); Keys(); yield return 40; Keys(Key.Escape); yield return 5; Check("Escで止まる", !p.Session.Playing, $"{p.Session.Playing}"); Keys(); yield return 5; Keys(Key.Space); yield return 5; Check("再開する", p.Session.Playing, $"{p.Session.Playing}"); Keys(); yield return 90;
@@ -26,6 +26,7 @@ public static class PlayTest
         float y = P().y, m = y; p.Controls.script.jump = true; for (int i = 0; i < 80; i++) { m = Mathf.Max(m, P().y); yield return 1; } Check("ジャンプ", m - y > .6f && m - y < 1.5f && p.Motor.Grounded, $"高さ {m - y:F2}m 着地 {p.Motor.Grounded}");
         Tp(p, new Vector3(-4, .1f, 26)); p.Controls.script.move = Vector2.up; p.Controls.script.dash = true; p.View.yaw = 0; for (int i = 0; i < 700 && P().z < 68; i++) yield return 1; Check("石段を上る", P().y > 16 && P().z > 65, $"{P()}");
         Tp(p, new Vector3(20, .1f, 24)); for (int i = 0; i < 240; i++) yield return 1; Check("玉垣で止まる", P().z < 29.2f, $"{P()}"); Tp(p, new Vector3(-20, .1f, -20)); p.View.yaw = 180; for (int i = 0; i < 200; i++) yield return 1; Check("手前の玉垣", P().z > -25.4f, $"{P()}");
+        Tp(p, new Vector3(32, .1f, 27.9f)); p.View.yaw = 90; for (int i = 0; i < 120; i++) yield return 1; Check("玉垣の奥の角", P().x < 34, $"{P()}");
         Tp(p, new Vector3(4.65f, .1f, 8)); p.View.yaw = 0; for (int i = 0; i < 150; i++) yield return 1; Check("鳥居の柱", new Vector2(P().x - 4.7f, P().z - 14.9f).magnitude > .95f, $"{P()}"); p.Controls.script.move = Vector2.zero; yield return 60; var cam = p.View.cam.transform.position; Check("カメラ", cam.y > .1f && (cam - P()).magnitude < 7, $"{cam} 距離 {(cam - P()).magnitude:F1}");
         // 行動を後から足せるか: 見本の攻撃で的を斬る
         var dummy = GameObject.CreatePrimitive(PrimitiveType.Capsule); dummy.transform.position = P() + p.transform.forward * 1.1f + Vector3.up; var hp = dummy.AddComponent<Health>(); int hits = 0, died = 0; hp.Damaged += _ => hits++; hp.Died += _ => died++; var atk = p.gameObject.AddComponent<SampleAttack>(); p.RefreshActions();
