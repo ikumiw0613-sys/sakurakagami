@@ -1,5 +1,5 @@
 # 地形・石畳・遠い山・滝・石段の縁・歩ける面と、置き物の配置(layout.json)
-import sys, os, json; sys.path.insert(0, os.path.dirname(__file__)); from common import *
+import sys, os, json; sys.path.insert(0, os.path.dirname(__file__)); from common import *; import garden_plan as G
 MOSS, ROCK, SOIL = hexc('#5C8440'), hexc('#6C7790'), hexc('#3B4456')
 CX, W0, TOP = -4.0, 4.6, 16.53                             # 石段の中心・半幅・上の高さ
 STEPS, y, z = [], 29.0, 0.0
@@ -18,7 +18,7 @@ def height(x, y):
     pl = sstep(36, 28, np.abs(x + 4)) * sstep(60, 63, y) * sstep(108, 98, y); h = lerp(h, TOP - .03, pl)
     ry = np.interp(y, RY, RZ) - .42; c = sstep(W0 + 2.6, W0 + .7, np.abs(x - CX)) * (y > 28.5) * (y < YT + .5); return lerp(h, np.minimum(ry, TOP - .1), c)
 def dry(x, y): n = noise2(x, y, .22, 3, 2); return 1 - sstep(-1.3, 1.3, np.maximum(np.asarray(x) + .6, np.asarray(y) - 1.2) + n * 4.0)
-def walk(x, y): return lerp(-.085, .045, dry(x, y))
+def walk(x, y): return lerp(lerp(-.085, .045, dry(x, y)), G.POND['z'], G.pond(x, y))   # 幻の橋のまわりだけ少し深い
 def gridmesh(xs, ys, Z, colf, mat, name, ao=None):
     X, Y = np.meshgrid(xs, ys); P = np.stack([X, Y, Z], -1); gx = np.gradient(Z, axis=1) / np.gradient(X, axis=1); gy = np.gradient(Z, axis=0) / np.gradient(Y, axis=0); N = np.stack([-gx, -gy, np.ones_like(Z)], -1); N /= np.linalg.norm(N, axis=-1)[..., None]
     m = len(xs); i, j = np.meshgrid(np.arange(len(ys) - 1), np.arange(m - 1), indexing='ij'); a = (i * m + j).ravel(); T = np.vstack([np.stack([a, a + 1, a + m + 1], 1), np.stack([a, a + m + 1, a + m], 1)]); k = Kit(); v = P.reshape(-1, 3); k.raw(v, N.reshape(-1, 3), colf(v, N.reshape(-1, 3)), v[:, :2], T, mat); k.save(name)
@@ -124,6 +124,6 @@ def layout():
     for i in range(60):
         x, y = rng.uniform(-44, 44), rng.uniform(-36, 60)
         if free(x, y): put('rock%d' % rng.integers(4), x, y, h(x, y) - .2, rng.uniform(0, 360), rng.uniform(.6, 1.7))
-    for x, y, s in ((13.6, -5.8, .9), (15.0, -5.0, .6), (-15.5, 5.5, .8), (30, 14, 1.2), (-30, 9, 1.1), (17.5, 11, .6), (-16, -5, .55), (23, 3, .7)): put('rock%d' % rng.integers(2), x, y, -.1, rng.uniform(0, 360), s)
+    for x, y, s in ((13.6, -5.8, .9), (15.0, -5.0, .6), (-14.7, 5.2, .8), (30, 14, 1.2), (-30, 9, 1.1), (17.5, 11, .6), (-16, -5, .55), (23, 3, .7)): put('rock%d' % rng.integers(2), x, y, -.1, rng.uniform(0, 360), s)
     json.dump({'steps': [round(float(q), 4) for y, z in STEPS for q in (CX, z - .03, y, 0, 1)], 'items': [{'name': k_, 'p': [q for r in v for q in r]} for k_, v in I.items()], 'top': TOP, 'yTop': YT}, open(os.path.join(OUT, 'layout.json'), 'w')); print('MODEL layout', {a: len(b) for a, b in I.items()})
 reset(); [globals()[a]() for a in sys.argv[sys.argv.index('--') + 1:]]

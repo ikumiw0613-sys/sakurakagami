@@ -19,6 +19,8 @@ public class PlayerMotor : MonoBehaviour
     public Vector3 Drift { get; set; }
     /// <summary>決まった通り道を動くときの、このフレームの位置(断妖)。入っている間は重力も壁も効かない</summary>
     public Vector3? Path { get; set; }
+    /// <summary>歩かずに位置が飛んだ回数。前の位置から線でつなぐ判定は、これが変わったら履歴を捨てる</summary>
+    public int Jumps { get; private set; }
     public event Action TookOff, Landed;
 
     CharacterController body;
@@ -136,6 +138,7 @@ public class PlayerMotor : MonoBehaviour
     public void Warp(Vector3 p)
     {
         Path = null;
+        Jumps++;
         body.enabled = false;
         transform.position = p;
         body.enabled = true;

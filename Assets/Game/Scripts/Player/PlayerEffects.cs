@@ -8,6 +8,9 @@ public class PlayerEffects : MonoBehaviour
     public Light lampLight;
     public Transform[] lamps;
 
+    /// <summary>足が着いた瞬間に呼ぶ。true を返すと、足音はそちらが引き受けたものとして水しぶきを出さない</summary>
+    public System.Func<Vector3, float, bool> Stepped { get; set; }
+
     Transform[] feet;
     readonly float[] footY = new float[2], footT = new float[2];
     float idleRipple;
@@ -33,7 +36,7 @@ public class PlayerEffects : MonoBehaviour
             if (motor.Grounded && motor.Speed > .4f && y < .075f && footY[i] >= .075f && footT[i] > .16f)
             {
                 footT[i] = 0;
-                Splash(feet[i].position, motor.Speed > 2.5f ? 9 : 3, Mathf.Lerp(.35f, 1, motor.Speed / 5));
+                if (Stepped == null || !Stepped(feet[i].position, motor.Speed)) Splash(feet[i].position, motor.Speed > 2.5f ? 9 : 3, Mathf.Lerp(.35f, 1, motor.Speed / 5));
             }
             footY[i] = y;
         }
