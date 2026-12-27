@@ -1,0 +1,6 @@
+*.vrm binary
+*.fbx binary
+*.png binary
+*.blend binary
+*.smsh binary
+*.sh text eol=lf

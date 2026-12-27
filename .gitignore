@@ -1,0 +1,14 @@
+/Library/
+/Temp/
+/Logs/
+/obj/
+/UserSettings/
+/Build/
+/Builds/
+/Shots/
+*.csproj
+*.sln
+*.slnx
+*.blend1
+.vs/
+.DS_Store

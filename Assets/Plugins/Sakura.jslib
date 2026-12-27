@@ -1,0 +1,1 @@
+mergeInto(LibraryManager.library, { SkReport: function (fps, x, y, z, speed, state) { window.sakura = { fps: fps, x: x, y: y, z: z, speed: speed, state: UTF8ToString(state) }; if (window.onSakura) window.onSakura(window.sakura); } });
