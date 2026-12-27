@@ -40,15 +40,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Test the Worker with local R2
+      - name: Verify static assets and test the Worker
         run: |
           npm install --prefix "$RUNNER_TEMP/cf" --no-save wrangler@4.177.0
           export NODE_PATH="$RUNNER_TEMP/cf/node_modules:$RUNNER_TEMP/test/node_modules"
           CLI="$RUNNER_TEMP/cf/node_modules/wrangler/bin/wrangler.js"
           unzip -q Builds/sakurakagami-web.zip -d "$RUNNER_TEMP/game"
           node Tools/cloudflare/upload.mjs "$CLI" "$RUNNER_TEMP/game" 100-1 --local
-          node Tools/cloudflare/check.cjs
-          node "$CLI" deploy --dry-run --config Tools/cloudflare/wrangler.json --var RELEASE:100-1
+          node Tools/cloudflare/check.cjs "$RUNNER_TEMP/game"
+          node "$CLI" deploy --dry-run --config Tools/cloudflare/wrangler.json
       - uses: actions/upload-artifact@v4
         with:
           name: sakura-web
@@ -77,7 +77,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/cf" --no-save wrangler@4.177.0
           unzip -q dist/sakurakagami-web.zip -d "$RUNNER_TEMP/game"
-      - name: Upload to R2 and switch Worker release
+      - name: Publish Worker and static assets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

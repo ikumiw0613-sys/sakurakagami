@@ -32,17 +32,17 @@ python Tools/package_web.py --smoke
 3. Actions → Sakura Web → Run workflow で main を選択し、公開チェック欄はオフのまま実行します。WebBuild.Run で再ビルドし、起動テストに合格したZIPを7日間保存します。ダウンロードした成果物の中の sakurakagami-web.zip を使います。
 4. 成功したらリポジトリ変数 WEB_BUILD を true にすると main 更新時に自動ビルドします。PRや作業ブランチでは実行しません。
 
-## Cloudflare Workers と R2 の初回設定
+## Cloudflare Workers の初回設定
 
-1. Cloudflare の対象アカウントで workers.dev のサブドメインを準備し、R2 に非公開バケット sakurakagami-web を作ります。バケットの公開アクセスは不要です。既存の同名 Worker が別用途の場合は、先に Tools/cloudflare/wrangler.json の name を変更してください。バケット名も同ファイルの bucket_name で指定できます。
-2. [公式手順](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)を参考に、対象アカウント用の Cloudflare API トークンを作ります。Worker のデプロイ権限に加え、Workers R2 Storage の Edit が必要です。R2 の S3 用アクセスキーは使いません。
+1. Cloudflare の Workers Free で workers.dev のサブドメインを準備します。Workers Static Assets を使うため R2 の契約やバケットは不要です。Tools/cloudflare/wrangler.json の name が更新対象です。
+2. [公式手順](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)に従い、対象アカウントに限定した Worker デプロイ用 API トークンを作成します。
 3. GitHub の Settings → Environments に cloudflare を作り、Environment secret に CLOUDFLARE_API_TOKEN、Environment variable に CLOUDFLARE_ACCOUNT_ID を保存します。トークンはチャットやログに貼らないでください。
-4. まず公開チェック欄をオフにして手動実行します。ZIP のテストに加え、ローカル R2 に同じ5ファイルを入れて Worker 経由の起動と操作、Wasm の MIME 型と gzip、未許可のパスとメソッド、Wrangler の dry-run を確認します。ここまでは Cloudflare の認証不要です。
-5. 公開する時だけ main で公開チェック欄をオンにして実行します。成功すると https://sakurakagami-web.<サブドメイン>.workers.dev/ で誰でもプレイできます。ゲームを非公開で試す場合はローカルテストに留めてください。実際のURLは Actions ログで確認できます。
-6. main 更新ごとに公開する場合はリポジトリ変数 WEB_BUILD と CLOUDFLARE_AUTO_DEPLOY の両方を true にします。後者を false に戻すと自動公開だけ停止します。既存の公開ページはそのまま残ります。
+4. まず公開チェック欄をオフにして手動実行します。ZIP の操作テストに加え、ローカル Worker 経由で全ゲームファイルの展開後の内容、MIME 型、起動と操作、Wrangler の dry-run を検証します。ここまでは Cloudflare の認証不要です。
+5. 公開する時だけ main で公開チェック欄をオンにします。成功すると workers.dev のURLで誰でも遊べます。URLは Actions ログで確認できます。
+6. main 更新時の自動公開にはリポジトリ変数 WEB_BUILD と CLOUDFLARE_AUTO_DEPLOY の両方を true にします。後者を false に戻すと自動公開だけ停止します。公開済みのページは残ります。
 
-## 更新と復旧
+## 配信方式と復旧
 
-- 配布先は v/<実行ID>-<試行番号>/ です。5ファイルの転送後に Worker の RELEASE を切り替えます。トップページはキャッシュせず、ゲーム本体は版ごとのURLで配ります。
-- 公開済みの旧版ファイルはURLを知っていれば取得できます。バケットには配布可能なものだけを置いてください。
-- 戻す場合は自動公開をオフにし、Cloudflare の対象 Worker の Deployments から正常なバージョンへロールバックします。対応するR2のデータが必要です。過去版は自動削除しないため、使用量を確認し、現行版と復旧用の版を残して不要な版を整理してください。
+- Tools/cloudflare/upload.mjs で Unity の圧縮データを最大16MiBずつ分割し、Builds/static-game に保存します。Worker が順番にストリームで結合します。画質やゲームの中身は変わりません。
+- Worker と分割ファイルは一緒に公開します。トップページはキャッシュせず、データは版ごとのURLを使います。切り替え中に古いURLで読み込みに失敗した場合はリロードしてください。
+- 公開版を戻すには、自動公開をオフにし、Cloudflare の対象 Worker の Deployments から正常なバージョンへロールバックします。

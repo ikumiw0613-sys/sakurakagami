@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,16 +8,23 @@ if (!/^[0-9]+-[0-9]+$/.test(release) || !["--local", "--remote"].includes(mode))
   throw new Error("Expected: <wrangler.js> <web directory> <run-id>-<attempt> --local|--remote");
 }
 const config = fileURLToPath(new URL("wrangler.json", import.meta.url));
-const bucket = JSON.parse(readFileSync(config, "utf8")).r2_buckets[0].bucket_name;
-function run(...args) {
-  execFileSync(process.execPath, [cli, ...args, "--config", config], { stdio: "inherit" });
+const dest = fileURLToPath(new URL("../../Builds/static-game/", import.meta.url));
+mkdirSync(dest, { recursive: true });
+const html = readFileSync(resolve(folder, "index.html"), "utf8");
+if (!html.includes("<head>")) throw new Error("Missing HTML head");
+writeFileSync(resolve(dest, "game.bin"), html.replace("<head>", `<head><base href="/v/${release}/">`));
+const counts = {};
+const limit = 16 * 1024 * 1024;
+for (const file of ["web.loader.js", "web.data.unityweb", "web.framework.js.unityweb", "web.wasm.unityweb"]) {
+  const data = readFileSync(resolve(folder, "Build", file));
+  counts[file] = Math.ceil(data.length / limit);
+  if (!data.length) throw new Error("Empty " + file);
+  for (let i = 0; i < counts[file]; i++) {
+    writeFileSync(resolve(dest, file + "." + i + ".bin"), data.subarray(i * limit, (i+1) * limit));
+  }
 }
-const files = ["Build/web.loader.js", "Build/web.data.unityweb", "Build/web.framework.js.unityweb",
-               "Build/web.wasm.unityweb", "index.html"];
-if (!readFileSync(resolve(folder, "index.html"), "utf8").includes("<head>")) {
-  throw new Error("Expected the Sakura template with <head> for versioned asset URLs");
+writeFileSync(new URL("../../Builds/parts.json", import.meta.url), JSON.stringify({ release, counts }));
+console.log({ release, counts });
+if (mode === "--remote") {
+  execFileSync(process.execPath, [cli, "deploy", "--config", config], { stdio: "inherit" });
 }
-for (const file of files) {
-  run("r2", "object", "put", `${bucket}/v/${release}/${file}`, "--file", resolve(folder, file), mode);
-}
-if (mode === "--remote") run("deploy", "--var", `RELEASE:${release}`);
