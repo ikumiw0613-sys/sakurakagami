@@ -1,6 +1,6 @@
 # 桜鏡のWeb版を配布する
 
-Web版の配布対象は Builds/web のゲーム本体です。GitHub Actions の自動ビルドと itch.io への自動送信は初期状態では無効です。
+Web版の配布対象は Builds/web のゲーム本体です。GitHub Actions の自動ビルドと Cloudflare への自動送信は初期状態では無効です。
 
 ## 手元で確認する
 
@@ -29,14 +29,20 @@ python Tools/package_web.py --smoke
 
 1. ゲームとこの変更を main に取り込み、Actions の利用可否と実行枠を確認します。自動実行は初期状態で無効です。
 2. [GameCIのライセンス手順](https://game.ci/docs/github/activation/)に従い、Unity Personal 用の UNITY_LICENSE、UNITY_EMAIL、UNITY_PASSWORD を GitHub Actions Secrets に設定します。認証情報はチャットやGitに貼らないでください。
-3. Actions → Sakura Web → Run workflow で main を選択し、送信欄はオフのまま実行します。WebBuild.Run で再ビルドし、起動テストに合格したZIPを7日間保存します。ダウンロードした成果物の中の sakurakagami-web.zip を使います。
+3. Actions → Sakura Web → Run workflow で main を選択し、公開チェック欄はオフのまま実行します。WebBuild.Run で再ビルドし、起動テストに合格したZIPを7日間保存します。ダウンロードした成果物の中の sakurakagami-web.zip を使います。
 4. 成功したらリポジトリ変数 WEB_BUILD を true にすると main 更新時に自動ビルドします。PRや作業ブランチでは実行しません。
 
-## itch.io を使う場合だけ
+## Cloudflare Workers と R2 の初回設定
 
-最初は Draft または Restricted のゲームページを用意してください。公開中のページを指定するとその配信内容が更新されます。
+1. Cloudflare の対象アカウントで workers.dev のサブドメインを準備し、R2 に非公開バケット sakurakagami-web を作ります。バケットの公開アクセスは不要です。既存の同名 Worker が別用途の場合は、先に Tools/cloudflare/wrangler.json の name を変更してください。バケット名も同ファイルの bucket_name で指定できます。
+2. [公式手順](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)を参考に、対象アカウント用の Cloudflare API トークンを作ります。Worker のデプロイ権限に加え、Workers R2 Storage の Edit が必要です。R2 の S3 用アクセスキーは使いません。
+3. GitHub の Settings → Environments に cloudflare を作り、Environment secret に CLOUDFLARE_API_TOKEN、Environment variable に CLOUDFLARE_ACCOUNT_ID を保存します。トークンはチャットやログに貼らないでください。
+4. まず公開チェック欄をオフにして手動実行します。ZIP のテストに加え、ローカル R2 に同じ5ファイルを入れて Worker 経由の起動と操作、Wasm の MIME 型と gzip、未許可のパスとメソッド、Wrangler の dry-run を確認します。ここまでは Cloudflare の認証不要です。
+5. 公開する時だけ main で公開チェック欄をオンにして実行します。成功すると https://sakurakagami-web.<サブドメイン>.workers.dev/ で誰でもプレイできます。ゲームを非公開で試す場合はローカルテストに留めてください。実際のURLは Actions ログで確認できます。
+6. main 更新ごとに公開する場合はリポジトリ変数 WEB_BUILD と CLOUDFLARE_AUTO_DEPLOY の両方を true にします。後者を false に戻すと自動公開だけ停止します。既存の公開ページはそのまま残ります。
 
-- GitHub Environment に itch を作り、Secret の BUTLER_API_KEY と変数 ITCH_TARGET（ユーザー名/ゲームのスラッグ）、BUTLER_SHA256 を登録します。
-- BUTLER_SHA256 は[公式のLinux amd64版](https://itch.io/docs/butler/installing.html)の配布ZIPを信頼できる環境で確認したSHA-256値です。最新版が変わると転送を停止します。更新内容を確認してから値を変更してください。
-- 手動実行で送信欄をオンにすると、検証に合格したゲームだけを html5 チャンネルへ送ります。初回は[itch.ioの編集画面](https://itch.io/docs/butler/pushing.html)でブラウザで遊べるファイルとして指定します。実際のページでマウス操作、音、Esc、読み込みを確認します。
-- main 更新時の送信も希望する場合だけリポジトリ変数 ITCH_AUTO_DEPLOY を true にします。停止するには false に戻します。公開範囲はこの処理では変わりません。問題があれば直前の正常版を再送してください。
+## 更新と復旧
+
+- 配布先は v/<実行ID>-<試行番号>/ です。5ファイルの転送後に Worker の RELEASE を切り替えます。トップページはキャッシュせず、ゲーム本体は版ごとのURLで配ります。
+- 公開済みの旧版ファイルはURLを知っていれば取得できます。バケットには配布可能なものだけを置いてください。
+- 戻す場合は自動公開をオフにし、Cloudflare の対象 Worker の Deployments から正常なバージョンへロールバックします。対応するR2のデータが必要です。過去版は自動削除しないため、使用量を確認し、現行版と復旧用の版を残して不要な版を整理してください。

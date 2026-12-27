@@ -1,0 +1,10 @@
+{
+  "name": "sakurakagami-web",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [
+    { "binding": "GAME", "bucket_name": "sakurakagami-web" }
+  ]
+}

@@ -12,3 +12,6 @@
 *.blend1
 .vs/
 .DS_Store
+.wrangler/
+.dev.vars
+.dev.vars.*
