@@ -43,19 +43,24 @@ dl { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 1
 <script>
 const $ = i => document.getElementById(i), store = { get: (k, d) => { try { return localStorage.getItem('sk_' + k) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem('sk_' + k, v) } catch { } } };
 let game, playing = false; const fail = m => { const e = $('err'); e.textContent = m; e.style.display = 'block' };
-const quality = v => { store.set('q', v); document.querySelectorAll('#q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q == v)); game && game.SendMessage('Quality', 'SetLevel', +v) };
-$('q').onclick = e => e.target.dataset.q && quality(e.target.dataset.q); $('sens').value = store.get('s', .12); $('sens').oninput = e => { store.set('s', e.target.value); game && game.SendMessage('Tsugumi', 'SetSensitivity', +e.target.value) };
-quality(store.get('q', matchMedia('(pointer:coarse)').matches ? 0 : 2));
-const lock = async () => { try { await $('c').requestPointerLock(); if (!document.pointerLockElement) throw 0 } catch { $('look').textContent = 'ドラッグ 視点' } };   // 固定できない環境ではドラッグで見回す
+// 保存した値は、範囲内の数でなければ捨てて既定値を使う。保存が使えないブラウザでも、選んだ値はこの変数に残る
+const num = (k, d, lo, hi) => { const v = parseFloat(store.get(k, d)); return v >= lo && v <= hi ? v : d };
+let q = Math.round(num('q', matchMedia('(pointer:coarse)').matches ? 0 : 2, 0, 3)), sens = num('s', .12, .04, .28);
+const quality = v => { q = +v; document.querySelectorAll('#q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q == v)); game && game.SendMessage('Quality', 'SetLevel', q) };
+$('q').onclick = e => { const v = e.target.dataset.q; if (v) { store.set('q', v); quality(v) } }; $('sens').value = sens; $('sens').oninput = e => { sens = +e.target.value; store.set('s', sens); game && game.SendMessage('Tsugumi', 'SetSensitivity', sens) };
+quality(q);
+const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
+const lock = async () => { try { await $('c').requestPointerLock(); if (!playing) return unlock(); if (!document.pointerLockElement) throw 0 } catch { $('look').textContent = 'ドラッグ 視点' } };   // 固定できない環境ではドラッグで見回す
 function start() { if (!game) return; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); setTimeout(() => document.querySelector('.keys').style.opacity = 0, 14000) }
-function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause') }
-$('go').onclick = start; document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; game && game.SendMessage('Tsugumi', 'SetLocked', on ? 1 : 0); if (on) $('look').textContent = 'マウス 視点'; else pause() }); $('c').addEventListener('mousedown', () => { if (playing && !document.pointerLockElement) lock() }); addEventListener('keydown', e => { if (e.code === 'Escape') pause(); if (playing && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault() }); $('c').addEventListener('contextmenu', e => e.preventDefault());
+function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
+$('go').onclick = start; document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (on && !playing) return unlock();   // 固定が間に合う前に止めた場合
+  game && game.SendMessage('Tsugumi', 'SetLocked', on ? 1 : 0); if (on) $('look').textContent = 'マウス 視点'; else pause() }); $('c').addEventListener('mousedown', () => { if (playing && !document.pointerLockElement) lock() }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }); addEventListener('keydown', e => { if (e.code === 'Escape') pause(); if (playing && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault() }); $('c').addEventListener('contextmenu', e => e.preventDefault());
 window.onSakura = s => $('fps').textContent = s.fps ? Math.round(s.fps) + ' fps' : '';
 if (!document.createElement('canvas').getContext('webgl2')) fail('このブラウザでは WebGL2 が使えません。Chrome、Edge、Firefox の最新版でお試しください。');
 else {
   const s = document.createElement('script'); s.src = 'Build/{{{ LOADER_FILENAME }}}'; s.onerror = () => fail('ゲームの読み込みに失敗しました。ページを再読み込みしてください。');
   s.onload = () => createUnityInstance($('c'), { dataUrl: 'Build/{{{ DATA_FILENAME }}}', frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}', codeUrl: 'Build/{{{ CODE_FILENAME }}}', streamingAssetsUrl: 'StreamingAssets', companyName: '{{{ COMPANY_NAME }}}', productName: '{{{ PRODUCT_NAME }}}', productVersion: '{{{ PRODUCT_VERSION }}}', matchWebGLToCanvasSize: true, devicePixelRatio: Math.min(devicePixelRatio, 1.5) }, p => { $('bar').style.width = p * 100 + '%' })
-    .then(g => { game = g; window.game = g; quality(store.get('q', 2)); g.SendMessage('Tsugumi', 'SetSensitivity', +$('sens').value); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' }).catch(e => fail('起動に失敗しました: ' + e));
+    .then(g => { game = g; window.game = g; quality(q); g.SendMessage('Tsugumi', 'SetSensitivity', sens); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' }).catch(e => fail('起動に失敗しました: ' + e));
   document.body.appendChild(s);
 }
 </script>

@@ -34,10 +34,28 @@
 | 建物、木、地形、妖狐の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox`(引数なしで全部) |
 | 模様の画像 | `Tools/make_textures.py` | `python Tools/make_textures.py` |
 | 配置、光、材質 | `Assets/Game/Editor/SceneBuilder.cs` | Unity のメニュー「桜鏡」 |
-| 動きとカメラ | `Assets/Game/Scripts/PlayerController.cs` | そのまま |
+| 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
 確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+
+操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
+
+## 主人公のしくみ
+
+`PlayerController` は1フレームの順番だけを決め、中身は `Assets/Game/Scripts/Player/` の部品が受け持ちます。
+
+| 部品 | 受け持ち |
+| --- | --- |
+| `GameSession` | 開始、ポーズ、再開、マウスの固定 |
+| `PlayerControls` | キー、マウス、パッドの入力 |
+| `PlayerMotor` | 移動、ジャンプ、落下 |
+| `PlayerAnimation` | アニメの切り替え |
+| `PlayerCamera` | 三人称カメラ |
+| `PlayerFace` / `PlayerVisuals` / `PlayerEffects` | 表情 / 髪の風と輪郭線 / 水しぶきと灯り |
+| `PlayerAction` | 行動1つ分の土台。手を振るのは `WaveAction` |
+
+攻撃や回避は、`PlayerAction` を継承した部品をつぐみに付けて足します。見本は `Combat/SampleAttack.cs` です(テスト専用で、ゲームには入りません)。攻撃を受ける側には `Combat/Health.cs` を付けます。ポーズ中は `Time.timeScale` が 0 になるので、敵も `Time.deltaTime` で動かせば一緒に止まります。
 
 ## 公開する前に
 

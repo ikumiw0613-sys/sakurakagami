@@ -12,7 +12,7 @@ public static class EditorPlayCheck
         if (step >= 2 && step < 4 && t > next) { next = t + .5f; var k = Keyboard.current; Debug.Log($"SAKURA t {t:F1} step {step} speed {p.Speed:F2} z {p.transform.position.z:F2} mine {k == kb} W {k?.wKey.isPressed} real {string.Join(",", InputSystem.devices)}"); }
         if (step == 1 && t > 5) { step++; InputSystem.QueueStateEvent(kb, new KeyboardState(Key.W)); }
         else if (step == 2 && t > 7.5f) { step++; InputSystem.QueueStateEvent(kb, new KeyboardState()); t0 = Time.realtimeSinceStartup; f0 = Time.frameCount; }
-        else if (step == 3 && t > 10.5f) { step++; Debug.Log($"SAKURA editor play: playing {p.playing} pos {p.transform.position} fps {(Time.frameCount - f0) / (Time.realtimeSinceStartup - t0):F0} screen {Screen.width}x{Screen.height}"); ScreenCapture.CaptureScreenshot("Shots/editor_play.png"); }
-        else if (step == 4 && t > 11.5f) { SessionState.SetBool(Key_, false); InputSystem.RemoveDevice(kb); EditorApplication.Exit(0); }
+        else if (step == 3 && t > 10.5f) { step++; Debug.Log($"SAKURA editor play: playing {p.Session.Playing} pos {p.transform.position} fps {(Time.frameCount - f0) / (Time.realtimeSinceStartup - t0):F0} screen {Screen.width}x{Screen.height}"); ScreenCapture.CaptureScreenshot("Shots/editor_play.png"); }
+        else if (step == 4 && t > 11.5f) { SessionState.SetBool(Key_, false); InputSystem.RemoveDevice(kb); EditorApplication.Exit(p.Session.Playing ? 0 : 1); }
     }
 }

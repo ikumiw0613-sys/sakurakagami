@@ -2,4 +2,7 @@
 # モデルを並列で作り直す: bash Tools/models.sh [全部 | world:paving trees:sakura0 fox:fox ...]
 cd "$(dirname "$0")/.."; B="${BLENDER:-/c/Program Files/Blender Foundation/Blender 4.5/blender.exe}"
 A="$*"; [ -z "$A" ] && A="props:torii props:lantern props:fence props:rocks props:step shrine:shrine shrine:hokora trees:sakura0 trees:sakura1 trees:sakura2 trees:plants world:terrain world:mountains world:paving world:misc world:layout fox:fox"
-for a in $A; do while [ $(jobs -rp | wc -l) -ge 8 ]; do wait -n; done; ("$B" -b --factory-startup -P Tools/blender/${a%%:*}.py -- ${a##*:} 2>&1 | grep -E "MODEL|Error|line [0-9]" | cut -c1-200) & done; wait
+set -o pipefail; F=$(mktemp)
+one() { local o r; o=$("$B" -b --factory-startup --python-exit-code 1 -P Tools/blender/${1%%:*}.py -- ${1##*:} 2>&1); r=$?; echo "$o" | grep -E "MODEL|Error|line [0-9]" | cut -c1-200; if [ $r -ne 0 ]; then echo "失敗: $1"; echo "$1" >> "$F"; fi; }
+for a in $A; do while [ $(jobs -rp | wc -l) -ge 8 ]; do wait -n; done; one "$a" & done; wait
+R=0; [ -s "$F" ] && R=1; rm -f "$F"; exit $R   # 1つでも失敗したら 1 を返す
