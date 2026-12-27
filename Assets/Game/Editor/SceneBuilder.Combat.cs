@@ -22,7 +22,7 @@ public static partial class SceneBuilder
         var mirror = pl.AddComponent<MirrorSelf>();
         mirror.images = Enumerable.Range(0, 2).Select(i => Image(ghost, an.runtimeAnimatorController, i)).ToArray();
         // 並び順が、同じ瞬間に始められるときの優先順
-        foreach (var t in new[] { typeof(DownAction), typeof(HurtAction), typeof(OugiAction), typeof(ExecuteAction), typeof(FlipAction), typeof(DodgeAction), typeof(GuardAction), typeof(IaiAction), typeof(SlashAction), typeof(SheatheAction) }) pl.AddComponent(t);
+        foreach (var t in new[] { typeof(DownAction), typeof(HurtAction), typeof(OugiAction), typeof(ExecuteAction), typeof(RendAction), typeof(FlipAction), typeof(DodgeAction), typeof(GuardAction), typeof(IaiAction), typeof(SlashAction), typeof(SheatheAction) }) pl.AddComponent(t);
 
         var ougi = pl.GetComponent<OugiAction>();
         ougi.model = mirror.images[0];
@@ -72,6 +72,30 @@ public static partial class SceneBuilder
         var eye = pc.GetComponent<PlayerCamera>();
         eye.cam.cullingMask &= ~(1 << FoxBoss.MirrorLayer);
 
+        // 小妖: 狐火の道の上に、近づくまで隠れている
+        var pack = new GameObject("KoyoPack").AddComponent<KoyoPack>();
+        pack.player = pc;
+        pack.members = new[] { new Vector3(2.4f, 0, 3.0f), new Vector3(6.2f, 0, 5.8f), new Vector3(3.4f, 0, 8.6f) }.Select((at, i) =>
+        {
+            var (g, bones, skin) = Skinned("koyo", "小妖" + (i + 1), new Bounds(new Vector3(0, .9f, 0), new Vector3(3.2f, 2.8f, 3.2f)));
+            g.transform.position = at;
+            g.layer = FoeL;
+            var c = g.AddComponent<CapsuleCollider>();
+            c.isTrigger = true;
+            c.center = new Vector3(0, .85f, 0);
+            c.radius = .34f;
+            c.height = 1.7f;
+            g.AddComponent<KoyoRig>().bones = bones;
+            var k = g.AddComponent<Koyo>();
+            k.player = pc;
+            k.skin = skin;
+            k.body = c;
+            k.mask = mats["koyo_mask"];
+            k.bare = boss.bare;
+            k.firePrefab = boss.firePrefab;
+            return k;
+        }).ToArray();
+
         // エフェクト
         var fx = new GameObject("CombatFx").AddComponent<CombatFx>();
         var spark = Mat("spark", "Fx", ("_Mode", 7f), ("_Color", C(3.2f, 3.2f, 3.2f)));
@@ -93,6 +117,7 @@ public static partial class SceneBuilder
         var hud = new GameObject("CombatHud").AddComponent<CombatHud>();
         hud.player = pc;
         hud.fox = boss;
+        hud.pack = pack;
         hud.petal = Tex("petal");
         hud.foxName = Tex("ui_fox");
         hud.danger = Tex("ui_danger");
@@ -105,9 +130,31 @@ public static partial class SceneBuilder
         var duel = new GameObject("Duel").AddComponent<Duel>();
         duel.player = pc;
         duel.fox = boss;
+        duel.pack = pack;
         duel.hud = hud;
         duel.world = world;
         duel.path = path;
+    }
+
+    // .smsh の骨と皮を組み立てる
+    static (GameObject, Transform[], SkinnedMeshRenderer) Skinned(string model, string name, Bounds bounds)
+    {
+        var g = Node(name);
+        var info = Info(model);
+        var b = new Transform[info.bones.Length];
+        for (int i = 0; i < b.Length; i++)
+        {
+            b[i] = new GameObject(info.bones[i]).transform;
+            b[i].SetParent(info.parents[i] < 0 ? g.transform : b[info.parents[i]]);
+            b[i].position = info.heads[i];
+        }
+        var s = Node("mesh", g.transform).AddComponent<SkinnedMeshRenderer>();
+        s.sharedMesh = Me(model);
+        s.bones = b;
+        s.rootBone = g.transform;
+        s.sharedMaterials = For(model);
+        s.localBounds = bounds;
+        return (g, b, s);
     }
 
     // 鏡影: つぐみと同じ体と動きを持ち、水の材質で描くもの。揺れものや表情の部品は外す

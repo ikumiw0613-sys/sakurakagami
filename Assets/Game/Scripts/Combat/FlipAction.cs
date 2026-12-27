@@ -19,7 +19,7 @@ public class FlipAction : PlayerAction
     /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
     public bool Ready => mirror.Latest && Player.Combat.Since(last) >= Rest && Player.Allows(this);
     public override bool CanStart(in PlayerCommands c) => c.flip && Ready;
-    public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is ExecuteAction || now is OugiAction);
+    public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is ExecuteAction || now is RendAction || now is OugiAction);
 
     public override void Enter()
     {

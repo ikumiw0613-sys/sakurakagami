@@ -1,16 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>追いかけてくる狐火。斬るか弾くと、妖狐へ跳ね返る</summary>
+/// <summary>追いかけてくる狐火。斬るか弾くと、放った相手へ跳ね返る</summary>
 public class FoxFire : MonoBehaviour, IDamageable
 {
     static readonly List<FoxFire> all = new List<FoxFire>();
     public static int Count => all.Count;
 
     const float Speed = 10.5f, Back = 24, Life = 4.5f, Radius = .62f, Homing = 62;
-    const float ReturnDamage = 22, ReturnPosture = 7;
 
-    FoxBoss owner;
+    Foe owner;
     PlayerController player;
     Transform from;
     Vector3 seat, velocity;
@@ -27,7 +26,7 @@ public class FoxFire : MonoBehaviour, IDamageable
     void OnDisable() => all.Remove(this);
 
     /// <summary>尾の上(seat)でふくらんでから、wait 秒後に飛び出す</summary>
-    public void Launch(FoxBoss fox, PlayerController target, Transform root, Vector3 at, float wait, float amount)
+    public void Launch(Foe fox, PlayerController target, Transform root, Vector3 at, float wait, float amount)
     {
         owner = fox;
         player = target;
@@ -62,7 +61,7 @@ public class FoxFire : MonoBehaviour, IDamageable
             transform.position += velocity * dt;
             CombatFx.Ember(transform.position);
             if (to.magnitude > 1.1f) return;
-            owner.TakeDamage(new Damage { amount = ReturnDamage, posture = ReturnPosture, point = transform.position, direction = velocity.normalized, source = player.gameObject });
+            owner.TakeDamage(new Damage { amount = owner.FireDamage, posture = owner.FirePosture, point = transform.position, direction = velocity.normalized, source = player.gameObject });
             Burst();
             return;
         }
@@ -80,6 +79,12 @@ public class FoxFire : MonoBehaviour, IDamageable
             return;
         }
         if (age > Life || transform.position.y < .05f) Burst();
+    }
+
+    /// <summary>放たれる前に、溜めている手もとで消える</summary>
+    public void Fizzle()
+    {
+        if (hold > 0) Burst();
     }
 
     void Return()

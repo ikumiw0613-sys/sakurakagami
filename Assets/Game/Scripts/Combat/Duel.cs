@@ -1,25 +1,28 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>戦いの進行: 近づくと始まり、倒れたらやり直し、勝てば妖狐が鎮まる</summary>
+/// <summary>戦いの進行: まず小妖の群れ、すべて倒すと妖狐が目を覚ます。近づくと始まり、倒れたらやり直し、勝てば妖狐が鎮まる</summary>
 public class Duel : MonoBehaviour
 {
-    public enum Phase { Quiet, Fight, Won, Lost, Retry }
+    public enum Phase { Quiet, Fight, Won, Lost, Retry, Skirmish }
 
     public PlayerController player;
     public FoxBoss fox;
+    public KoyoPack pack;
     public CombatHud hud;
     [Header("妖狐に気づかれる距離と、離れて終わる距離 (m)")] public float wake = 12.5f;
     public float leave = 27;
     [Header("やり直しで立つ場所")] public Vector3 retryAt = new Vector3(0, .1f, -7);
+    public Vector3 packRetryAt = new Vector3(-3.4f, .1f, -1.8f);
 
     [Header("戦いのあいだ消しておく、広場の狐火と光の筋")] public SakuraWorld world;
     public Renderer path;
 
-    const float LeaveTime = 5, RetryHint = 1.6f, FadeTime = .45f;
+    const float WakeAfter = 3.2f, LeaveTime = 5, RetryHint = 1.6f, FadeTime = .45f;
 
     public Phase Now { get; private set; }
     float time, away, lit = 1;
+    bool early, stirring;      // いまの(負けた)戦いが小妖か / 小妖が片づいて、妖狐が目を覚ますところか
     float[] power;
     MaterialPropertyBlock pathLook;
     Color pathColor, pathCore;
@@ -53,6 +56,7 @@ public class Duel : MonoBehaviour
         player.Combat.Foe = fox;
         player.Combat.Health.Died += _ => Lose();
         fox.Defeated += Win;
+        pack.Cleared += () => { if (Now != Phase.Skirmish) return; Go(Phase.Quiet); stirring = true; };
     }
 
     void OnDestroy() => FoxFire.ClearAll();
@@ -103,9 +107,28 @@ public class Duel : MonoBehaviour
         switch (Now)
         {
             case Phase.Quiet:
-                if (!playing || d.magnitude > wake || player.transform.position.y > 1.5f) break;
+                if (!playing) break;
+                if (!pack.Done)
+                {
+                    // 小妖が残っている間は、妖狐に近づいても先に小妖が出てくる
+                    if (player.transform.position.y > 1.5f || pack.Near(player.transform.position) > pack.wake && d.magnitude > wake) break;
+                    Go(Phase.Skirmish);
+                    early = true;
+                    pack.Rouse();
+                    break;
+                }
+                if (stirring ? time < WakeAfter : d.magnitude > wake || player.transform.position.y > 1.5f) break;
                 Go(Phase.Fight);
+                if (stirring) player.Combat.Health.Restore();   // 妖狐とは、万全の体で向き合う
+                early = stirring = false;
                 fox.Rouse();
+                break;
+            case Phase.Skirmish:
+                if (before < 1.3f && time >= 1.3f) player.Combat.LockOn();
+                var gone = player.transform.position - pack.arena;
+                gone.y = 0;
+                away = gone.magnitude > leave ? away + Time.deltaTime : 0;
+                if (away > LeaveTime) { Go(Phase.Quiet); pack.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
                 break;
             case Phase.Fight:
                 if (before < 1.5f && time >= 1.5f) player.Combat.LockOn();   // 跳んだところを自然に目で追う
@@ -130,23 +153,35 @@ public class Duel : MonoBehaviour
                 if (time < FadeTime) { hud.Fade = Mathf.MoveTowards(hud.Fade, 1, Time.deltaTime / FadeTime * 1.2f); break; }
                 if (before < FadeTime) Restart();
                 hud.Fade = Mathf.MoveTowards(hud.Fade, 0, Time.deltaTime * 1.6f);
-                if (hud.Fade <= 0) Go(Phase.Fight);
+                if (hud.Fade <= 0) Go(early ? Phase.Skirmish : Phase.Fight);
                 break;
         }
-        Light(Now == Phase.Quiet ? 1 : 0);
-        if (Now == Phase.Quiet || Now == Phase.Fight || Now == Phase.Won) hud.Fade = 0;
+        Light(Now == Phase.Quiet && !stirring ? 1 : 0);
+        if (Now == Phase.Quiet || Now == Phase.Fight || Now == Phase.Skirmish || Now == Phase.Won) hud.Fade = 0;
     }
 
     void Restart()
     {
+        if (early)
+        {
+            pack.Settle();
+            Stand(packRetryAt, pack.arena);
+            pack.Rouse();
+            return;
+        }
         var foeAt = retryAt + new Vector3(1.5f, 0, 11);
-        player.Motor.Warp(retryAt);
-        player.transform.rotation = Quaternion.LookRotation(new Vector3(foeAt.x - retryAt.x, 0, foeAt.z - retryAt.z));
+        Stand(retryAt, foeAt);
+        fox.Ready(foeAt);
+        player.Combat.LockOn();
+    }
+
+    void Stand(Vector3 at, Vector3 toward)
+    {
+        player.Motor.Warp(at);
+        player.transform.rotation = Quaternion.LookRotation(new Vector3(toward.x - at.x, 0, toward.z - at.z));
         player.View.yaw = player.transform.eulerAngles.y;
         player.View.pitch = 9;
         CombatHud.Quiet();
         player.Combat.Revive();
-        fox.Ready(foeAt);
-        player.Combat.LockOn();
     }
 }

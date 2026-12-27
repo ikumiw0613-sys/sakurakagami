@@ -12,7 +12,7 @@ public static partial class PlayCombat
     /// <summary>剣戟の部品をすべて外す(歩き・跳躍・カメラだけの比較用)</summary>
     public static void Strip(PlayerController p)
     {
-        foreach (var o in new UnityEngine.Object[] { UnityEngine.Object.FindFirstObjectByType<Duel>().gameObject, UnityEngine.Object.FindFirstObjectByType<CombatHud>().gameObject, UnityEngine.Object.FindFirstObjectByType<FoxBoss>() }) UnityEngine.Object.DestroyImmediate(o);
+        foreach (var o in new UnityEngine.Object[] { UnityEngine.Object.FindFirstObjectByType<Duel>().gameObject, UnityEngine.Object.FindFirstObjectByType<CombatHud>().gameObject, UnityEngine.Object.FindFirstObjectByType<FoxBoss>(), UnityEngine.Object.FindFirstObjectByType<KoyoPack>().gameObject }.Concat(UnityEngine.Object.FindObjectsByType<Koyo>(FindObjectsSortMode.None).Select(k => k.gameObject)).ToArray()) UnityEngine.Object.DestroyImmediate(o);
         Physics.IgnoreLayerCollision(p.gameObject.layer, 10, false);   // 妖狐との衝突を、剣戟を足す前の状態へ戻す
         foreach (var a in p.GetComponents<PlayerAction>()) if (!(a is WaveAction)) UnityEngine.Object.DestroyImmediate(a);
         UnityEngine.Object.DestroyImmediate(p.GetComponent<MirrorSelf>());
@@ -27,7 +27,7 @@ public static partial class PlayCombat
         EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
-        run = Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
+        run = Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
@@ -54,6 +54,7 @@ public static partial class PlayCombat
         fox = UnityEngine.Object.FindFirstObjectByType<FoxBoss>();
         duel = UnityEngine.Object.FindFirstObjectByType<Duel>();
         p.Controls.scripted = true;
+        if (Has("-koyo")) duel.pack.Passive = true; else duel.pack.Dismiss();   // 妖狐のテストでは、小妖を出さない
         if (!Has("-shots")) return;
         rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         p.View.cam.targetTexture = rt;
