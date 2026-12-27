@@ -10,10 +10,16 @@ public class PlayerCombat : MonoBehaviour
     public float perfectWindow = .08f;
     [Header("防御で受けたときに通る割合")] public float guardChip = .2f;
 
-    const float AttackBuffer = .22f, StepBuffer = .15f, CounterTime = 1.0f, CalmTime = 4;
+    const float AttackBuffer = .22f, StepBuffer = .15f, ArtBuffer = .25f, CounterTime = 1.0f, CalmTime = 4;
+    /// <summary>奥義に要る桜の紋の数</summary>
+    public const int CrestMost = 5;
 
     public Health Health { get; private set; }
     public Sword Sword { get; private set; }
+    /// <summary>鏡影と、その元になる直前の攻撃</summary>
+    public MirrorSelf Mirror { get; private set; }
+    /// <summary>たまった桜の紋(0〜5)。斬る・弾く・見切るとたまる</summary>
+    public float Crest { get; private set; }
     public FoxBoss Foe { get; set; }
     public bool Armed => player.Anim.Armed;
     /// <summary>ロックオン中か</summary>
@@ -34,13 +40,15 @@ public class PlayerCombat : MonoBehaviour
     GuardAction guard;
     HurtAction hurt;
     DownAction down;
-    float clock, attackAt = -9, stepAt = -9, guardAt = -9, counterUntil = -9, safeUntil = -9, calmAt;
+    float clock, attackAt = -9, stepAt = -9, guardAt = -9, flipAt = -9, finishAt = -9, ultimateAt = -9, counterUntil = -9, safeUntil = -9, calmAt;
+    bool relock;
 
     void Awake()
     {
         player = GetComponent<PlayerController>();
         Health = GetComponent<Health>();
         Sword = GetComponent<Sword>();
+        Mirror = GetComponent<MirrorSelf>();
         dodge = GetComponent<DodgeAction>();
         guard = GetComponent<GuardAction>();
         hurt = GetComponent<HurtAction>();
@@ -51,19 +59,28 @@ public class PlayerCombat : MonoBehaviour
     public void Tick(float dt, ref PlayerCommands c)
     {
         clock += dt;
+        Mirror.Tick(dt);
         if (c.attack) attackAt = clock;
         if (c.step) stepAt = clock;
         if (c.guard) guardAt = clock;
+        if (c.flip) flipAt = clock;
+        if (c.finish) finishAt = clock;
+        if (c.ultimate) ultimateAt = clock;
         if (c.attack || c.guardHeld) calmAt = clock + CalmTime;
         HeldTime = c.attackHeld ? HeldTime + dt : 0;
         c.attack = clock - attackAt < AttackBuffer;
         c.step = clock - stepAt < StepBuffer;
+        c.flip = clock - flipAt < ArtBuffer;
+        c.finish = clock - finishAt < ArtBuffer;
+        c.ultimate = clock - ultimateAt < ArtBuffer;
         Moving = c.move.sqrMagnitude > .02f;
         HoldingDash = c.dash;
         StepDirection = Moving ? Quaternion.Euler(0, player.View.Heading, 0) * new Vector3(c.move.x, 0, c.move.y).normalized : Vector3.zero;
 
         if (c.lockOn) Locked = !Locked && Foe && Foe.Lockable;
-        if (Locked && !(Foe && Foe.Lockable)) Locked = false;
+        if (Locked && !(Foe && Foe.Lockable)) { Locked = false; relock = Foe && Foe.Fighting; }   // 水の中へ消えた相手は、また現れたら追う
+        if (relock && !(Foe && Foe.Fighting)) relock = false;
+        if (relock && Foe.Lockable) { Locked = true; relock = false; }
         player.View.Target = Locked ? Foe.LockPoint : (Vector3?)null;
     }
 
@@ -74,6 +91,13 @@ public class PlayerCombat : MonoBehaviour
     public void UseAttack() => attackAt = -9;
     public void UseStep() => stepAt = -9;
     public void UseCounter() => counterUntil = -9;
+    public void UseFlip() => flipAt = -9;
+    public void UseFinish() => finishAt = -9;
+    public void UseUltimate() { ultimateAt = -9; Crest = 0; }
+    public void Gain(float amount) => Crest = Mathf.Min(CrestMost, Crest + amount);
+    public void Remember(in Cut c) => Mirror.Remember(c);
+    /// <summary>この秒数のあいだ、攻撃を受けない</summary>
+    public void Protect(float seconds) => safeUntil = Mathf.Max(safeUntil, clock + seconds);
     public void Worry() => calmAt = clock + CalmTime;
 
     // ---- 刀 ----
@@ -129,7 +153,8 @@ public class PlayerCombat : MonoBehaviour
             if (dodge.TakeJust()) Evade();
             return HitResult.Dodged;
         }
-        if (player.Action == guard && !d.unblockable)
+        bool facing = !d.sneak || Vector3.Angle(transform.forward, Flat(from - transform.position)) < 75;   // 水から飛び出す攻撃は、そちらを向いていないと防げない
+        if (player.Action == guard && !d.unblockable && facing)
         {
             float since = clock - guardAt;
             if (since <= parryWindow)
@@ -175,6 +200,7 @@ public class PlayerCombat : MonoBehaviour
     void Parry(in Damage d, bool perfect)
     {
         guard.Deflect(perfect);
+        Gain(perfect ? 1 : .5f);
         guardAt = -9;   // 1回押して弾けるのは1回。続けて弾くには押し直す
         CombatFx.Sparks(Sword.Middle, -d.direction, perfect ? 60 : 26, perfect ? 1.5f : 1);
         CombatSound.Play(perfect ? "perfect" : "parry", 1);
@@ -191,6 +217,8 @@ public class PlayerCombat : MonoBehaviour
     void Evade()
     {
         CombatTime.Slow(1.1f, .22f);
+        Gain(1);
+        Mirror.Leave(dodge.From, transform.rotation);
         CombatFx.Petals(transform.position + Vector3.up, -transform.forward, 70, 4);
         CombatSound.Play("evade", .9f);
         counterUntil = clock + CounterTime + .3f;
@@ -204,7 +232,10 @@ public class PlayerCombat : MonoBehaviour
         Health.Restore();
         player.CancelAction();
         player.Anim.Play(PlayerAnimation.Locomotion, .05f);
-        attackAt = stepAt = guardAt = counterUntil = -9;
+        attackAt = stepAt = guardAt = flipAt = finishAt = ultimateAt = counterUntil = -9;
+        Crest = 0;
+        relock = false;
+        Mirror.Clear(true);
         safeUntil = clock + 1;
         CombatTime.Clear();
     }

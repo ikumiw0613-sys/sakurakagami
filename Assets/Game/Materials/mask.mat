@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 33003052f0c318540941a2c46623c263, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _VEIL
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -41,6 +42,8 @@ Material:
     - _Spec: 0.7
     - _Stone: 0
     - _Tiles: 0
+    - _Turn: 0
+    - _Vein: 0
     - _Wet: 0
     m_Colors:
     - _Shade: {r: 0.75, g: 0.45, b: 0.65, a: 1}

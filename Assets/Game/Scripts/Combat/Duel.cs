@@ -110,7 +110,7 @@ public class Duel : MonoBehaviour
                 var off = player.transform.position - fox.arena;
                 off.y = 0;
                 away = off.magnitude > leave ? away + Time.deltaTime : 0;
-                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); }
+                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
                 break;
             case Phase.Won:
                 if (before < 1.3f && time >= 1.3f) { CombatHud.Say(CombatHud.Word.Win); CombatSound.Play("win", .9f); }

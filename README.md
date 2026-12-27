@@ -11,6 +11,9 @@
 | W A S D | 移動 |
 | 左クリック(J) | 斬る(5段)。長押しで居合の溜め、離して斬る |
 | 右クリック(K) | 防御。当たる直前(0.2秒以内)に押すと弾き、0.08秒以内なら完全弾き |
+| F | 鏡転。鏡影と自分の場所を入れ替える(空中や、斬っている途中でも) |
+| E | 断妖。霊障が崩れた妖狐の近くで、大技を決める |
+| Q | 奥義「千本夜桜」。桜の紋が5枚たまると出せる |
 | Shift / C | 瞬歩、押し続けるとダッシュ / ゆっくり歩く |
 | ホイールを押す(Tab) | ロックオン |
 | X | 抜刀・納刀(戦いのあとは自動で納めます) |
@@ -30,6 +33,17 @@
 | 前足の薙ぎ払い(1〜3回) | 光った直後に弾く |
 | 突進(赤い「危」) | 防げない。引きつけて瞬歩でかわすと「見切り」で周りが遅くなる |
 | 狐火(5つ) | 斬るか弾くと跳ね返る |
+
+体力が半分になると面が割れ、第二形態「白面解放」に変わります。妖狐は速くなり、ときどき水に沈みます。**沈んでいる間は、水面の映り込みにだけ姿が見えます。** 波紋と映り込みで居場所を読み、そちらを向いて、飛び出してくるところを弾くか見切ってください(背を向けていると防げません)。
+
+## 水鏡の技
+
+| 技 | 出し方と効き目 |
+| --- | --- |
+| 鏡影 | 見切ると、かわした場所に残る。直前2秒の攻撃を4割の威力で再現し、しばらく残る(2体まで) |
+| 鏡転(F) | いちばん新しい鏡影と入れ替わる。直後の少しの間は攻撃を受けない |
+| 断妖(E) | 霊障を崩したとき、1回だけ。前足を駆け上がって面を斬る |
+| 千本夜桜(Q) | 斬る・弾く・見切るとたまる桜の紋が5枚で出せる。周りの時間が止まり、納刀と同時に効く |
 
 斬る・弾くと、体力の下の霊障(青い線)が削れます。尽きるとしばらく崩れて、攻撃が大きく効きます。完全弾きと見切りの直後に攻撃すると、溜めずに最大の居合が出ます。
 
@@ -55,7 +69,7 @@
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-bot` で腕前別の模擬戦闘)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-bot` で腕前別の模擬戦闘)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
@@ -79,9 +93,12 @@
 | --- | --- |
 | `PlayerCombat` | 抜刀しているか、ロックオン、攻撃を受けたときの判定(弾き・見切り) |
 | `SlashAction` `IaiAction` `DodgeAction` `GuardAction` `HurtAction` `DownAction` `SheatheAction` | 行動1つずつ |
-| `Sword` / `CombatFx` / `CombatSound` / `CombatHud` | 刀と剣閃 / 粒と光 / 音 / 画面表示 |
+| `MirrorSelf` / `MirrorImage` | 直前の攻撃の記憶と鏡影の出し入れ / 鏡影1体 |
+| `FlipAction` `ExecuteAction` `OugiAction` | 鏡転、断妖、奥義 |
+| `Cut` / `Trails` | ひと振りの決まりごとと当たり判定 / 剣閃 |
+| `Sword` / `CombatFx` / `CombatSound` / `CombatHud` | 刀 / 粒と光 / 音 / 画面表示 |
 | `CombatTime` | ヒットストップと、見切りの遅い時間。敵や弾は `Time.deltaTime * CombatTime.World` で動かす |
-| `FoxBoss` / `FoxRig` / `FoxFire` | 妖狐の技と体力 / 四つ足の動き / 狐火 |
+| `FoxBoss`(第二形態は `FoxBoss.Second.cs`) / `FoxRig` / `FoxFire` | 妖狐の技と体力 / 四つ足の動き / 狐火 |
 | `Duel` | 始まり、勝ち負け、やり直し |
 
 行動は `PlayerAction` を継承した部品をつぐみに付けて足します。見本は `Combat/SampleAttack.cs` です(テスト専用で、ゲームには入りません)。攻撃を受ける側は `IDamageable` を持ちます(簡単な的なら `Combat/Health.cs` を付けるだけ)。ポーズ中は `Time.timeScale` が 0 になるので、敵も `Time.deltaTime` で動かせば一緒に止まります。

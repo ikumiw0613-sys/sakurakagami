@@ -11,6 +11,9 @@ public class DodgeAction : PlayerAction
     float time, distance;
     bool just;
 
+    /// <summary>瞬歩を始めた場所。見切ると、ここに鏡影が残る</summary>
+    public Vector3 From { get; private set; }
+
     /// <summary>攻撃をすり抜けるあいだか</summary>
     public bool Safe => time < SafeUntil;
 
@@ -28,6 +31,7 @@ public class DodgeAction : PlayerAction
     {
         combat.UseStep();
         time = 0;
+        From = transform.position;
         just = false;
         bool back = !combat.Moving;
         direction = back ? -transform.forward : combat.StepDirection;

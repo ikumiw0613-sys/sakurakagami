@@ -21,11 +21,11 @@ public class PlayerAnimation : MonoBehaviour
         if (animator.speed != speed) animator.speed = speed;
     }
 
-    public void Play(string state, float fade)
+    public void Play(string state, float fade, float from = 0)
     {
         State = state;
         StateTime = 0;
-        animator.CrossFadeInFixedTime(Armed && (state == Locomotion || state == Jump || state == Land) ? "Armed" + state : state, fade, 0, 0);
+        animator.CrossFadeInFixedTime(Armed && (state == Locomotion || state == Jump || state == Land) ? "Armed" + state : state, fade, 0, from);
     }
 
     public void SetSpeed(float speed)

@@ -3,12 +3,12 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// 白面の妖狐の第一形態。間合いを見て、前足の薙ぎ払い(弾く)・突進(瞬歩でかわす)・狐火(斬るか弾いて返す)を使い分ける。
-/// 体力と別に霊障(体勢)を持ち、0 になるとしばらく崩れて動けない。
+/// 白面の妖狐。間合いを見て、前足の薙ぎ払い(弾く)・突進(瞬歩でかわす)・狐火(斬るか弾いて返す)を使い分ける。
+/// 体力と別に霊障(体勢)を持ち、0 になるとしばらく崩れて動けない。第二形態と断妖は FoxBoss.Second.cs。
 /// </summary>
-public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
+public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
 {
-    public enum Act { Rest, Rouse, Stalk, Sweep, Charge, Fire, Hop, Recoil, Broken, Beaten }
+    public enum Act { Rest, Rouse, Stalk, Sweep, Charge, Fire, Hop, Recoil, Broken, Beaten, Unmask, Sink, Lurk, Pounce }
 
     [Header("強さ")] public float maxHealth = 3000, maxPosture = 100;
     public float sweepDamage = 15, chargeDamage = 26, fireDamage = 9, brokenBonus = 1.6f;
@@ -20,12 +20,13 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
 
     const float Ground = -.09f, SweepStrike = .62f, SweepEnd = .82f, ChargeStart = 1.05f, ChargeSpeed = 24, FireStart = .85f, FireGap = .30f, BrokenTime = 5.2f, HopTime = .78f;
     const int FireCount = 5;
+    int Fires => Second ? FireCount + 2 : FireCount;
 
     public float Health { get; private set; }
     public float Posture { get; private set; }
     public Act Now { get; private set; } = Act.Rest;
     public bool Fighting => Now != Act.Rest && Now != Act.Beaten;
-    public bool Lockable => Fighting && Now != Act.Rouse;
+    public bool Lockable => Fighting && !Untouchable;
     public bool Broken => Now == Act.Broken;
     /// <summary>防げない攻撃の予兆が出ているか(赤い印)</summary>
     public bool Danger => Now == Act.Charge && time < ChargeStart;
@@ -40,7 +41,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     Quaternion homeRotation;
     float time, clock, think, yawSpeed, flash, calmPosture, chargeLeft, roll;
     int side, sweeps, fired, sinceHop;
-    bool entering, struck, glinted, landed;
+    bool entering, again, struck, glinted, landed;
     Act last;
     MaterialPropertyBlock block;
     float[] emit;
@@ -59,6 +60,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         var m = skin.sharedMaterials;
         emit = new float[m.Length];
         for (int i = 0; i < m.Length; i++) emit[i] = m[i].HasProperty("_Emit") ? m[i].GetFloat("_Emit") : 0;
+        WakeSecond();
         Physics.IgnoreLayerCollision(player.gameObject.layer, gameObject.layer, true);   // 動く体に押される処理は PushPlayer で行う
     }
 
@@ -70,6 +72,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         Health = maxHealth;
         Posture = maxPosture;
         sweeps = sinceHop = 0;
+        Mend();
         entering = true;
         Go(Act.Rouse);
         CombatSound.Play("roar", 1);
@@ -81,6 +84,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         transform.SetPositionAndRotation(home, homeRotation);
         velocity = Vector3.zero;
         yawSpeed = 0;
+        Mend();
         Health = maxHealth;
         Posture = maxPosture;
         Go(Act.Rest);
@@ -113,11 +117,17 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
 
     public bool TakeDamage(in Damage d)
     {
-        if (!Fighting || Now == Act.Rouse) return false;
+        if (!Lockable) return false;
         bool broken = Broken;
         Health = Mathf.Max(0, Health - d.amount * (broken ? brokenBonus : 1));
         flash = 1;
         Struck?.Invoke();
+        if (!Second && Health <= maxHealth / 2)
+        {
+            Health = maxHealth / 2;   // どんなに強い一撃でも、必ず第二形態を通る
+            Unmask();
+            return true;
+        }
         if (Health <= 0) { Fall(); return true; }
         if (!broken) Weaken(d.posture);
         return true;
@@ -145,6 +155,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         FoxFire.ClearAll();
         CombatTime.Stop(.12f);
         CombatTime.Slow(1.6f, .3f);
+        SakuraWorld.I.Darken(0);
         CombatFx.Petals(LockPoint, Vector3.up, 160, 7);
         CombatSound.Play("whine", 1);
         player.View.Shake(.25f);
@@ -154,7 +165,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     /// <summary>弾かれた: 霊障が削れ、完全弾きなら大きくのけぞる</summary>
     public void Deflected(bool perfect, Vector3 from)
     {
-        if (!Fighting || Broken) return;
+        if (!Lockable || Broken) return;
         Weaken(perfect ? 26 : 13);
         if (!perfect || Broken) return;
         Go(Act.Recoil);
@@ -163,7 +174,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     // ---- 毎フレーム ----
     void Update()
     {
-        float dt = Mathf.Min(Time.deltaTime, .05f) * CombatTime.World;
+        float dt = Mathf.Min(Time.deltaTime, .05f) * CombatTime.World * (Second ? haste : 1);
         clock += dt;
         time += dt;
         if (Fighting && !Broken && clock > calmPosture) Posture = Mathf.Min(maxPosture, Posture + 4 * dt);
@@ -188,14 +199,19 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
                 case Act.Recoil: want = DoRecoil(dt); break;
                 case Act.Broken: DoBroken(); break;
                 case Act.Beaten: DoBeaten(); break;
+                case Act.Unmask: DoUnmask(dt); break;
+                case Act.Sink: want = DoSink(dt); break;
+                case Act.Lurk: want = DoLurk(dt); break;
+                case Act.Pounce: want = DoPounce(dt); break;
             }
-            velocity = Now == Act.Hop ? Vector3.zero : Vector3.Lerp(velocity, want, 1 - Mathf.Exp(-(Now == Act.Charge ? 14 : 5) * dt));
-            if (Now != Act.Rest && Now != Act.Hop && Now != Act.Rouse) Travel(dt);
+            velocity = Now == Act.Hop || Now == Act.Pounce ? Vector3.zero : Vector3.Lerp(velocity, want, 1 - Mathf.Exp(-(Now == Act.Charge ? 14 : 5) * dt));
+            if (Now != Act.Rest && Now != Act.Hop && Now != Act.Rouse && Now != Act.Sink && Now != Act.Pounce) Travel(dt);
             rig.Velocity = transform.InverseTransformDirection(velocity);
             rig.Turn = yawSpeed;
         }
         PushPlayer(dt);
         Glow();
+        Burn();
     }
 
     void LateUpdate() => rig.Pose(Mathf.Min(Time.deltaTime, .05f) * CombatTime.World);
@@ -206,7 +222,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         var off = p - arena;
         off.y = 0;
         if (off.magnitude > arenaRadius) p = arena + off.normalized * arenaRadius;
-        p.y = Ground;
+        if (Now != Act.Lurk) p.y = Mathf.MoveTowards(p.y, Ground, 16 * dt);   // 跳んでいる途中で崩れたら、落ちる
         transform.position = p;
     }
 
@@ -217,6 +233,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         time = 0;
         struck = glinted = landed = false;
         fired = 0;
+        if (a == Act.Broken) executed = false;
         if (a == Act.Stalk) think = Random.Range(.3f, .9f);
         if (a == Act.Charge) CombatSound.Play("growl", .9f);
         if (a == Act.Fire) CombatSound.Play("gather", .8f);
@@ -271,6 +288,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     void Choose(float far)
     {
         sinceHop++;
+        sinceDive++;
         Act next;
         if (Order.HasValue) { next = Order.Value; Order = null; }
         else
@@ -281,9 +299,11 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
             if (last == Act.Fire) f = 0;
             if (last == Act.Hop) h = 0;
             float r = Random.value * (s + c + f + h);
+            if (Second && sinceDive > 4) { Dive(); return; }
             next = r < s ? Act.Sweep : r < s + c ? Act.Charge : r < s + c + f ? Act.Fire : Act.Hop;
         }
         if (next == Act.Hop) { HopAway(); return; }
+        if (next == Act.Sink) { Dive(); return; }
         if (next == Act.Sweep)
         {
             side = transform.InverseTransformPoint(player.transform.position).x > 0 ? 1 : -1;
@@ -371,7 +391,13 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         float s = S(50, 50.35f, time) * (1 - S(50.6f, 51, time));
         rig.bodyOffset = new Vector3(0, -.45f * s, -.3f * s);
         if (time > 50.35f) Turn(d, 130 * dt);
-        if (time > 51.0f) Go(Act.Stalk);
+        if (time > 51.0f)
+        {
+            // 第二形態は、振り返ってもう一度来ることがある
+            bool twice = Second && !again && Random.value < .5f;
+            again = twice;
+            Go(twice ? Act.Charge : Act.Stalk);
+        }
         return Vector3.zero;
     }
 
@@ -379,14 +405,14 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
     void DoFire(float dt)
     {
         Turn(ToPlayer(), 90 * dt);
-        float end = FireStart + FireGap * (FireCount - 1), r = S(0, .6f, time) * (1 - S(end + .2f, end + .6f, time));
+        float end = FireStart + FireGap * (Fires - 1), r = S(0, .6f, time) * (1 - S(end + .2f, end + .6f, time));
         rig.bodyOffset = new Vector3(0, .05f * r, .35f * r);
         rig.bodyTilt = new Vector3(8 * r, 0, 0);
         rig.neckTilt = new Vector3(14 * r, 0, 0);
         rig.tailLift = r;
-        while (fired < FireCount && time > FireStart + FireGap * fired - .55f)
+        while (fired < Fires && time > FireStart + FireGap * fired - .55f)
         {
-            float a = (fired - (FireCount - 1) / 2f) / 2f;
+            float a = (fired - (Fires - 1) / 2f) / (Fires / 2);
             var f = Instantiate(firePrefab);
             f.gameObject.SetActive(true);
             f.Launch(this, player, transform, new Vector3(a * 2.6f, 5.4f - Mathf.Abs(a) * .9f, .6f), .55f, fireDamage);
@@ -460,6 +486,7 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
 
     void DoBroken()
     {
+        if (held) time = Mathf.Min(time, BrokenTime - .6f);
         float r = S(0, .35f, time) * (1 - S(BrokenTime - .5f, BrokenTime, time));
         rig.bodyOffset = new Vector3(0, -1.25f, -.1f) * r;
         rig.bodyTilt = new Vector3(-6, 0, 5) * r;
@@ -492,19 +519,19 @@ public class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
         return false;
     }
 
-    void Hit(float amount, bool unblockable, Vector3 at, Vector3 direction)
+    void Hit(float amount, bool unblockable, Vector3 at, Vector3 direction, bool sneak = false)
     {
         struck = true;
         if (!player.Combat) return;
         var body = player.transform.position + Vector3.up * 1.1f;
-        var r = player.Combat.Receive(new Damage { amount = amount, unblockable = unblockable, point = Vector3.Lerp(at, body, .7f), direction = direction.normalized, source = gameObject });
+        var r = player.Combat.Receive(new Damage { amount = amount, unblockable = unblockable, sneak = sneak, point = Vector3.Lerp(at, body, .7f), direction = direction.normalized, source = gameObject });
         if (r == HitResult.Parried || r == HitResult.Perfect) Deflected(r == HitResult.Perfect, player.transform.position);
     }
 
     // 体の中へ入り込んだら外へ押し出す。突進中は、かわした相手を引きずらないように止める
     void PushPlayer(float dt)
     {
-        if (Now == Act.Charge && time > ChargeStart && chargeLeft > 0 || Now == Act.Hop && !landed || Now == Act.Rouse) return;
+        if (Now == Act.Charge && time > ChargeStart && chargeLeft > 0 || (Now == Act.Hop || Now == Act.Pounce) && !landed || Now == Act.Rouse || Now == Act.Lurk || Now == Act.Sink || held) return;
         var p = player.transform.position;
         if (p.y > 2.6f) return;
         Vector3 a = transform.TransformPoint(0, 0, 2.2f), b = transform.TransformPoint(0, 0, -3.5f);

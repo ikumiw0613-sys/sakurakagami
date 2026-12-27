@@ -98,7 +98,7 @@ public class PlayerController : MonoBehaviour
         foreach (var next in actions)
         {
             if (!next || !next.isActiveAndEnabled || next == Action || !next.CanStart(command)) continue;
-            if (Action && !Action.CanBeReplacedBy(next)) continue;
+            if (Action && !Action.CanBeReplacedBy(next) && !next.Overrides(Action)) continue;
             Do(next);
             break;
         }

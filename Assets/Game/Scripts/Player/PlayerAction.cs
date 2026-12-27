@@ -25,4 +25,6 @@ public abstract class PlayerAction : MonoBehaviour
     public virtual void Filter(ref PlayerCommands command) { }
     /// <summary>終わる前に next へ移ってよいか。連撃や回避での中断に使う</summary>
     public virtual bool CanBeReplacedBy(PlayerAction next) => false;
+    /// <summary>now の側が許していなくても割り込めるか(鏡転や奥義)</summary>
+    public virtual bool Overrides(PlayerAction now) => false;
 }

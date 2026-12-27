@@ -41,6 +41,8 @@ Material:
     - _Spec: 0.1
     - _Stone: 0.8
     - _Tiles: 0
+    - _Turn: 0
+    - _Vein: 0
     - _Wet: 0
     m_Colors:
     - _Shade: {r: 0.5, g: 0.62, b: 1, a: 1}

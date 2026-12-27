@@ -21,6 +21,7 @@ Shader "Sakura/Sky"
                 float3 q = d * 190; float3 id = floor(q); float h = hash(id); float3 f = frac(q) - .5; float st = step(.9945, h) * smoothstep(.30, .0, length(f)) * (.55 + .45 * sin(_Time.y * (1 + h * 3) + h * 99)); c += st * smoothstep(.12, .5, y) * 1.6 * float3(.85, .92, 1);
                 float m = dot(d, L); float disc = smoothstep(.99935, .99955, m); c += float3(.85, .92, 1.1) * (disc * 2.2 * (.85 + .3 * Noise(d.xy * 14).r) + pow(saturate(m), 900) * .55 + pow(saturate(m), 40) * .20 + pow(saturate(m), 6) * .10);
                 if (y > .015) { float2 u = d.xz / (y + .16) * 1.25 + _Time.y * float2(.006, .003); float a = Cloud(u), b = Cloud(u + normalize(L.xz) * .16); float k = smoothstep(.53, .64, a); float lit = smoothstep(-.02, .10, a - b); float ed = 1 - smoothstep(.50, .74, a); float3 cc = lerp(_CloudDark.rgb, _CloudLit.rgb, saturate(lit * .50 + ed * .22 + pow(saturate(m), 8) * .5)); c = lerp(c, cc, k * smoothstep(.015, .16, y) * .86); }
+                float lum = dot(c, float3(.3, .5, .2)); c = lerp(c, lum * float3(1.15, .10, .16) + float3(.055, .004, .014) + float3(1.1, .16, .10) * (disc * 1.6 + pow(saturate(m), 60) * .25), _SkDark);   // 闇では赤黒く沈み、月が紅く染まる
                 c = lerp(FogColor(d), c, smoothstep(-.03, .13, y)); return half4(c, 1);
             }
             ENDHLSL

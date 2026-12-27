@@ -23,6 +23,12 @@ public class CombatSound : MonoBehaviour
     }
     void OnDestroy() { if (I == this) I = null; }
 
+    /// <summary>鳴っている音をすべて消す(奥義の静けさ)</summary>
+    public static void Hush()
+    {
+        if (I) foreach (var v in I.voices) v.Stop();
+    }
+
     public static void Play(string name, float volume)
     {
         if (!I) return;
