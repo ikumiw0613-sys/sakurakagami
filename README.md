@@ -77,6 +77,7 @@
 | 直したいもの | 場所 | 反映 |
 | --- | --- | --- |
 | 建物、木、地形、妖狐と小妖の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox koyo:koyo`(引数なしで全部) |
+| 西の水庭「忘れられた参道」 | 寸法は `Tools/blender/garden_plan.py`(橋・鳥居・祠・石道の唯一の定義)、形は `garden.py`、進行は `Assets/Game/Scripts/Garden/` | `bash Tools/models.sh garden:bridge garden:gate garden:stone garden:holy garden:door garden:hit garden:plan` のあと `SceneBuilder.Build`(橋の位置を変えたら `world:terrain world:paving` も) |
 | つぐみの剣戟の動き | `Assets/Game/Editor/MotionForge.Keys.cs` | `bash Tools/unity.sh MotionForge.Build`。見え方は `MotionSheet.Run` で `Shots/` に出ます |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
 | 物語の台本、表情、構図 | `Assets/Game/Story/story.txt` | `python Tools/make_story.py` のあと `SceneBuilder` |
@@ -86,7 +87,7 @@
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-story` で物語の通し)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-story` で物語の通し、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 

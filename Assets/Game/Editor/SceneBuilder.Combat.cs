@@ -226,22 +226,22 @@ public static partial class SceneBuilder
         m.gravityModifier = gravity;
         m.simulationSpace = ParticleSystemSimulationSpace.World;
         m.maxParticles = max;
-        m.startRotation3D = name == "petal";
+        m.startRotation3D = name.Contains("petal");
         var e = p.emission;
         e.rateOverTime = 0;
         var s = p.shape;
         s.enabled = false;
         var size = p.sizeOverLifetime;
         size.enabled = true;
-        size.size = new ParticleSystem.MinMaxCurve(1, name == "petal" ? new AnimationCurve(new Keyframe(0, 1), new Keyframe(.8f, 1), new Keyframe(1, 0)) : AnimationCurve.Linear(0, 1, 1, 0));
+        size.size = new ParticleSystem.MinMaxCurve(1, name.Contains("petal") ? new AnimationCurve(new Keyframe(0, 1), new Keyframe(.8f, 1), new Keyframe(1, 0)) : AnimationCurve.Linear(0, 1, 1, 0));
         if (drag > 0)
         {
             var l = p.limitVelocityOverLifetime;
             l.enabled = true;
-            l.limit = name == "petal" ? 1.1f : 3;
+            l.limit = name.Contains("petal") ? 1.1f : 3;
             l.dampen = drag;
         }
-        if (name == "petal")
+        if (name.Contains("petal"))
         {
             var r3 = p.rotationOverLifetime;
             r3.enabled = true;

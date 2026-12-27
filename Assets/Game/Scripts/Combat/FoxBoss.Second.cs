@@ -15,7 +15,7 @@ public partial class FoxBoss
     public GameObject[] bodies;          // 水の中にいる間、映り込みにだけ描くもの
 
     /// <summary>映り込みにだけ写る層(いつものカメラは描かない)</summary>
-    public const int MirrorLayer = 11;
+    public const int MirrorLayer = Layers.MirrorOnly;
     const float CrackAt = .75f, RoarAt = 1.05f, UnmaskEnd = 2.7f, SinkTime = 1.05f, RiseTime = .5f, AimTime = .85f, PounceFly = .60f, Deep = -6.5f;
 
     /// <summary>面が割れたか</summary>
