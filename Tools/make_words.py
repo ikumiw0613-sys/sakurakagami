@@ -1,0 +1,11 @@
+# 画面に出す文字を画像にする: python Tools/make_words.py  → Assets/Game/Textures/ui_*.png  (フォントは Noto Serif JP。SIL OFL で、画像にして配れる)
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import os
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Game', 'Textures'); FONT = os.environ.get('SAKURA_FONT', 'C:/Windows/Fonts/NotoSerifJP-VF.ttf')
+def make(name, text, size, gap=.12, weight=700):
+    f = ImageFont.truetype(FONT, size); f.set_variation_by_axes([weight]); g = int(size * gap); pad = size // 3; w = sum(int(f.getlength(c)) for c in text) + g * (len(text) - 1) + pad * 2; h = int(size * 1.25) + pad; im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); x = pad
+    for c in text: d.text((x, h // 2), c, font=f, fill=255, anchor='lm'); x += int(f.getlength(c)) + g
+    glow = im.filter(ImageFilter.GaussianBlur(size * .11)).point(lambda v: min(255, int(v * 1.7))); shade = im.point(lambda v: 16 + v * 239 // 255); out = Image.merge('RGBA', [shade] * 3 + [im])
+    a = Image.new('L', im.size); a.paste(glow.point(lambda v: int(v * .62))); a.paste(255, mask=im); out.putalpha(a); out.save(os.path.join(OUT, f'ui_{name}.png')); print(name, out.size)
+make('fox', '白面の妖狐', 64, .30); make('danger', '危', 160, 0, 900); make('perfect', '花散らし', 96, .25); make('evade', '見切り', 96, .25); make('break', '霊障崩し', 120, .2); make('win', '調伏', 260, .3); make('lose', '散', 300, 0, 900)
+make('retry', 'クリックで、もう一度', 52, .12, 600); make('rematch', 'Enter で、もう一戦', 52, .10, 600)

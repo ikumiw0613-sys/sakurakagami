@@ -7,6 +7,8 @@ public struct PlayerCommands
     public Vector2 move, look;
     public float zoom;
     public bool dash, slow, jump, wave;
+    /// <summary>剣戟: 押した瞬間のもの(attack, guard, step, lockOn, sheathe)と、押し続けているか</summary>
+    public bool attack, attackHeld, guard, guardHeld, step, lockOn, sheathe;
     /// <summary>選ばれている表情(-1 はなし)</summary>
     public int face;
 }
@@ -27,16 +29,16 @@ public class PlayerControls : MonoBehaviour
         if (scripted)
         {
             var s = script;
-            script.jump = script.wave = false;
+            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = false;
             return s;
         }
         var c = new PlayerCommands();
         if (session.Playing)
         {
             ReadKeys(ref c, Keyboard.current);
-            ReadMouse(ref c, Mouse.current, session.PointerLocked);
+            ReadMouse(ref c, Mouse.current);
             ReadPad(ref c, Gamepad.current, dt);
-            if (session.JustBegan) c.jump = c.wave = false;   // 始める・再開するために押したキーで跳ばない
+            if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
         }
         c.face = face;
         return c;
@@ -53,14 +55,26 @@ public class PlayerControls : MonoBehaviour
         c.slow = k.cKey.isPressed;
         c.jump = k.spaceKey.wasPressedThisFrame;
         c.wave = k.rKey.wasPressedThisFrame;
+        c.step = k.shiftKey.wasPressedThisFrame;
+        c.attack = k.jKey.wasPressedThisFrame;      // J と K は、マウスのボタンが使いにくい環境のための代わり
+        c.attackHeld = k.jKey.isPressed;
+        c.guard = k.kKey.wasPressedThisFrame;
+        c.guardHeld = k.kKey.isPressed;
+        c.lockOn = k.tabKey.wasPressedThisFrame;
+        c.sheathe = k.xKey.wasPressedThisFrame;
         if (k.digit0Key.wasPressedThisFrame) face = -1;
         for (int i = 0; i < PlayerFace.Presets.Length; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) face = i;
     }
 
-    void ReadMouse(ref PlayerCommands c, Mouse m, bool locked)
+    void ReadMouse(ref PlayerCommands c, Mouse m)
     {
         if (m == null) return;
-        if (locked || m.leftButton.isPressed) c.look = m.delta.ReadValue() * sensitivity;   // 固定できない環境ではドラッグで見回す
+        c.look = m.delta.ReadValue() * sensitivity;   // 固定できない環境でも、動かした分だけ見回す
+        c.attack |= m.leftButton.wasPressedThisFrame;
+        c.attackHeld |= m.leftButton.isPressed;
+        c.guard |= m.rightButton.wasPressedThisFrame;
+        c.guardHeld |= m.rightButton.isPressed;
+        c.lockOn |= m.middleButton.wasPressedThisFrame;
         c.zoom = Mathf.Clamp(m.scroll.ReadValue().y, -1, 1);
     }
 
@@ -70,6 +84,13 @@ public class PlayerControls : MonoBehaviour
         var s = g.leftStick.ReadValue();
         if (s.sqrMagnitude > .03f) c.move = s;
         c.dash |= g.rightTrigger.isPressed;
+        c.step |= g.rightTrigger.wasPressedThisFrame;
+        c.attack |= g.buttonWest.wasPressedThisFrame;
+        c.attackHeld |= g.buttonWest.isPressed;
+        c.guard |= g.leftShoulder.wasPressedThisFrame;
+        c.guardHeld |= g.leftShoulder.isPressed;
+        c.lockOn |= g.rightStickButton.wasPressedThisFrame;
+        c.sheathe |= g.dpad.down.wasPressedThisFrame;
         c.jump |= g.buttonSouth.wasPressedThisFrame;
         c.look += g.rightStick.ReadValue() * 150 * dt;
     }

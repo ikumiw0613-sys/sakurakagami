@@ -1,11 +1,11 @@
 using UnityEngine;
-/// <summary>白面の妖狐の待機: 息づかい、尾のうねり、主人公を目で追う首</summary>
+/// <summary>白面の妖狐の待機: 息づかい、尾のうねり、主人公を目で追う首。戦いの姿勢は FoxRig がこの上に重ねる</summary>
 public class FoxIdle : MonoBehaviour
 {
     public Transform target; public Transform[] bones; Transform chest, neck, head, spine; Quaternion[] rest; Vector3 chestP; float look, lookP;
     Transform F(string n) { foreach (var b in bones) if (b.name == n) return b; return null; }
     void Start() { rest = new Quaternion[bones.Length]; for (int i = 0; i < bones.Length; i++) rest[i] = bones[i].localRotation; chest = F("chest"); neck = F("neck"); head = F("head"); spine = F("spine"); chestP = chest.localPosition; }
-    void LateUpdate() => Pose(Time.time, Time.deltaTime);
+    void LateUpdate() { if (!GetComponent<FoxRig>()) Pose(Time.time, Time.deltaTime); }   // 戦う体(FoxRig)があれば、そちらから呼ばれる
     public void Pose(float t, float dt)
     {
         if (rest == null) Start(); float br = Mathf.Sin(t * 1.25f); chest.localPosition = chestP + new Vector3(0, br * .035f, 0); spine.localRotation = Quaternion.Euler(br * .5f, 0, 0);

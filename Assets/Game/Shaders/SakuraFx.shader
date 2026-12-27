@@ -1,5 +1,5 @@
 Shader "Sakura/Fx"
-{   // 1本で 炎(0) 光の筋(1) 滝(2) 霧(3) 光芒(4) しぶき(5) を描く
+{   // 1本で 炎(0) 光の筋(1) 滝(2) 霧(3) 光芒(4) しぶき(5) 剣閃(6) 色つきの粒(7) 光のまたたき(8) を描く
     Properties { _Mode("種類", Float) = 0 [HDR]_Color("色", Color) = (.2,.9,1,1) [HDR]_Core("芯の色", Color) = (1,1,1,1) _Speed("速さ", Float) = 1 [Enum(UnityEngine.Rendering.BlendMode)]_Dst("Dst", Float) = 1 }
     SubShader
     {
@@ -17,9 +17,10 @@ Shader "Sakura/Fx"
             V vert(A i)
             {
                 V o; float3 w;
-                if (_Mode < .5 || (_Mode > 2.5 && _Mode < 3.5)) { float3 c = TransformObjectToWorld(float3(0, 0, 0)) ; float3 lp = TransformObjectToWorld(i.uv2); float3 f = lp - _WorldSpaceCameraPos; f.y = 0; f = normalize(f); float3 r = normalize(cross(float3(0, 1, 0), f)); w = lp + r * i.p.x + float3(0, i.p.y, 0); if (_Mode < .5) w += float3(sin(_Time.y * 1.3 + i.c.r * 20) * .05, sin(_Time.y * 1.7 + i.c.r * 40) * .05 + .05, 0); else w.xz += sin(_Time.y * .06 + i.c.r * 30) * float2(4, 1.5); }
+                if (_Mode < .5 || (_Mode > 2.5 && _Mode < 3.5)) { float3 c = TransformObjectToWorld(float3(0, 0, 0)) ; float3 lp = TransformObjectToWorld(i.uv2); float3 f = lp - _WorldSpaceCameraPos; f.y = 0; f = normalize(f); float3 r = normalize(cross(float3(0, 1, 0), f)); float big = length(TransformObjectToWorldDir(float3(0, 1, 0), false)); w = lp + r * i.p.x * big + float3(0, i.p.y * big, 0); if (_Mode < .5) w += float3(sin(_Time.y * 1.3 + i.c.r * 20) * .05, sin(_Time.y * 1.7 + i.c.r * 40) * .05 + .05, 0); else w.xz += sin(_Time.y * .06 + i.c.r * 30) * float2(4, 1.5); }
                 else w = TransformObjectToWorld(i.p.xyz);
-                o.wp = w; o.cs = TransformWorldToHClip(w); o.uv = i.uv; o.c = i.c; o.sp = ComputeScreenPos(o.cs); return o;
+                o.wp = w; o.cs = TransformWorldToHClip(w); if (_Mode > 5.5 && _Mode < 6.5) { float4 q = TransformWorldToHClip(w + normalize(_WorldSpaceCameraPos - w) * 1.1); o.cs.z = q.z / q.w * o.cs.w; }   // 剣閃は、斬った相手の体に隠れないよう少し手前にあるものとして描く
+                o.uv = i.uv; o.c = i.c; o.sp = ComputeScreenPos(o.cs); return o;
             }
             half4 frag(V i) : SV_Target
             {
@@ -38,6 +39,12 @@ Shader "Sakura/Fx"
                     float2 c = (u - .5) * 2; float n = Noise(u * .45 + i.c.r * 7 + t * float2(.012, .003)).r * .65 + Noise(u * 1.2 + i.c.r * 3 - t * .01).r * .35; a = saturate(1 - dot(c, c)); a = a * a * smoothstep(.30, .80, n) * _Color.a * i.c.a; float2 suv = i.sp.xy / i.sp.w; float sd = LinearEyeDepth(SampleSceneDepth(suv), _ZBufferParams); a *= saturate((sd - i.sp.w) * .28) * saturate((i.sp.w - 5) * .10) * saturate(i.wp.y * 1.2 + .1); col = (FogColor(normalize(i.wp - _WorldSpaceCameraPos)) * 1.1 + LampLight(i.wp, float3(0, 1, 0), 1) * .10) * a; return half4(col, a);
                 }
                 else if (_Mode < 4.5) { float x = abs(u.x - .5) * 2; float n = Noise(float2(u.x * .35 + i.c.r * 5, t * .012)).r; a = (1 - x) * (1 - x) * smoothstep(0, .25, u.y) * smoothstep(1, .55, u.y) * smoothstep(.25, .8, n); float2 suv = i.sp.xy / i.sp.w; float sd = LinearEyeDepth(SampleSceneDepth(suv), _ZBufferParams); a *= saturate((sd - i.sp.w) * .15) * saturate((i.sp.w - 3) * .12); col = _Color.rgb * a * _Color.a; }
+                else if (_Mode > 7.5) { float2 c = abs(u - .5) * 2; float r = length(c); float star = exp(-c.y * 34) * exp(-c.x * 4) + exp(-c.x * 34) * exp(-c.y * 6) * .7; col = _Color.rgb * i.c.rgb * (exp(-r * r * 9) * .55 + star) * saturate(1.4 - r * 1.4) * i.c.a; }
+                else if (_Mode > 6.5) { float2 c = (u - .5) * 2; float r = saturate(1 - length(c)); col = _Color.rgb * i.c.rgb * r * r * i.c.a; }
+                else if (_Mode > 5.5)
+                {   // 剣閃: u.x=古さ u.y=鍔もと0〜切っ先1。切っ先の細い光と、流れる筋
+                    float n = Noise(float2(u.y * .9, u.x * .12)).r, edge = smoothstep(.80, .97, u.y) * smoothstep(1, .985, u.y), body = pow(saturate(u.y), 2.2) * smoothstep(1, .96, u.y); float k = 1 - u.x, streak = smoothstep(.36, .66, n), cover = saturate(body * (.25 + streak * .75) * k + edge) * i.c.a; return half4(_Color.rgb * lerp(.75, 1.25, streak) * cover + _Core.rgb * (edge * k + pow(saturate(u.y), 7) * k * k * .7) * i.c.a, cover * .8);
+                }
                 else { float2 c = (u - .5) * 2; a = smoothstep(1, .55, length(c)) * i.c.a; col = _Color.rgb * a; }
                 return half4(col * 1, 1);
             }

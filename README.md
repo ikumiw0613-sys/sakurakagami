@@ -2,21 +2,36 @@
 
 ブラウザで遊べる和風ファンタジー 3D アクション RPG。Unity 6(URP)で作り、WebGL で書き出します。
 
-いま遊べるのは最初の舞台「桜の社」です。主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。戦闘はまだありません。
+いま遊べるのは最初の舞台「桜の社」です。主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。大鳥居の妖狐に近づくと、刀での戦いが始まります。
 
 ## 操作
 
 | 入力 | 動き |
 | --- | --- |
 | W A S D | 移動 |
-| Shift / C | ダッシュ / ゆっくり歩く |
+| 左クリック(J) | 斬る(5段)。長押しで居合の溜め、離して斬る |
+| 右クリック(K) | 防御。当たる直前(0.2秒以内)に押すと弾き、0.08秒以内なら完全弾き |
+| Shift / C | 瞬歩、押し続けるとダッシュ / ゆっくり歩く |
+| ホイールを押す(Tab) | ロックオン |
+| X | 抜刀・納刀(戦いのあとは自動で納めます) |
 | Space | ジャンプ |
 | マウス / ホイール | 視点 / カメラの距離 |
 | R | 手を振る |
 | 1〜5 / 0 | 表情 / 表情を戻す |
 | Esc | 設定(画質、視点の速さ) |
+| クリック / Enter | 倒れたあとのやり直し / 勝ったあとの再戦 |
 
-マウスを固定できない環境では、左ドラッグで視点を動かします。
+マウスを固定できない環境でも、マウスを動かせば見回せます。
+
+## 妖狐の技
+
+| 技 | しのぎ方 |
+| --- | --- |
+| 前足の薙ぎ払い(1〜3回) | 光った直後に弾く |
+| 突進(赤い「危」) | 防げない。引きつけて瞬歩でかわすと「見切り」で周りが遅くなる |
+| 狐火(5つ) | 斬るか弾くと跳ね返る |
+
+斬る・弾くと、体力の下の霊障(青い線)が削れます。尽きるとしばらく崩れて、攻撃が大きく効きます。完全弾きと見切りの直後に攻撃すると、溜めずに最大の居合が出ます。
 
 ## 動かす
 
@@ -32,12 +47,15 @@
 | 直したいもの | 場所 | 反映 |
 | --- | --- | --- |
 | 建物、木、地形、妖狐の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox`(引数なしで全部) |
+| つぐみの剣戟の動き | `Assets/Game/Editor/MotionForge.Keys.cs` | `bash Tools/unity.sh MotionForge.Build`。見え方は `MotionSheet.Run` で `Shots/` に出ます |
+| 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
+| 戦いの強さ、技 | `Assets/Game/Scripts/Combat/`(妖狐は `FoxBoss.cs`、段ごとの威力は `SlashAction.cs`) | そのまま |
 | 模様の画像 | `Tools/make_textures.py` | `python Tools/make_textures.py` |
 | 配置、光、材質 | `Assets/Game/Editor/SceneBuilder.cs` | Unity のメニュー「桜鏡」 |
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-bot` で腕前別の模擬戦闘)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
@@ -55,7 +73,18 @@
 | `PlayerFace` / `PlayerVisuals` / `PlayerEffects` | 表情 / 髪の風と輪郭線 / 水しぶきと灯り |
 | `PlayerAction` | 行動1つ分の土台。手を振るのは `WaveAction` |
 
-攻撃や回避は、`PlayerAction` を継承した部品をつぐみに付けて足します。見本は `Combat/SampleAttack.cs` です(テスト専用で、ゲームには入りません)。攻撃を受ける側には `Combat/Health.cs` を付けます。ポーズ中は `Time.timeScale` が 0 になるので、敵も `Time.deltaTime` で動かせば一緒に止まります。
+## 剣戟のしくみ
+
+| 部品(`Assets/Game/Scripts/Combat/`) | 受け持ち |
+| --- | --- |
+| `PlayerCombat` | 抜刀しているか、ロックオン、攻撃を受けたときの判定(弾き・見切り) |
+| `SlashAction` `IaiAction` `DodgeAction` `GuardAction` `HurtAction` `DownAction` `SheatheAction` | 行動1つずつ |
+| `Sword` / `CombatFx` / `CombatSound` / `CombatHud` | 刀と剣閃 / 粒と光 / 音 / 画面表示 |
+| `CombatTime` | ヒットストップと、見切りの遅い時間。敵や弾は `Time.deltaTime * CombatTime.World` で動かす |
+| `FoxBoss` / `FoxRig` / `FoxFire` | 妖狐の技と体力 / 四つ足の動き / 狐火 |
+| `Duel` | 始まり、勝ち負け、やり直し |
+
+行動は `PlayerAction` を継承した部品をつぐみに付けて足します。見本は `Combat/SampleAttack.cs` です(テスト専用で、ゲームには入りません)。攻撃を受ける側は `IDamageable` を持ちます(簡単な的なら `Combat/Health.cs` を付けるだけ)。ポーズ中は `Time.timeScale` が 0 になるので、敵も `Time.deltaTime` で動かせば一緒に止まります。
 
 ## 公開する前に
 

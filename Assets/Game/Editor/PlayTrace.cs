@@ -1,4 +1,4 @@
-// 操作感の記録: 決まったキーとマウスの入力を毎フレーム送り、位置・向き・カメラ・アニメを CSV に書く (-trace 名前)。Tools/trace_diff.py で比べる
+// 操作感の記録(剣戟は外し、歩き・跳躍・カメラだけを見る): 決まったキーとマウスの入力を毎フレーム送り、位置・向き・カメラ・アニメを CSV に書く (-trace 名前)。Tools/trace_diff.py で比べる
 using System; using System.IO; using System.Text; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.InputSystem; using UnityEngine.InputSystem.LowLevel; using UnityEngine.InputSystem.Utilities;
 public static class PlayTrace
 {
@@ -13,7 +13,7 @@ public static class PlayTrace
     {
         if (sb == null)
         {
-            sb = new StringBuilder("f,x,y,z,ry,cx,cy,cz,cpitch,cyaw,fov,move,rate,state,ntime\n"); var p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); body = p.transform; cam = Camera.main.transform; an = p.GetComponentInChildren<Animator>();
+            sb = new StringBuilder("f,x,y,z,ry,cx,cy,cz,cpitch,cyaw,fov,move,rate,state,ntime\n"); var p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); PlayCombat.Strip(p); body = p.transform; cam = Camera.main.transform; an = p.GetComponentInChildren<Animator>();
             var s = InputSystem.settings; s.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; s.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; kb = InputSystem.AddDevice<Keyboard>(); ms = InputSystem.AddDevice<Mouse>(); kb.MakeCurrent(); ms.MakeCurrent();
         }
         bool In(int a, int b) => f >= a && f < b; var ks = new KeyboardState();

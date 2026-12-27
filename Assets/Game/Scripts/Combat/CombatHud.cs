@@ -1,0 +1,174 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
+public class CombatHud : MonoBehaviour
+{
+    public enum Word { Perfect, Evade, Break, Win, Lose }
+    public PlayerController player;
+    public FoxBoss fox;
+    public Texture2D petal, foxName, danger, retry, rematch;
+    public Texture2D[] words;   // Word の順
+
+    static CombatHud I;
+    static readonly Color Rose = new Color(1, .56f, .72f), Cyan = new Color(.45f, .85f, 1), Dark = new Color(.03f, .04f, .14f, .62f), Pale = new Color(1, .95f, .98f);
+
+    class Bar { public CanvasGroup group; public RectTransform fill, trail; public Image image; public float shown = 1; }
+    Bar life, foe, posture;
+    RawImage mark, warn, word, hint;
+    Image fade;
+    Canvas canvas;
+    RectTransform root;
+    float wordTime = 9, wordLength, foeShow, lifeShow;
+    Word current;
+
+    /// <summary>暗転の濃さ(0〜1)</summary>
+    public float Fade { get; set; }
+    public Texture2D Hint { get; set; }
+
+    void Awake()
+    {
+        I = this;
+        canvas = gameObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        var s = gameObject.AddComponent<CanvasScaler>();
+        s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        s.referenceResolution = new Vector2(1600, 900);
+        s.matchWidthOrHeight = .5f;
+        root = (RectTransform)transform;
+        life = MakeBar("体力", new Vector2(0, 0), new Vector2(64, 74), 330, 9, Rose, false);
+        foe = MakeBar("妖狐の体力", new Vector2(.5f, 1), new Vector2(0, -78), 760, 9, Rose, true);
+        posture = MakeBar("霊障", new Vector2(.5f, 1), new Vector2(0, -95), 560, 5, Cyan, true);
+        Picture("花", life.group.transform, petal, new Vector2(0, .5f), new Vector2(-20, 0), 34, Pale);
+        Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
+        mark = Picture("印", root, petal, new Vector2(.5f, .5f), Vector2.zero, 26, Rose);
+        warn = Picture("危", root, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
+        word = Picture("言葉", root, words[0], new Vector2(.5f, .5f), new Vector2(0, -150), 60, Pale);
+        hint = Picture("案内", root, retry, new Vector2(.5f, .5f), new Vector2(0, -190), 30, Pale);
+        fade = Box("暗転", root, new Color(.02f, .02f, .07f, 0));
+        fade.rectTransform.anchorMin = Vector2.zero;
+        fade.rectTransform.anchorMax = Vector2.one;
+        fade.rectTransform.sizeDelta = Vector2.zero;
+        fade.transform.SetAsFirstSibling();
+        LateUpdate();
+    }
+    void OnDestroy() { if (I == this) I = null; }
+
+    static Image Box(string n, Transform p, Color c)
+    {
+        var i = new GameObject(n).AddComponent<Image>();
+        i.transform.SetParent(p, false);
+        i.color = c;
+        i.raycastTarget = false;
+        return i;
+    }
+
+    static RawImage Picture(string n, Transform p, Texture2D t, Vector2 anchor, Vector2 at, float height, Color c)
+    {
+        var i = new GameObject(n).AddComponent<RawImage>();
+        i.transform.SetParent(p, false);
+        i.raycastTarget = false;
+        i.rectTransform.anchorMin = i.rectTransform.anchorMax = anchor;
+        i.rectTransform.anchoredPosition = at;
+        i.color = c;
+        Fit(i, t, height);
+        return i;
+    }
+    static void Fit(RawImage i, Texture2D t, float height)
+    {
+        i.texture = t;
+        i.rectTransform.sizeDelta = new Vector2(height * t.width / t.height, height);
+    }
+
+    Bar MakeBar(string n, Vector2 anchor, Vector2 at, float w, float h, Color c, bool centered)
+    {
+        var b = new Bar();
+        var back = Box(n, root, Dark);
+        var r = back.rectTransform;
+        r.anchorMin = r.anchorMax = anchor;
+        r.pivot = new Vector2(centered ? .5f : 0, .5f);
+        r.anchoredPosition = at;
+        r.sizeDelta = new Vector2(w + 4, h + 4);
+        b.group = back.gameObject.AddComponent<CanvasGroup>();
+        RectTransform Part(string m, Color k, out Image i)
+        {
+            i = Box(m, r, k);
+            i.rectTransform.offsetMin = new Vector2(2, 2);
+            i.rectTransform.offsetMax = new Vector2(-2, -2);
+            return i.rectTransform;
+        }
+        b.trail = Part("減った分", new Color(1, .95f, .9f, .75f), out _);
+        b.fill = Part("いま", c, out b.image);
+        return b;
+    }
+
+    static void Set(Bar b, float v, float dt, bool centered)
+    {
+        v = Mathf.Clamp01(v);
+        b.shown = v > b.shown ? v : Mathf.MoveTowards(b.shown, v, dt * .45f);
+        Span(b.fill, v, centered);
+        Span(b.trail, b.shown, centered);
+    }
+    static void Span(RectTransform r, float v, bool centered)
+    {
+        r.anchorMin = new Vector2(centered ? .5f - v / 2 : 0, 0);
+        r.anchorMax = new Vector2(centered ? .5f + v / 2 : v, 1);
+        r.offsetMin = new Vector2(2, 2);
+        r.offsetMax = new Vector2(-2, -2);
+    }
+
+    public static void Quiet() { if (I) I.wordTime = 99; }
+
+    /// <summary>短い言葉を出す</summary>
+    public static void Say(Word w)
+    {
+        if (!I) return;
+        I.current = w;
+        I.wordTime = 0;
+        bool big = w == Word.Win || w == Word.Lose;
+        I.wordLength = big ? 4.5f : 1.0f;
+        Fit(I.word, I.words[(int)w], big ? 190 : w == Word.Break ? 78 : 54);
+        I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : -205);
+    }
+
+    void LateUpdate()
+    {
+        float dt = Time.deltaTime;
+        var hp = player.Combat ? player.Combat.Health : null;
+        bool fighting = fox.Fighting;
+        foeShow = Mathf.MoveTowards(foeShow, fighting ? 1 : 0, dt * (fighting ? 1.2f : .5f));
+        lifeShow = Mathf.MoveTowards(lifeShow, fighting || hp && hp.Current < hp.max || player.Anim && player.Anim.Armed ? 1 : 0, dt * 2);
+        foe.group.alpha = posture.group.alpha = foeShow;
+        life.group.alpha = lifeShow;
+        if (hp) Set(life, hp.Current / hp.max, dt, false);
+        Set(foe, fox.Health / fox.maxHealth, dt, false);
+        Set(posture, fox.Posture / fox.maxPosture, dt * 3, true);
+        posture.image.color = Color.Lerp(new Color(1, .75f, .3f), Cyan, Mathf.InverseLerp(.15f, .5f, fox.Posture / fox.maxPosture));
+
+        bool locked = player.Combat && player.Combat.Locked;
+        Place(mark, locked, fox.transform && locked ? fox.LockPoint : Vector3.zero, 0);
+        mark.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 60);
+        bool alarm = fox.Danger && fox.ActTime > .1f;
+        Place(warn, alarm, player.transform.position + Vector3.up * 1.62f, 96);
+        float pop = Mathf.Clamp01((fox.ActTime - .1f) * 7);
+        warn.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1, pop);
+        warn.color = new Color(1, .22f, .16f, pop);
+
+        wordTime += dt;
+        float a = Mathf.Clamp01(wordTime * 9) * Mathf.Clamp01((wordLength - wordTime) * (wordLength > 2 ? 1.2f : 3));
+        word.color = new Color(Pale.r, Pale.g, Pale.b, a);
+        word.rectTransform.localScale = Vector3.one * (1 + .5f * Mathf.Exp(-wordTime * 14) + wordTime * .02f);
+        hint.enabled = Hint;
+        if (Hint && hint.texture != Hint) Fit(hint, Hint, 30);
+        hint.color = new Color(Pale.r, Pale.g, Pale.b, .65f + .35f * Mathf.Sin(Time.time * 3));
+        fade.color = new Color(.02f, .02f, .07f, Fade);
+    }
+
+    void Place(RawImage i, bool on, Vector3 at, float rise)
+    {
+        var cam = player.View ? player.View.cam : null;
+        var s = cam ? cam.WorldToScreenPoint(at) : Vector3.back;
+        i.enabled = on && s.z > 0;
+        if (i.enabled && RectTransformUtility.ScreenPointToLocalPointInRectangle(root, s, canvas.worldCamera, out var at2)) i.rectTransform.anchoredPosition = at2 + Vector2.up * rise;
+    }
+}

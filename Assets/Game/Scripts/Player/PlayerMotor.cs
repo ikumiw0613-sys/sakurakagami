@@ -15,6 +15,8 @@ public class PlayerMotor : MonoBehaviour
     public bool Grounded { get; private set; } = true;
     /// <summary>このフレームで床に触れているか</summary>
     public bool OnGround { get; private set; }
+    /// <summary>斬り込みや瞬歩が、歩きとは別に加える速さ。1フレームで消えるので毎フレーム入れる</summary>
+    public Vector3 Drift { get; set; }
     public event Action TookOff, Landed;
 
     CharacterController body;
@@ -88,8 +90,26 @@ public class PlayerMotor : MonoBehaviour
 
     public void Move(float dt)
     {
-        body.Move((transform.forward * Speed + Vector3.up * vy) * dt);
+        body.Move((transform.forward * Speed + Vector3.up * vy + Drift) * dt);
+        Drift = Vector3.zero;
         if (transform.position.y < -6) Warp(start);   // 地面の外へ落ちたら最初の場所へ
+    }
+
+    /// <summary>歩きの速さを直接決める(瞬歩のあと、そのままダッシュへつなぐ)</summary>
+    public void SetSpeed(float speed) => Speed = speed;
+
+    /// <summary>水平にその向きへ体を向ける。sharp が大きいほど速い</summary>
+    public void Face(Vector3 direction, float sharp, float dt)
+    {
+        direction.y = 0;
+        if (direction.sqrMagnitude < 1e-4f) return;
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 1 - Mathf.Exp(-sharp * dt));
+    }
+
+    /// <summary>大きな敵の体に押し出される</summary>
+    public void Nudge(Vector3 offset)
+    {
+        if (body.enabled) body.Move(offset);
     }
 
     public void Warp(Vector3 p)
@@ -97,5 +117,7 @@ public class PlayerMotor : MonoBehaviour
         body.enabled = false;
         transform.position = p;
         body.enabled = true;
+        Speed = 0;
+        Drift = Vector3.zero;
     }
 }
