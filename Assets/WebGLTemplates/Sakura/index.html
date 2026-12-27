@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桜鏡 ― SAKURAKAGAMI ―</title>
+<style>
+:root { --ink: #f7efff; --rose: #ffb7d2; --line: rgba(255, 214, 230, .45); --night: #0a1030; }
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; background: var(--night); color: var(--ink); overflow: hidden; font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; background: var(--night) }
+.layer { position: fixed; inset: 0; transition: opacity .9s; }
+.off { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .9s, visibility 0s .9s }
+#title { background: linear-gradient(270deg, rgba(8, 12, 44, .62), rgba(8, 12, 44, 0) 26%), linear-gradient(0deg, rgba(8, 12, 44, .86), rgba(8, 12, 44, 0) 34%); }
+.name { position: absolute; right: 4vw; top: 7vh; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 14px }
+h1 { writing-mode: vertical-rl; font-size: clamp(64px, 16vh, 156px); font-weight: 600; letter-spacing: .12em; line-height: 1; text-shadow: 0 0 34px rgba(255, 130, 180, .55), 0 2px 10px rgba(6, 8, 40, .8) }
+.sub { writing-mode: vertical-rl; letter-spacing: .42em; font-size: 14px; color: var(--rose); text-shadow: 0 1px 6px #060828; margin-bottom: .6em }
+.menu { position: absolute; inset: auto 4vw 4vh; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 36px; text-shadow: 0 1px 8px #060828 }
+.menu > div:first-child { flex: 0 0 250px }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0 }
+.go { width: 100%; font-size: 24px; letter-spacing: .3em; padding: 15px 0 15px .3em; border-block: 1px solid var(--line); background: linear-gradient(90deg, transparent, rgba(255, 150, 190, .20), transparent); transition: background .25s, letter-spacing .25s }
+.go:hover:enabled, .go:focus-visible { background: linear-gradient(90deg, transparent, rgba(255, 150, 190, .52), transparent); letter-spacing: .38em; outline: 0 } .go:disabled { cursor: progress; opacity: .8; font-size: 17px }
+.bar { height: 2px; background: rgba(255, 255, 255, .16) } .bar i { display: block; height: 100%; width: 0; background: var(--rose); box-shadow: 0 0 12px var(--rose); transition: width .25s }
+.set { display: flex; justify-content: space-between; align-items: center; gap: 14px; font-size: 14px } .seg { display: flex } .seg button { padding: 7px 11px; border-bottom: 1px solid rgba(255, 255, 255, .22); opacity: .7 } .seg button:hover { opacity: 1 } .seg button[aria-pressed=true] { opacity: 1; color: var(--rose); border-color: var(--rose) } .seg button:focus-visible { outline: 1px solid var(--rose) }
+input[type=range] { accent-color: var(--rose); width: 140px }
+dl { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 13px; line-height: 1.5; opacity: .92 } dl div { display: flex; gap: 9px } dt { color: var(--rose); white-space: nowrap }
+#hud { pointer-events: none; padding: 20px 24px; font-size: 13px; text-shadow: 0 1px 5px #060828, 0 0 2px #060828 } #hud .keys { position: absolute; left: 24px; bottom: 20px; transition: opacity 1.4s } #fps { position: absolute; right: 24px; top: 18px; font-variant-numeric: tabular-nums; opacity: .75 }
+#err { position: fixed; inset: auto 0 0; padding: 14px 20px; background: #5a1030; font-size: 14px; display: none; z-index: 9 }
+@media (max-width: 760px) { dl { display: none } h1 { font-size: 64px } }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="hud" class="layer off"><div class="keys">WASD 移動　Shift ダッシュ　Space ジャンプ　<span id="look">マウス 視点</span>　Esc 設定</div><div id="fps"></div></div>
+<main id="title" class="layer">
+  <div class="name"><h1>桜鏡</h1><p class="sub">SAKURAKAGAMI　桜の社</p></div>
+  <div class="menu">
+    <div><button class="go" id="go" disabled>読み込み中</button><div class="bar"><i id="bar"></i></div></div>
+    <div class="set"><span>画質</span><div class="seg" id="q"><button data-q="0">軽い</button><button data-q="1">標準</button><button data-q="2">高</button><button data-q="3">最高</button></div></div>
+    <div class="set"><label for="sens">視点の速さ</label><input id="sens" type="range" min=".04" max=".28" step=".01"></div>
+    <dl><div><dt>WASD</dt><dd>移動</dd></div><div><dt>Shift / C</dt><dd>ダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
+  </div></main>
+<div id="err" role="alert"></div>
+<script>
+const $ = i => document.getElementById(i), store = { get: (k, d) => { try { return localStorage.getItem('sk_' + k) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem('sk_' + k, v) } catch { } } };
+let game, playing = false; const fail = m => { const e = $('err'); e.textContent = m; e.style.display = 'block' };
+// 保存した値は、範囲内の数でなければ捨てて既定値を使う。保存が使えないブラウザでも、選んだ値はこの変数に残る
+const num = (k, d, lo, hi) => { const v = parseFloat(store.get(k, d)); return v >= lo && v <= hi ? v : d };
+let q = Math.round(num('q', matchMedia('(pointer:coarse)').matches ? 0 : 2, 0, 3)), sens = num('s', .12, .04, .28);
+const quality = v => { q = +v; document.querySelectorAll('#q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q == v)); game && game.SendMessage('Quality', 'SetLevel', q) };
+$('q').onclick = e => { const v = e.target.dataset.q; if (v) { store.set('q', v); quality(v) } }; $('sens').value = sens; $('sens').oninput = e => { sens = +e.target.value; store.set('s', sens); game && game.SendMessage('Tsugumi', 'SetSensitivity', sens) };
+quality(q);
+const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
+const lock = async () => { try { await $('c').requestPointerLock(); if (!playing) return unlock(); if (!document.pointerLockElement) throw 0 } catch { $('look').textContent = 'ドラッグ 視点' } };   // 固定できない環境ではドラッグで見回す
+function start() { if (!game) return; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); setTimeout(() => document.querySelector('.keys').style.opacity = 0, 14000) }
+function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
+$('go').onclick = start; document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (on && !playing) return unlock();   // 固定が間に合う前に止めた場合
+  game && game.SendMessage('Tsugumi', 'SetLocked', on ? 1 : 0); if (on) $('look').textContent = 'マウス 視点'; else pause() }); $('c').addEventListener('mousedown', () => { if (playing && !document.pointerLockElement) lock() }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }); addEventListener('keydown', e => { if (e.code === 'Escape') pause(); if (playing && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault() }); $('c').addEventListener('contextmenu', e => e.preventDefault());
+window.onSakura = s => $('fps').textContent = s.fps ? Math.round(s.fps) + ' fps' : '';
+if (!document.createElement('canvas').getContext('webgl2')) fail('このブラウザでは WebGL2 が使えません。Chrome、Edge、Firefox の最新版でお試しください。');
+else {
+  const s = document.createElement('script'); s.src = 'Build/{{{ LOADER_FILENAME }}}'; s.onerror = () => fail('ゲームの読み込みに失敗しました。ページを再読み込みしてください。');
+  s.onload = () => createUnityInstance($('c'), { dataUrl: 'Build/{{{ DATA_FILENAME }}}', frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}', codeUrl: 'Build/{{{ CODE_FILENAME }}}', streamingAssetsUrl: 'StreamingAssets', companyName: '{{{ COMPANY_NAME }}}', productName: '{{{ PRODUCT_NAME }}}', productVersion: '{{{ PRODUCT_VERSION }}}', matchWebGLToCanvasSize: true, devicePixelRatio: Math.min(devicePixelRatio, 1.5) }, p => { $('bar').style.width = p * 100 + '%' })
+    .then(g => { game = g; window.game = g; quality(q); g.SendMessage('Tsugumi', 'SetSensitivity', sens); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' }).catch(e => fail('起動に失敗しました: ' + e));
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
