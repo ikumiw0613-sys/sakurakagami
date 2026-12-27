@@ -16,6 +16,10 @@ async function main() {
     assert.equal(await page.locator("#err").textContent(), "");
     await page.click("#go");
     await page.waitForFunction(() => window.sakura && Number.isFinite(window.sakura.z));
+    // 最初の会話を Enter で飛ばすと、歩けるようになる
+    await page.waitForFunction(() => window.sakura?.state === "Talk", null, {timeout: 15000});
+    for (let i = 0; i < 20 && await page.evaluate(() => sakura.state === "Talk"); i++) { await page.keyboard.press("Enter", {delay: 120}); await page.waitForTimeout(400); }
+    assert.notEqual(await page.evaluate(() => sakura.state), "Talk");
     const origin = await page.evaluate(() => window.sakura);
     await page.keyboard.down("w");
     await page.waitForFunction(p => Math.hypot(sakura.x-p.x, sakura.z-p.z) > 0.5, origin);

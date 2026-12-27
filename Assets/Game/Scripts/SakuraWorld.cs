@@ -17,6 +17,8 @@ public class SakuraWorld : MonoBehaviour
     /// <summary>世界を赤黒く染める(1)、元へ戻す(0)。now ならすぐに</summary>
     public void Darken(float to, bool now = false) { darkWant = to; if (now) dark = to; }
     public float Dark => dark;
+    /// <summary>水が波を止め、鏡のように映す度合い(0〜1)</summary>
+    public float Still { get; set; }
     // 光そのものの色は、変わっている間だけ書き換える
     void Shade()
     {
@@ -27,7 +29,7 @@ public class SakuraWorld : MonoBehaviour
     public void Push()
     {
         float t = Application.isPlaying ? Time.time : 3; float g = windPower * (.65f + .35f * Mathf.Sin(t * .31f) + .25f * Mathf.Max(0, Mathf.Sin(t * .83f + 1))); Wind = windDir.normalized * g;
-        Shader.SetGlobalFloat("_SkFall", fall); Shader.SetGlobalFloat("_SkDark", dark); Shader.SetGlobalTexture("_SkNoise", noise); Shader.SetGlobalTexture("_SkLamp", lampMap); Shader.SetGlobalVector("_SkLampRect", lampRect); Shader.SetGlobalVector("_SkWind", windDir.normalized * windPower);
+        Shader.SetGlobalFloat("_SkFall", fall); Shader.SetGlobalFloat("_SkDark", dark); Shader.SetGlobalFloat("_SkStill", Still); Shader.SetGlobalTexture("_SkNoise", noise); Shader.SetGlobalTexture("_SkLamp", lampMap); Shader.SetGlobalVector("_SkLampRect", lampRect); Shader.SetGlobalVector("_SkWind", windDir.normalized * windPower);
         Shader.SetGlobalVector("_SkFogA", Color.Lerp(fogAway, darkFogAway, dark)); Shader.SetGlobalVector("_SkFogB", Color.Lerp(fogToward, darkFogToward, dark)); Shader.SetGlobalVector("_SkFogP", new Vector4(fogDensity, fogLow, fogHeight, fogStart)); Shader.SetGlobalVector("_SkSky", Color.Lerp(sky, darkSky, dark)); Shader.SetGlobalVector("_SkGround", Color.Lerp(ground, darkGround, dark)); Shader.SetGlobalVector("_SkLampColor", Color.Lerp(lamp, darkLamp, dark)); Shader.SetGlobalVector("_SkFireColor", fire); Shader.SetGlobalVector("_SkFill", Color.Lerp(fill, darkFill, dark));
         for (int i = 0; i < 8; i++) f[i] = fires != null && i < fires.Length && fires[i] ? new Vector4(fires[i].position.x, fires[i].position.y + .35f, fires[i].position.z, firePower[i] * (.85f + .15f * Mathf.Sin(t * 5 + i * 2))) : Vector4.zero;
         Shader.SetGlobalVectorArray("_SkFire", f); Shader.SetGlobalVectorArray("_SkRipple", ripples); if (player) Shader.SetGlobalVector("_SkPlayer", player.position); var c = Camera.main; if (c) Shader.SetGlobalVector("_SkCam", c.transform.position);

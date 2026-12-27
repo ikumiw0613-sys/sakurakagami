@@ -27,7 +27,7 @@ public static partial class PlayCombat
         EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
-        run = Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
+        run = Has("-story") ? Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
@@ -54,7 +54,9 @@ public static partial class PlayCombat
         fox = UnityEngine.Object.FindFirstObjectByType<FoxBoss>();
         duel = UnityEngine.Object.FindFirstObjectByType<Duel>();
         p.Controls.scripted = true;
-        if (Has("-koyo")) duel.pack.Passive = true; else duel.pack.Dismiss();   // 妖狐のテストでは、小妖を出さない
+        duel.story.Off = !Has("-story");
+        if (Has("-story")) duel.pack.Passive = true;
+        else if (Has("-koyo")) duel.pack.Passive = true; else duel.pack.Dismiss();   // 妖狐のテストでは、小妖を出さない
         if (!Has("-shots")) return;
         rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         p.View.cam.targetTexture = rt;
@@ -62,6 +64,10 @@ public static partial class PlayCombat
         c.renderMode = RenderMode.ScreenSpaceCamera;
         c.worldCamera = p.View.cam;
         c.planeDistance = .12f;
+        var s = duel.story.GetComponent<Canvas>();
+        s.renderMode = RenderMode.ScreenSpaceCamera;
+        s.worldCamera = p.View.cam;
+        s.planeDistance = .11f;
     }
     static void Shot(string n)
     {

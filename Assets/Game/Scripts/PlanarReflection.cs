@@ -3,7 +3,7 @@ using UnityEngine; using UnityEngine.Rendering.Universal;
 [DefaultExecutionOrder(300)]
 public class PlanarReflection : MonoBehaviour
 {
-    public Camera view, mirror; [Range(.2f, 1)] public float scale = .6f; public LayerMask mask = ~0; RenderTexture rt;
+    public Camera view, mirror; [Range(.2f, 1)] public float scale = .6f; [Tooltip("何フレームに1回描き直すか")] public int every = 1; public LayerMask mask = ~0; RenderTexture rt;
     public void Refresh()
     {
         if (!view || !mirror) return; int w = Mathf.Max(64, (int)(view.pixelWidth * scale)), h = Mathf.Max(64, (int)(view.pixelHeight * scale));
@@ -11,6 +11,6 @@ public class PlanarReflection : MonoBehaviour
         var p = view.transform.position; p.y = -p.y; var d = view.transform.forward; d.y = -d.y; mirror.transform.SetPositionAndRotation(p, Quaternion.LookRotation(d, Vector3.up)); mirror.fieldOfView = view.fieldOfView; mirror.aspect = view.aspect; mirror.nearClipPlane = view.nearClipPlane; mirror.farClipPlane = view.farClipPlane; mirror.cullingMask = mask; mirror.ResetProjectionMatrix();
         var m = mirror.worldToCameraMatrix; var n = m.MultiplyVector(Vector3.up); var q = m.MultiplyPoint(new Vector3(0, -.02f, 0)); mirror.projectionMatrix = mirror.CalculateObliqueMatrix(new Vector4(n.x, n.y, n.z, -Vector3.Dot(q, n))); Shader.SetGlobalTexture("_SkReflection", rt);
     }
-    void LateUpdate() => Refresh();
+    void LateUpdate() { bool now = every <= 1 || Time.frameCount % every == 0; if (mirror) mirror.enabled = now; if (now) Refresh(); }
     void OnDestroy() { if (rt) rt.Release(); }
 }

@@ -21,13 +21,28 @@ public class PlayerControls : MonoBehaviour
     public float sensitivity = .12f;
     [HideInInspector] public bool scripted;
     [HideInInspector] public PlayerCommands script = new PlayerCommands { face = -1 };
-    int face = -1;
+    int face = -1, muted = -9, mutedFace = -1;
 
     /// <summary>起動画面(HTML)の「視点の速さ」から呼ばれる</summary>
     public void SetSensitivity(float v) => sensitivity = v;
 
+    /// <summary>会話などで、操作を受け付けていないか</summary>
+    public bool Muted => Time.frameCount - muted <= 1;
+
+    /// <summary>会話のあいだ、毎フレーム呼ぶ。操作を受け付けず、表情だけを変える。呼ばなくなった次のフレームから戻るので、会話を送ったクリックで斬らない</summary>
+    public void Mute(int look)
+    {
+        muted = Time.frameCount;
+        mutedFace = look;
+    }
+
     public PlayerCommands Read(GameSession session, float dt)
     {
+        if (Muted)
+        {
+            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.flip = script.finish = script.ultimate = false;
+            return new PlayerCommands { face = mutedFace };
+        }
         if (scripted)
         {
             var s = script;

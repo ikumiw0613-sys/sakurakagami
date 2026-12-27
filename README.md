@@ -2,7 +2,9 @@
 
 ブラウザで遊べる和風ファンタジー 3D アクション RPG。Unity 6(URP)で作り、WebGL で書き出します。
 
-いま遊べるのは最初の舞台「桜の社」です。主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。狐火の道へ進むと狐面の小妖が3体現れ、すべて倒すと大鳥居の妖狐が目を覚まします。
+いま遊べるのは最初の舞台「桜の社」です。主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。狐火の道へ進むと狐面の小妖が3体現れ、すべて倒すと、大鳥居の下の水鏡から妖狐が現れます。
+
+目覚めから結びまで、第一章の物語が5つの会話で進みます。会話はクリックで次へ、Enter でまるごと飛ばせます。同じ会話は、ページを開き直すまで繰り返しません。
 
 ## 操作
 
@@ -23,8 +25,11 @@
 | 1〜5 / 0 | 表情 / 表情を戻す |
 | Esc | 設定(画質、視点の速さ) |
 | クリック / Enter | 倒れたあとのやり直し / 勝ったあとの再戦 |
+| 会話中のクリック(Space、J) / Enter | 次の行へ / 場面ごと飛ばす |
 
 マウスを固定できない環境でも、マウスを動かせば見回せます。
+
+画質は、内蔵グラフィックのパソコンでは「軽い」から始まり、遊んでいる途中で遅くなると自動で下がります(`Quality.cs`)。120Hz 以上の画面では、発熱を抑えるため 60〜83fps で描きます(`index.html`)。
 
 ## 小妖の技
 
@@ -72,13 +77,14 @@
 | 建物、木、地形、妖狐と小妖の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox koyo:koyo`(引数なしで全部) |
 | つぐみの剣戟の動き | `Assets/Game/Editor/MotionForge.Keys.cs` | `bash Tools/unity.sh MotionForge.Build`。見え方は `MotionSheet.Run` で `Shots/` に出ます |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
+| 物語の台本、表情、構図 | `Assets/Game/Story/story.txt` | `python Tools/make_story.py` のあと `SceneBuilder` |
 | 戦いの強さ、技 | `Assets/Game/Scripts/Combat/`(妖狐は `FoxBoss.cs`、小妖は `Koyo.cs` と `KoyoPack.cs`、段ごとの威力は `SlashAction.cs`) | そのまま |
 | 模様の画像 | `Tools/make_textures.py` | `python Tools/make_textures.py` |
 | 配置、光、材質 | `Assets/Game/Editor/SceneBuilder.cs` | Unity のメニュー「桜鏡」 |
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-story` で物語の通し)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
@@ -110,7 +116,8 @@
 | `CombatTime` | ヒットストップと、見切りの遅い時間。敵や弾は `Time.deltaTime * CombatTime.World` で動かす |
 | `FoxBoss`(第二形態は `FoxBoss.Second.cs`) / `FoxRig` / `FoxFire` | 妖狐の技と体力 / 四つ足の動き / 狐火 |
 | `Koyo` / `KoyoPack` / `KoyoRig` | 小妖1体 / 攻める順番 / 体の動き |
-| `Duel` | 始まり、勝ち負け、やり直し |
+| `Duel` | 始まり、勝ち負け、やり直し、物語の場面を出す時 |
+| `Story` | 会話の進行、字幕、構図 |
 
 行動は `PlayerAction` を継承した部品をつぐみに付けて足します。見本は `Combat/SampleAttack.cs` です(テスト専用で、ゲームには入りません)。攻撃を受ける側は `IDamageable` を持ちます(簡単な的なら `Combat/Health.cs` を付けるだけ)。ポーズ中は `Time.timeScale` が 0 になるので、敵も `Time.deltaTime` で動かせば一緒に止まります。
 

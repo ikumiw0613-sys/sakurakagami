@@ -4,7 +4,7 @@ public static partial class SceneBuilder
 {
     const int FoeL = 10;
 
-    static void Combat(PlayerController pc, Animator an, GameObject fox, Material flame, SakuraWorld world, Renderer path)
+    static void Combat(PlayerController pc, Animator an, GameObject fox, Material flame, SakuraWorld world, Renderer path, PlanarReflection water)
     {
         // つぐみ
         var pl = pc.gameObject;
@@ -126,7 +126,7 @@ public static partial class SceneBuilder
         hud.keyFlip = Tex("ui_key_flip");
         hud.keyExecute = Tex("ui_key_execute");
         hud.keyOugi = Tex("ui_key_ougi");
-        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask" }.Select(n => Tex("ui_" + n)).ToArray();
+        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin" }.Select(n => Tex("ui_" + n)).ToArray();
         var duel = new GameObject("Duel").AddComponent<Duel>();
         duel.player = pc;
         duel.fox = boss;
@@ -134,6 +134,27 @@ public static partial class SceneBuilder
         duel.hud = hud;
         duel.world = world;
         duel.path = path;
+
+        // 物語: 台本と、水の中にだけ映るもう一人のつぐみ
+        var story = new GameObject("Story").AddComponent<Story>();
+        story.player = pc;
+        story.hud = hud;
+        story.fox = boss;
+        story.pack = pack;
+        story.water = water;
+        story.letters = Tex("ui_story");
+        story.petal = Tex("petal");
+        story.script = JsonUtility.FromJson<Story.Script>(System.IO.File.ReadAllText(G + "Story/story.json"));
+        if (story.script.lines.Length == 0) throw new Exception("台本がありません。python Tools/make_story.py");
+        var twin = Double("水の中のつぐみ", an.runtimeAnimatorController);
+        var (_, sheath) = MotionForge.Sockets(twin.GetComponent<Animator>());
+        SwordPart("saya", sheath);
+        SwordPart("katana", sheath);
+        foreach (var t in twin.GetComponentsInChildren<Transform>()) t.gameObject.layer = FoxBoss.MirrorLayer;
+        foreach (var r in twin.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        story.twin = twin.transform;
+        story.twinBody = twin.GetComponent<Animator>();
+        duel.story = story;
     }
 
     // .smsh の骨と皮を組み立てる
@@ -157,12 +178,12 @@ public static partial class SceneBuilder
         return (g, b, s);
     }
 
-    // 鏡影: つぐみと同じ体と動きを持ち、水の材質で描くもの。揺れものや表情の部品は外す
-    static MirrorImage Image(Material ghost, RuntimeAnimatorController moves, int i)
+    // つぐみと同じ体と動きを持つ、もう一人。揺れものや表情の部品は外す
+    static GameObject Double(string name, RuntimeAnimatorController moves)
     {
         var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tsugumi/tsugumi.vrm"));
         PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-        g.name = "鏡影" + (i + 1);
+        g.name = name;
         g.transform.position = new Vector3(0, -30, 0);
         for (int pass = 0; pass < 3; pass++)   // 互いに頼り合う部品があるので、外せるものから順に
             foreach (var m in g.GetComponentsInChildren<MonoBehaviour>(true)) if (m) UnityEngine.Object.DestroyImmediate(m);
@@ -170,8 +191,15 @@ public static partial class SceneBuilder
         a.runtimeAnimatorController = moves;
         a.applyRootMotion = false;
         a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        return g;
+    }
+
+    // 鏡影: 水の材質で描く分身
+    static MirrorImage Image(Material ghost, RuntimeAnimatorController moves, int i)
+    {
+        var g = Double("鏡影" + (i + 1), moves);
         var s = g.AddComponent<MirrorImage>();
-        s.animator = a;
+        s.animator = g.GetComponent<Animator>();
         var skins = g.GetComponentsInChildren<SkinnedMeshRenderer>();
         foreach (var r in skins)
         {

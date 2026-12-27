@@ -41,21 +41,32 @@ dl { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 1
   </div></main>
 <div id="err" role="alert"></div>
 <script>
+// 120Hz や 144Hz の画面では、前に描いてから間もない回を飛ばして 60〜80fps に抑える(ノートパソコンの発熱と、熱で遅くなるのを防ぐ)。100Hz までの画面では何も飛ばさない
+{
+  const raf = requestAnimationFrame.bind(window); let calls = new Map(), id = 0, drawn = -99, asked = false;
+  const ask = () => { if (!asked) { asked = true; raf(tick) } };
+  const tick = t => { asked = false; if (t - drawn < 9.8) return ask(); drawn = t; const now = calls; calls = new Map(); for (const f of now.values()) f(t) };
+  window.requestAnimationFrame = f => { calls.set(++id, f); ask(); return id }; window.cancelAnimationFrame = i => { calls.delete(i) };
+}
 const $ = i => document.getElementById(i), store = { get: (k, d) => { try { return localStorage.getItem('sk_' + k) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem('sk_' + k, v) } catch { } } };
 let game, playing = false; const fail = m => { const e = $('err'); e.textContent = m; e.style.display = 'block' };
 // 保存した値は、範囲内の数でなければ捨てて既定値を使う。保存が使えないブラウザでも、選んだ値はこの変数に残る
 const num = (k, d, lo, hi) => { const v = parseFloat(store.get(k, d)); return v >= lo && v <= hi ? v : d };
-let q = Math.round(num('q', matchMedia('(pointer:coarse)').matches ? 0 : 2, 0, 3)), sens = num('s', .12, .04, .28);
+// 内蔵グラフィックのパソコンとスマートフォンは「軽い」から始める。選び直せば、その値を覚える
+const weak = () => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), e = g.getExtension('WEBGL_debug_renderer_info'), n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); return /Intel(?!.*Arc\(TM\) [AB]\d)|UHD|Iris|Radeon(\(TM\)| )*(Vega \d+ )?Graphics|Radeon(\(TM\))? \d{3}M|Adreno|Mali|PowerVR|SwiftShader|Basic Render/i.test(n) } catch { return true } };
+let q = Math.round(num('q', matchMedia('(pointer:coarse)').matches || weak() ? 0 : 2, 0, 3)), sens = num('s', .12, .04, .28);
 const quality = v => { q = +v; document.querySelectorAll('#q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q == v)); game && game.SendMessage('Quality', 'SetLevel', q) };
 $('q').onclick = e => { const v = e.target.dataset.q; if (v) { store.set('q', v); quality(v) } }; $('sens').value = sens; $('sens').oninput = e => { sens = +e.target.value; store.set('s', sens); game && game.SendMessage('Tsugumi', 'SetSensitivity', sens) };
 quality(q);
 const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
 const lock = async () => { try { await $('c').requestPointerLock(); if (!playing) return unlock(); } catch { } };   // 固定できない環境でも、マウスを動かせば見回せる
-function start() { if (!game) return; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); setTimeout(() => document.querySelector('.keys').style.opacity = 0, 14000) }
+function start() { if (!game) return; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
 function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
 $('go').onclick = start; document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (on && !playing) return unlock();   // 固定が間に合う前に止めた場合
   game && game.SendMessage('Tsugumi', 'SetLocked', on ? 1 : 0); if (!on) pause() }); $('c').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); if (playing && !document.pointerLockElement) lock() }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }); addEventListener('keydown', e => { if (e.code === 'Escape') pause(); if (playing && ['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault() }); $('c').addEventListener('contextmenu', e => e.preventDefault());
-window.onSakura = s => $('fps').textContent = s.fps ? Math.round(s.fps) + ' fps' : '';
+// 操作の説明は、会話が終わって動けるようになってから14秒だけ出す(報告は1秒に4回)
+let keysFor = 14000; window.onSakura = s => { $('fps').textContent = s.fps ? Math.round(s.fps) + ' fps' : ''; if (s.playing && s.quality < q) { q = s.quality; store.set('q', q); document.querySelectorAll('#q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q == q)) }   // 遅くて自動で下がった画質を、次からも使う
+  const show = s.playing && s.state !== 'Talk' && keysFor > 0; if (show) keysFor -= 250; document.querySelector('.keys').style.opacity = show ? 1 : 0 };
 if (!document.createElement('canvas').getContext('webgl2')) fail('このブラウザでは WebGL2 が使えません。Chrome、Edge、Firefox の最新版でお試しください。');
 else {
   const s = document.createElement('script'); s.src = 'Build/{{{ LOADER_FILENAME }}}'; s.onerror = () => fail('ゲームの読み込みに失敗しました。ページを再読み込みしてください。');

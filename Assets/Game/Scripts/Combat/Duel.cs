@@ -9,6 +9,7 @@ public class Duel : MonoBehaviour
     public PlayerController player;
     public FoxBoss fox;
     public KoyoPack pack;
+    public Story story;
     public CombatHud hud;
     [Header("妖狐に気づかれる距離と、離れて終わる距離 (m)")] public float wake = 12.5f;
     public float leave = 27;
@@ -18,10 +19,11 @@ public class Duel : MonoBehaviour
     [Header("戦いのあいだ消しておく、広場の狐火と光の筋")] public SakuraWorld world;
     public Renderer path;
 
-    const float WakeAfter = 3.2f, LeaveTime = 5, RetryHint = 1.6f, FadeTime = .45f;
+    const float WakeAfter = 2.4f, LeaveTime = 5, RetryHint = 1.6f, FadeTime = .45f;
 
     public Phase Now { get; private set; }
     float time, away, lit = 1;
+    bool begun;                // 一度でも動き出したか
     bool early, stirring;      // いまの(負けた)戦いが小妖か / 小妖が片づいて、妖狐が目を覚ますところか
     float[] power;
     MaterialPropertyBlock pathLook;
@@ -96,18 +98,30 @@ public class Duel : MonoBehaviour
 
     void Update()
     {
+        if (story.Talking)
+        {
+            Light(Now == Phase.Quiet && !stirring ? 1 : 0);
+            return;   // 会話のあいだ、戦いの時計は進まない
+        }
+        story.Tips(Now == Phase.Skirmish || Now == Phase.Fight);
         float before = time;
         time += Time.deltaTime;
         bool playing = player.Session.Playing || player.Controls.scripted;
         var k = Keyboard.current;
         var g = Gamepad.current;
-        bool enter = playing && !player.Session.JustBegan && (k != null && k.enterKey.wasPressedThisFrame || g != null && g.startButton.wasPressedThisFrame);
+        bool enter = playing && !story.JustEnded && !player.Session.JustBegan && (k != null && k.enterKey.wasPressedThisFrame || g != null && g.startButton.wasPressedThisFrame);
         var d = player.transform.position - fox.transform.position;
         d.y = 0;
         switch (Now)
         {
             case Phase.Quiet:
                 if (!playing) break;
+                if (!begun)
+                {
+                    begun = true;
+                    if (!pack.Done) fox.Hide();   // 起動画面の絵にはいるが、小妖をすべて倒すまで姿を現さない
+                }
+                if (story.Tell("wake", () => CombatHud.Say(CombatHud.Word.Chapter))) return;
                 if (!pack.Done)
                 {
                     // 小妖が残っている間は、妖狐に近づいても先に小妖が出てくる
@@ -117,20 +131,34 @@ public class Duel : MonoBehaviour
                     pack.Rouse();
                     break;
                 }
+                if (fox.Hidden && time >= WakeAfter) { fox.Emerge(); hud.Hidden = true; }
+                if (fox.Emerging)
+                {
+                    player.Controls.Mute(-1);
+                    hud.Hidden = !fox.Risen;
+                    if (!fox.Risen) break;
+                    fox.Rest();
+                }
                 if (stirring ? time < WakeAfter : d.magnitude > wake || player.transform.position.y > 1.5f) break;
+                if (story.Tell("fox")) return;   // 話し終えると、もう一度ここへ来る
                 Go(Phase.Fight);
                 if (stirring) player.Combat.Health.Restore();   // 妖狐とは、万全の体で向き合う
                 early = stirring = false;
                 fox.Rouse();
                 break;
             case Phase.Skirmish:
-                if (before < 1.3f && time >= 1.3f) player.Combat.LockOn();
+                if (before < 1.3f && time >= 1.3f)
+                {
+                    if (story.Tell("koyo", player.Combat.LockOn)) return;
+                    player.Combat.LockOn();
+                }
                 var gone = player.transform.position - pack.arena;
                 gone.y = 0;
                 away = gone.magnitude > leave ? away + Time.deltaTime : 0;
                 if (away > LeaveTime) { Go(Phase.Quiet); pack.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
                 break;
             case Phase.Fight:
+                if (fox.Unveiled && story.Tell("unmask")) return;
                 if (before < 1.5f && time >= 1.5f) player.Combat.LockOn();   // 跳んだところを自然に目で追う
                 var off = player.transform.position - fox.arena;
                 off.y = 0;
@@ -139,8 +167,9 @@ public class Duel : MonoBehaviour
                 break;
             case Phase.Won:
                 if (before < 1.3f && time >= 1.3f) { CombatHud.Say(CombatHud.Word.Win); CombatSound.Play("win", .9f); }
-                if (time > 6) hud.Hint = hud.rematch;
-                if (enter && time > 3) Rematch();
+                if (time > 5 && story.Tell("end", () => { CombatHud.Say(CombatHud.Word.Fin); CombatSound.Play("win", .6f); })) return;
+                if (time > 9) hud.Hint = hud.rematch;
+                if (enter && time > 3 && !story.Pending("end")) Rematch();
                 break;
             case Phase.Lost:
                 if (before < .7f && time >= .7f) CombatHud.Say(CombatHud.Word.Lose);

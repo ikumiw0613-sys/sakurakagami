@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 /// </summary>
 public partial class FoxBoss : Foe
 {
-    public enum Act { Rest, Rouse, Stalk, Sweep, Charge, Fire, Hop, Recoil, Broken, Beaten, Unmask, Sink, Lurk, Pounce }
+    public enum Act { Rest, Rouse, Stalk, Sweep, Charge, Fire, Hop, Recoil, Broken, Beaten, Unmask, Sink, Lurk, Pounce, Emerge }
 
     [Header("強さ")] public float maxHealth = 3000, maxPosture = 100;
     public float sweepDamage = 15, chargeDamage = 26, fireDamage = 9, brokenBonus = 1.6f;
@@ -25,7 +25,7 @@ public partial class FoxBoss : Foe
     public float Health { get; private set; }
     public float Posture { get; private set; }
     public Act Now { get; private set; } = Act.Rest;
-    public override bool Fighting => Now != Act.Rest && Now != Act.Beaten;
+    public override bool Fighting => Now != Act.Rest && Now != Act.Beaten && Now != Act.Emerge;
     public override bool Lockable => Fighting && !Untouchable;
     public override bool Broken => Now == Act.Broken;
     /// <summary>防げない攻撃の予兆が出ているか(赤い印)</summary>
@@ -204,9 +204,10 @@ public partial class FoxBoss : Foe
                 case Act.Sink: want = DoSink(dt); break;
                 case Act.Lurk: want = DoLurk(dt); break;
                 case Act.Pounce: want = DoPounce(dt); break;
+                case Act.Emerge: DoEmerge(); break;
             }
             velocity = Now == Act.Hop || Now == Act.Pounce ? Vector3.zero : Vector3.Lerp(velocity, want, 1 - Mathf.Exp(-(Now == Act.Charge ? 14 : 5) * dt));
-            if (Now != Act.Rest && Now != Act.Hop && Now != Act.Rouse && Now != Act.Sink && Now != Act.Pounce) Travel(dt);
+            if (Now != Act.Rest && Now != Act.Emerge && Now != Act.Hop && Now != Act.Rouse && Now != Act.Sink && Now != Act.Pounce) Travel(dt);
             rig.Velocity = transform.InverseTransformDirection(velocity);
             rig.Turn = yawSpeed;
         }
@@ -532,6 +533,7 @@ public partial class FoxBoss : Foe
     // 体の中へ入り込んだら外へ押し出す。突進中は、かわした相手を引きずらないように止める
     void PushPlayer(float dt)
     {
+        if (Hidden || Now == Act.Emerge) return;
         if (Now == Act.Charge && time > ChargeStart && chargeLeft > 0 || (Now == Act.Hop || Now == Act.Pounce) && !landed || Now == Act.Rouse || Now == Act.Lurk || Now == Act.Sink || held) return;
         var p = player.transform.position;
         if (p.y > 2.6f) return;

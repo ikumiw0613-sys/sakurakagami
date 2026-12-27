@@ -18,6 +18,8 @@ public class KoyoPack : MonoBehaviour
     public int Left { get { int n = 0; foreach (var k in members) if (k.Fighting) n++; return n; } }
     /// <summary>自動テスト用: 攻めさせない</summary>
     public bool Passive { get; set; }
+    /// <summary>会話のあいだ、構えたまま待たせる</summary>
+    public bool Hushed { get; set; }
 
     float gap;
 
@@ -70,7 +72,7 @@ public class KoyoPack : MonoBehaviour
 
     void Update()
     {
-        if (Passive || Done || !player.Combat || player.Combat.Health.Dead) return;
+        if (Passive || Hushed || Done || !player.Combat || player.Combat.Health.Dead) return;
         foreach (var k in members) if (k.Attacking) return;
         gap -= Mathf.Min(Time.deltaTime, .05f) * CombatTime.World;
         if (gap > 0) return;

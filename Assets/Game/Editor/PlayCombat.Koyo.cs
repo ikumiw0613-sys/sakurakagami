@@ -27,6 +27,7 @@ public static partial class PlayCombat
         yield return 20;
         if (Has("-bot")) { foreach (var w in PackBot()) yield return w; yield break; }
         var K = Herd.members;
+        Check("小妖を倒すまで、妖狐はいない", fox.Hidden && fox.bodies.All(b => !b.activeSelf), $"{fox.Hidden}");
         Check("はじめは隠れている", duel.Now == Duel.Phase.Quiet && Herd.Left == 0 && K.All(k => !k.skin.enabled && !k.body.enabled), $"{duel.Now} {Herd.Left}体");
         Shot("koyo_quiet");
         p.Motor.Warp(new Vector3(-1, .1f, -2));
@@ -178,8 +179,14 @@ public static partial class PlayCombat
         fox.Passive = true;
         foreach (var k in K) { k.TakeDamage(new Damage { amount = 999, direction = Vector3.forward, source = p.gameObject }); yield return 12; if (k == K[2]) Shot("koyo_gone"); }
         yield return 60;
-        bool calm = duel.Now == Duel.Phase.Quiet && fox.Now == FoxBoss.Act.Rest;
-        yield return 200;
+        bool calm = duel.Now == Duel.Phase.Quiet && fox.Hidden;
+        for (int i = 0; i < 200 && !fox.Emerging; i++) yield return 1;
+        yield return 110;
+        Check("まず水の映り込みにだけ現れる", fox.Reflected && !fox.Hidden && fox.skin.gameObject.layer == FoxBoss.MirrorLayer && !fox.Fighting, $"{fox.Now} {fox.ActTime:F1}");
+        Shot("fox_mirror");
+        foreach (var (n, t) in new[] { (45, "rise1"), (20, "rise2"), (50, "rise3") }) { yield return n; Shot("fox_" + t); }
+        Check("水から出てくる", fox.Emerging && !fox.Reflected && fox.skin.gameObject.layer == 0 && Mathf.Abs(fox.transform.position.y) < .2f, $"{fox.Now} y {fox.transform.position.y:F2}");
+        for (int i = 0; i < 120 && duel.Now != Duel.Phase.Fight; i++) yield return 1;
         Check("すべて倒すと、間をおいて妖狐が目を覚ます", calm && duel.Now == Duel.Phase.Fight && fox.Fighting && Hp == 100, $"{calm} {duel.Now} {fox.Now} 体力 {Hp}");
         yield return 100;
         Check("妖狐をロックオンする", p.Combat.Locked && p.Combat.Foe == fox, $"{p.Combat.Foe}");
