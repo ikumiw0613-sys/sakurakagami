@@ -1,6 +1,6 @@
 # 桜鏡のWeb版を配布する
 
-Web版の配布対象は Builds/web のゲーム本体です。GitHub Actions の自動ビルドと Cloudflare への自動送信は初期状態では無効です。
+Web版の配布対象は Builds/web のゲーム本体です。桜鏡の main 更新時に、設定済みの処理を自動実行します。
 
 ## 手元で確認する
 
@@ -25,21 +25,20 @@ python Tools/package_web.py --smoke
 
 テストは展開したZIPを一時的にループバックで配信し、Chromeで開始、Wで0.5m以上の移動、Escでの停止、カーソル解放、再開までを検証します。速度や戦闘、描画の正しさは判定しません。
 
-## GitHub Actions の初回設定
+## 桜鏡専用の自動配信
 
-1. ゲームとこの変更を main に取り込み、Actions の利用可否と実行枠を確認します。自動実行は初期状態で無効です。
-2. [GameCIのライセンス手順](https://game.ci/docs/github/activation/)に従い、Unity Personal 用の UNITY_LICENSE、UNITY_EMAIL、UNITY_PASSWORD を GitHub Actions Secrets に設定します。認証情報はチャットやGitに貼らないでください。
-3. Actions → Sakura Web → Run workflow で main を選択し、公開チェック欄はオフのまま実行します。WebBuild.Run で再ビルドし、起動テストに合格したZIPを7日間保存します。ダウンロードした成果物の中の sakurakagami-web.zip を使います。
-4. 成功したらリポジトリ変数 WEB_BUILD を true にすると main 更新時に自動ビルドします。PRや作業ブランチでは実行しません。
+[リポジトリの Actions Secrets](https://github.com/ikumiw0613-sys/sakurakagami/settings/secrets/actions) で New repository secret を使います。Organization 設定と GitHub CLI の認証は不要です。
 
-## Cloudflare Workers の初回設定
+- [GameCI の手順](https://game.ci/docs/github/activation/)に沿って Unity Personal の UNITY_LICENSE（.ulf ファイルの内容）、UNITY_EMAIL、UNITY_PASSWORD を登録します。
+- [Cloudflare の手順](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)に沿って、公開先アカウントに限定した Workers 編集用トークンを CLOUDFLARE_API_TOKEN に登録します。R2 は不要です。アカウント ID は既存の配信先を指定済みです。移行時のみリポジトリ変数 CLOUDFLARE_ACCOUNT_ID で上書きします。
+- 秘密の値はチャット、コード、ログに貼らないでください。信頼できる人だけにリポジトリの書き込み権限を付与してください。
 
-1. Cloudflare の Workers Free で workers.dev のサブドメインを準備します。Workers Static Assets を使うため R2 の契約やバケットは不要です。Tools/cloudflare/wrangler.json の name が更新対象です。
-2. [公式手順](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)に従い、対象アカウントに限定した Worker デプロイ用 API トークンを作成します。
-3. GitHub の Settings → Environments に cloudflare を作り、Environment secret に CLOUDFLARE_API_TOKEN、Environment variable に CLOUDFLARE_ACCOUNT_ID を保存します。トークンはチャットやログに貼らないでください。
-4. まず公開チェック欄をオフにして手動実行します。ZIP の操作テストに加え、ローカル Worker 経由で全ゲームファイルの展開後の内容、MIME 型、起動と操作、Wrangler の dry-run を検証します。ここまでは Cloudflare の認証不要です。
-5. 公開する時だけ main で公開チェック欄をオンにします。成功すると workers.dev のURLで誰でも遊べます。URLは Actions ログで確認できます。
-6. main 更新時の自動公開にはリポジトリ変数 WEB_BUILD と CLOUDFLARE_AUTO_DEPLOY の両方を true にします。後者を false に戻すと自動公開だけ停止します。公開済みのページは残ります。
+## 実行と停止
+
+1. 桜鏡の main への push またはマージで Sakura Web が起動します。設定が足りない場合は実行サマリーに不足項目名を表示します。Unity の3項目がそろうとビルドし、Cloudflare のトークンもある場合に限りテスト成功後に自動公開します。GitHub Actions の実行枠を消費します。
+2. Secret の保存だけでは起動しません。初回は [Sakura Web](https://github.com/ikumiw0613-sys/sakurakagami/actions/workflows/sakura-web.yml) → Run workflow → main を選択してください。手動実行の公開チェックは初期状態でオフです。オンにした場合のみ公開版が更新されます。
+3. 成功した ZIP は7日間保存します。ZIP と Worker の双方でブラウザテストを行います。公開 URL は https://sakurakagami-web.ikumi-w0613.workers.dev/ です。
+4. 自動公開だけ停止するにはリポジトリ変数 CLOUDFLARE_AUTO_DEPLOY を false に、自動ビルドも停止するには WEB_BUILD を false にします。手動実行は引き続き可能です。設定変更で実行中の処理は止まりません。
 
 ## 配信方式と復旧
 
