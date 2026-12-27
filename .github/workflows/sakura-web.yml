@@ -1,0 +1,88 @@
+name: Sakura Web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "検証後に Cloudflare の公開 URL を更新する"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: sakura-web-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.WEB_BUILD == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildMethod: WebBuild.Run
+          versioning: None
+      - name: Install Chromium for smoke test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/test/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Validate ZIP and play in Chromium
+        run: NODE_PATH="$RUNNER_TEMP/test/node_modules" python3 Tools/package_web.py --smoke
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test the Worker with local R2
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cf" --no-save wrangler@4.177.0
+          export NODE_PATH="$RUNNER_TEMP/cf/node_modules:$RUNNER_TEMP/test/node_modules"
+          CLI="$RUNNER_TEMP/cf/node_modules/wrangler/bin/wrangler.js"
+          unzip -q Builds/sakurakagami-web.zip -d "$RUNNER_TEMP/game"
+          node Tools/cloudflare/upload.mjs "$CLI" "$RUNNER_TEMP/game" 100-1 --local
+          node Tools/cloudflare/check.cjs
+          node "$CLI" deploy --dry-run --config Tools/cloudflare/wrangler.json --var RELEASE:100-1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakura-web
+          path: Builds/sakurakagami-web.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+  cloudflare:
+    needs: build
+    if: inputs.deploy == true || (github.event_name == 'push' && vars.CLOUDFLARE_AUTO_DEPLOY == 'true')
+    runs-on: ubuntu-24.04
+    environment: cloudflare
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: sakura-web
+          path: dist
+      - name: Prepare tested build
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cf" --no-save wrangler@4.177.0
+          unzip -q dist/sakurakagami-web.zip -d "$RUNNER_TEMP/game"
+      - name: Upload to R2 and switch Worker release
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          CLI="$RUNNER_TEMP/cf/node_modules/wrangler/bin/wrangler.js"
+          node Tools/cloudflare/upload.mjs "$CLI" "$RUNNER_TEMP/game" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --remote
