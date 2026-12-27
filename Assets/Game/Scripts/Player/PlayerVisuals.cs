@@ -7,7 +7,11 @@ public class PlayerVisuals : MonoBehaviour
 {
     public Vrm10Instance vrm;
 
-    void Awake()
+    bool paused;
+
+    void Awake() => Tidy(vrm);
+
+    public static void Tidy(Vrm10Instance vrm)
     {
         // 輪郭線なしの材質は輪郭線パスで描かない(WebGL2 で描画エラーになるため)
         foreach (var r in vrm.GetComponentsInChildren<Renderer>())
@@ -22,5 +26,17 @@ public class PlayerVisuals : MonoBehaviour
     }
 
     /// <summary>揺れものは時間を止めても惰性で動き続けるので、ポーズ中は計算ごと止める</summary>
-    public void SetPaused(bool paused) => vrm.enabled = !paused;
+    public void SetPaused(bool on)
+    {
+        paused = on;
+        vrm.enabled = !on;
+    }
+
+    /// <summary>着ている服のモデルを替える。着ていない方は揺れの計算も止まる</summary>
+    public void Dress(Vrm10Instance next)
+    {
+        if (vrm && vrm != next) vrm.enabled = false;
+        vrm = next;
+        vrm.enabled = !paused;
+    }
 }

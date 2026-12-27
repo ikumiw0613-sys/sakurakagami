@@ -24,7 +24,7 @@ public class OugiAction : PlayerAction
     Foe fox;
     Vector3 centre;
     float time, angle0;
-    int slashes, step;
+    int slashes, step, worn;
 
     public override int Face => 3;
 
@@ -47,6 +47,7 @@ public class OugiAction : PlayerAction
     public override void Enter()
     {
         combat.UseUltimate();
+        if (worn != model.Worn) { worn = model.Worn; foreach (var m in shapes) Destroy(m); shapes.Clear(); }   // 着替えていたら写し直す
         combat.Mirror.Still = true;   // 残っていた鏡影も止まり、納刀のあとに続きを斬る
         fox = combat.Foe;
         time = 0;

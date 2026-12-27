@@ -69,7 +69,7 @@ public class PlayerController : MonoBehaviour
         Motor.Move(dt);
 
         Anim.SetSpeed(Motor.Speed);
-        Face.Tick(dt, command.face >= 0 ? command.face : Action ? Action.Face : -1);
+        Face.Tick(dt, command.face >= 0 ? command.face : Action ? Action.Face : -1, command.face < 0);
         Visuals.Tick();
     }
 

@@ -35,9 +35,10 @@ dl { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 1
   <div class="name"><h1>桜鏡</h1><p class="sub">SAKURAKAGAMI　桜の社</p></div>
   <div class="menu">
     <div><button class="go" id="go" disabled>読み込み中</button><div class="bar"><i id="bar"></i></div></div>
+    <div class="set"><span>衣装</span><div class="seg" id="o"><button data-o="1">桜の和装</button><button data-o="0">旅の服</button></div></div>
     <div class="set"><span>画質</span><div class="seg" id="q"><button data-q="0">軽い</button><button data-q="1">標準</button><button data-q="2">高</button><button data-q="3">最高</button></div></div>
     <div class="set"><label for="sens">視点の速さ</label><input id="sens" type="range" min=".04" max=".28" step=".01"></div>
-    <dl><div><dt>WASD</dt><dd>移動</dd></div><div><dt>左クリック</dt><dd>斬る(5段)。長押しで居合</dd></div><div><dt>右クリック</dt><dd>防御。当たる直前なら弾き</dd></div><div><dt>F</dt><dd>鏡転(見切ると残る鏡影と入れ替わる)</dd></div><div><dt>E / Q</dt><dd>断妖(霊障を崩したとき) / 奥義(紋が5枚)</dd></div><div><dt>Shift / C</dt><dd>瞬歩、長押しでダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>ホイール押し、X</dt><dd>ロックオン、抜刀・納刀</dd></div><div><dt>J、K、Tab</dt><dd>斬る、弾く、ロックオン(キー操作)</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
+    <dl><div><dt>WASD</dt><dd>移動</dd></div><div><dt>左クリック</dt><dd>斬る(5段)。長押しで居合</dd></div><div><dt>右クリック</dt><dd>防御。当たる直前なら弾き</dd></div><div><dt>F</dt><dd>鏡転(見切ると残る鏡影と入れ替わる)</dd></div><div><dt>E / Q</dt><dd>断妖(霊障を崩したとき) / 奥義(紋が5枚)</dd></div><div><dt>Shift / C</dt><dd>瞬歩、長押しでダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>ホイール押し、X</dt><dd>ロックオン、抜刀・納刀</dd></div><div><dt>J、K、Tab</dt><dd>斬る、弾く、ロックオン(キー操作)</dd></div><div><dt>T</dt><dd>着替える</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
   </div></main>
 <div id="err" role="alert"></div>
 <script>
@@ -58,6 +59,12 @@ let q = Math.round(num('q', matchMedia('(pointer:coarse)').matches || weak() ? 0
 const quality = v => { q = +v; document.querySelectorAll('#q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q == v)); game && game.SendMessage('Quality', 'SetLevel', q) };
 $('q').onclick = e => { const v = e.target.dataset.q; if (v) { store.set('q', v); quality(v) } }; $('sens').value = sens; $('sens').oninput = e => { sens = +e.target.value; store.set('s', sens); game && game.SendMessage('Tsugumi', 'SetSensitivity', sens) };
 quality(q);
+// 衣装: 1=桜の和装 0=旅の服。選んだものを覚える
+let outfit = Math.round(num('o', 1, 0, 1));
+const wear = v => { outfit = +v; document.querySelectorAll('#o button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o == outfit)); game && game.SendMessage('Tsugumi', 'SetOutfit', outfit) };
+const change = v => { store.set('o', v); wear(v) };
+$('o').onclick = e => { const v = e.target.dataset.o; if (v) change(v) }; addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && game && playing) change(1 - outfit) });
+wear(outfit);
 const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
 const lock = async () => { try { await $('c').requestPointerLock(); if (!playing) return unlock(); } catch { } };   // 固定できない環境でも、マウスを動かせば見回せる
 function start() { if (!game) return; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
@@ -71,7 +78,7 @@ if (!document.createElement('canvas').getContext('webgl2')) fail('このブラ�
 else {
   const s = document.createElement('script'); s.src = 'Build/{{{ LOADER_FILENAME }}}'; s.onerror = () => fail('ゲームの読み込みに失敗しました。ページを再読み込みしてください。');
   s.onload = () => createUnityInstance($('c'), { dataUrl: 'Build/{{{ DATA_FILENAME }}}', frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}', codeUrl: 'Build/{{{ CODE_FILENAME }}}', streamingAssetsUrl: 'StreamingAssets', companyName: '{{{ COMPANY_NAME }}}', productName: '{{{ PRODUCT_NAME }}}', productVersion: '{{{ PRODUCT_VERSION }}}', matchWebGLToCanvasSize: true, devicePixelRatio: Math.min(devicePixelRatio, 1.5) }, p => { $('bar').style.width = p * 100 + '%' })
-    .then(g => { game = g; window.game = g; quality(q); g.SendMessage('Tsugumi', 'SetSensitivity', sens); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' }).catch(e => fail('起動に失敗しました: ' + e));
+    .then(g => { game = g; window.game = g; quality(q); wear(outfit); g.SendMessage('Tsugumi', 'SetSensitivity', sens); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' }).catch(e => fail('起動に失敗しました: ' + e));
   document.body.appendChild(s);
 }
 </script>

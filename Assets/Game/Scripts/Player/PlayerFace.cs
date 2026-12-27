@@ -8,16 +8,31 @@ public class PlayerFace : MonoBehaviour
     public Vrm10Instance vrm;
 
     readonly float[] weight = new float[Presets.Length];
-    float blink = 2, mouth, talk;
+    static readonly ExpressionKey Resolve = ExpressionKey.CreateCustom("resolve");
+    const int Angry = 3;
+    float blink = 2, mouth, talk, resolve;
+    bool resolute;
+
+    /// <summary>着ている服のモデルを替える</summary>
+    public void Dress(Vrm10Instance next)
+    {
+        vrm = next;
+        resolute = next.Runtime.Expression.GetWeights().ContainsKey(Resolve);
+    }
 
     /// <summary>話している間、毎フレーム呼ぶ。口を動かす</summary>
     public void Speak() => talk = .12f;
 
-    public void Tick(float dt, int face)
+    /// <param name="fighting">行動が決めた表情か。戦う顔を持つモデルなら、怒り顔の代わりにそれを使う</param>
+    public void Tick(float dt, int face, bool fighting = false)
     {
         if (!vrm || vrm.Runtime == null) return;
         var expression = vrm.Runtime.Expression;
         float k = 1 - Mathf.Exp(-14 * dt);
+        bool fierce = resolute && fighting && face == Angry;
+        if (fierce) face = -1;
+        resolve += ((fierce ? 1 : 0) - resolve) * k;
+        if (resolute) expression.SetWeight(Resolve, resolve);
         for (int i = 0; i < Presets.Length; i++)
         {
             weight[i] += ((i == face ? 1 : 0) - weight[i]) * k;

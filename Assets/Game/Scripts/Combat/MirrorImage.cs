@@ -9,6 +9,20 @@ public class MirrorImage : MonoBehaviour
 
     public Animator animator;
     public Renderer[] skins;
+    /// <summary>服ごとの体。skins は、いま着ているもの</summary>
+    public Wardrobe.SkinSet[] outfits;
+    public int Worn { get; private set; }
+
+    /// <summary>本体と同じ服に着替える</summary>
+    public void Dress(int n)
+    {
+        bool on = skins[0].enabled;
+        foreach (var o in outfits) foreach (var s in o.skins) s.enabled = false;
+        Worn = n;
+        skins = outfits[n].skins;
+        foreach (var s in skins) s.enabled = on;
+        if (Alive) Tint();
+    }
 
     public bool Alive { get; private set; }
     public bool Striking => Alive && next <= cuts.Count && stage != Stage.Stay;
