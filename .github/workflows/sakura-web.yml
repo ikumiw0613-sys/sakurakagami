@@ -1,0 +1,74 @@
+name: Sakura Web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "検証後に itch.io の html5 チャンネルへ送る"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: sakura-web-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.WEB_BUILD == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildMethod: WebBuild.Run
+          versioning: None
+      - name: Install Chromium for smoke test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/test/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Validate ZIP and play in Chromium
+        run: NODE_PATH="$RUNNER_TEMP/test/node_modules" python3 Tools/package_web.py --smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakura-web
+          path: Builds/sakurakagami-web.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+  itch:
+    needs: build
+    if: inputs.deploy == true || (github.event_name == 'push' && vars.ITCH_AUTO_DEPLOY == 'true')
+    runs-on: ubuntu-24.04
+    environment: itch
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sakura-web
+      - name: Prepare verified uploader
+        env:
+          SHA: ${{ vars.BUTLER_SHA256 }}
+        run: |
+          [[ "$SHA" =~ ^[A-Fa-f0-9]{64}$ ]] || exit 1
+          curl -fsSL --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          echo "$SHA  butler.zip" | sha256sum --check
+          unzip -q butler.zip -d uploader
+          chmod +x uploader/butler
+          unzip -q sakurakagami-web.zip -d web
+      - name: Update HTML5 channel
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          TARGET: ${{ vars.ITCH_TARGET }}
+        run: |
+          test -n "$BUTLER_API_KEY"
+          [[ "$TARGET" =~ ^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+$ ]] || exit 1
+          uploader/butler push web "${TARGET}:html5" --userversion "$GITHUB_SHA"
