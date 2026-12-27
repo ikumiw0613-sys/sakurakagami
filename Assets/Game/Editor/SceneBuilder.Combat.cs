@@ -191,6 +191,7 @@ public static partial class SceneBuilder
         a.runtimeAnimatorController = moves;
         a.applyRootMotion = false;
         a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        Layer(g);
         return g;
     }
 
@@ -206,7 +207,8 @@ public static partial class SceneBuilder
             r.sharedMaterials = r.sharedMaterials.Select(_ => ghost).ToArray();
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        s.skins = skins;
+        s.outfits = Sets(g);
+        s.skins = s.outfits[0].skins;
         return s;
     }
 
