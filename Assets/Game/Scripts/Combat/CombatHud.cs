@@ -28,9 +28,16 @@ public class CombatHud : MonoBehaviour
     public float Fade { get; set; }
     public Texture2D Hint { get; set; }
 
+    FlipAction flipArt;
+    ExecuteAction finishArt;
+    OugiAction ougiArt;
+
     void Awake()
     {
         I = this;
+        flipArt = player.GetComponent<FlipAction>();
+        finishArt = player.GetComponent<ExecuteAction>();
+        ougiArt = player.GetComponent<OugiAction>();
         canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         var s = gameObject.AddComponent<CanvasScaler>();
@@ -182,7 +189,7 @@ public class CombatHud : MonoBehaviour
     {
         var c = player.Combat;
         if (!c) return;
-        bool full = c.Crest >= PlayerCombat.CrestMost, busy = player.Action is OugiAction || player.Action is ExecuteAction;
+        bool full = c.Crest >= PlayerCombat.CrestMost;
         for (int i = 0; i < crest.Length; i++)
         {
             float v = Mathf.Clamp01(c.Crest - i);
@@ -191,11 +198,11 @@ public class CombatHud : MonoBehaviour
             crest[i].rectTransform.localScale = Vector3.one * (pop + (full ? .10f * Mathf.Sin(Time.time * 5 + i) : 0));
             crest[i].color = v >= 1 ? Color.Lerp(Rose, Color.white, 1 - crestPop[i]) : new Color(Rose.r, Rose.g, Rose.b, .45f);
         }
-        ougi.enabled = full && !busy;
+        ougi.enabled = ougiArt.Ready;   // 案内は、押せば出るときだけ
         ougi.color = new Color(Pale.r, Pale.g, Pale.b, .7f + .3f * Mathf.Sin(Time.time * 5));
         var image = c.Mirror.Latest;
-        Place(flip, image && !busy, image ? image.transform.position + Vector3.up * 1.95f : Vector3.zero, 0);
-        finish.enabled = !busy && player.GetComponent<ExecuteAction>().Ready;
+        Place(flip, flipArt.Ready, image ? image.transform.position + Vector3.up * 1.95f : Vector3.zero, 0);
+        finish.enabled = finishArt.Ready;
         finish.rectTransform.localScale = Vector3.one * (1 + .05f * Mathf.Sin(Time.time * 8));
     }
 

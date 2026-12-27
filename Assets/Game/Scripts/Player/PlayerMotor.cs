@@ -51,6 +51,7 @@ public class PlayerMotor : MonoBehaviour
     public void Fall(float dt)
     {
         if (Path.HasValue) { OnGround = Grounded = true; vy = -3; coyote = fallSpeed = 0; return; }
+        if (dt <= 0) return;   // 時間が止まっている間は、立っているか浮いているかも変わらない
         OnGround = body.isGrounded && vy <= 0;
         if (OnGround)
         {
@@ -110,7 +111,7 @@ public class PlayerMotor : MonoBehaviour
             return;
         }
         if (!body.enabled) body.enabled = true;
-        body.Move((transform.forward * Speed + Vector3.up * vy + Drift) * dt);
+        if (dt > 0) body.Move((transform.forward * Speed + Vector3.up * vy + Drift) * dt);
         Drift = Vector3.zero;
         if (transform.position.y < -6) Warp(start);   // 地面の外へ落ちたら最初の場所へ
     }

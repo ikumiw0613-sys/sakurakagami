@@ -27,7 +27,7 @@ public static partial class PlayCombat
         EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
-        run = Has("-bot") ? Bot() : Has("-arts") ? Arts() : Steps();
+        run = Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };

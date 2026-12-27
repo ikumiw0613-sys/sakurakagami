@@ -38,12 +38,15 @@ public class OugiAction : PlayerAction
 
     void OnDestroy() { foreach (var m in shapes) Destroy(m); }
 
-    public override bool CanStart(in PlayerCommands c) => c.ultimate && combat.Crest >= PlayerCombat.CrestMost && combat.Foe && combat.Foe.Lockable && Player.Motor.OnGround;
+    /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
+    public bool Ready => combat.Crest >= PlayerCombat.CrestMost && combat.Foe && combat.Foe.Lockable && Player.Motor.OnGround && Player.Allows(this);
+    public override bool CanStart(in PlayerCommands c) => c.ultimate && Ready;
     public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is ExecuteAction);
 
     public override void Enter()
     {
         combat.UseUltimate();
+        combat.Mirror.Still = true;   // 残っていた鏡影も止まり、納刀のあとに続きを斬る
         fox = combat.Foe;
         time = 0;
         slashes = step = 0;
@@ -118,6 +121,7 @@ public class OugiAction : PlayerAction
         CombatSound.Play("break", .7f);
         Player.View.Shake(.3f);
         CombatTime.Slow(0, 1);
+        combat.Mirror.Still = false;
         fox.TakeDamage(new Damage { amount = Amount, posture = Posture, point = at, direction = transform.forward, source = gameObject });
     }
 
@@ -170,6 +174,7 @@ public class OugiAction : PlayerAction
     public override void Exit(bool interrupted)
     {
         disc.enabled = false;
+        combat.Mirror.Still = false;
         if (time < Click) { CombatTime.Slow(0, 1); combat.Sheathe(false); }
         Player.View.Behind();
     }

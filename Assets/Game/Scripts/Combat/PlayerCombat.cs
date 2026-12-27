@@ -95,6 +95,9 @@ public class PlayerCombat : MonoBehaviour
     public void UseFinish() => finishAt = -9;
     public void UseUltimate() { ultimateAt = -9; Crest = 0; }
     public void Gain(float amount) => Crest = Mathf.Min(CrestMost, Crest + amount);
+    /// <summary>つぐみの時間。見せ場で止まっている間は進まない</summary>
+    public float Clock => clock;
+    public float Since(float at) => clock - at;
     public void Remember(in Cut c) => Mirror.Remember(c);
     /// <summary>この秒数のあいだ、攻撃を受けない</summary>
     public void Protect(float seconds) => safeUntil = Mathf.Max(safeUntil, clock + seconds);

@@ -17,6 +17,8 @@ public class MirrorSelf : MonoBehaviour
     readonly List<(Cut, float)> replay = new List<(Cut, float)>();
     float clock;
 
+    /// <summary>奥義と断妖のあいだ、残っている鏡影をその場に止めておく(寿命も進まない)</summary>
+    public bool Still { get; set; }
     public int Count { get { int n = 0; foreach (var i in images) if (i.Alive) n++; return n; } }
     /// <summary>入れ替わる相手: いちばん新しい鏡影</summary>
     public MirrorImage Latest
@@ -53,7 +55,7 @@ public class MirrorSelf : MonoBehaviour
             replay.Add((c, wait));
         }
         if (replay.Count == 0) replay.Add((Plain, Plain.end));
-        past.Clear();
+        // 記憶は消さない。続けて見切ったときも、2体目が同じ2秒間をそろって再現する
         MirrorImage slot = null;
         foreach (var i in images) if (!i.Alive) { slot = i; break; }
         if (!slot)
@@ -63,7 +65,7 @@ public class MirrorSelf : MonoBehaviour
             slot.Scatter();
         }
         at.y = Floor(at, Solid);
-        slot.Appear(at, facing, replay, player.Combat.Foe, gameObject, Solid);
+        slot.Appear(at, facing, replay, player.Combat.Foe, this, Solid);
         SakuraWorld.Ripple(at, 1.6f);
         CombatSound.Play("mirror", .7f);
         return slot;
@@ -90,6 +92,7 @@ public class MirrorSelf : MonoBehaviour
 
     public void Clear(bool quiet)
     {
+        Still = false;
         past.Clear();
         foreach (var i in images) i.Scatter(quiet);
     }

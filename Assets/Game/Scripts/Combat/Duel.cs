@@ -66,14 +66,16 @@ public class Duel : MonoBehaviour
 
     void Win()
     {
+        if (Now == Phase.Won || Now == Phase.Lost || player.Combat.Health.Dead) return;   // 先についた決着が勝敗になる
         Go(Phase.Won);
         player.Combat.Health.Heal(999);
     }
 
     void Lose()
     {
-        if (Now == Phase.Lost || Now == Phase.Retry) return;
+        if (Now == Phase.Lost || Now == Phase.Retry || Now == Phase.Won) return;
         Go(Phase.Lost);
+        player.Combat.Mirror.Clear(false);   // 鏡影は主とともに散る
     }
 
     /// <summary>倒れたところからやり直す</summary>

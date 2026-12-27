@@ -98,7 +98,7 @@ public class PlayerController : MonoBehaviour
         foreach (var next in actions)
         {
             if (!next || !next.isActiveAndEnabled || next == Action || !next.CanStart(command)) continue;
-            if (Action && !Action.CanBeReplacedBy(next) && !next.Overrides(Action)) continue;
+            if (!Allows(next)) continue;
             Do(next);
             break;
         }
@@ -110,6 +110,9 @@ public class PlayerController : MonoBehaviour
             Anim.Play(PlayerAnimation.Locomotion, .2f);
         }
     }
+
+    /// <summary>いまの行動の途中から next へ移れるか</summary>
+    public bool Allows(PlayerAction next) => !Action || Action != next && (Action.CanBeReplacedBy(next) || next.Overrides(Action));
 
     /// <summary>行動を始める。被弾のけぞりのように、入力によらず外から始めるときにも使う</summary>
     public void Do(PlayerAction next)

@@ -4,8 +4,9 @@ using UnityEngine;
 public class FlipAction : PlayerAction
 {
     const float Length = .26f, Free = .06f, SafeTime = .38f;
+    const float Rest = .8f;   // 続けて出せるまでの間。無敵より長くして、連打では守りきれないようにする
     MirrorSelf mirror;
-    float time;
+    float time, last = -9;
 
     public override int Face => 3;
 
@@ -15,7 +16,9 @@ public class FlipAction : PlayerAction
         mirror = GetComponent<MirrorSelf>();
     }
 
-    public override bool CanStart(in PlayerCommands c) => c.flip && mirror.Latest;
+    /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
+    public bool Ready => mirror.Latest && Player.Combat.Since(last) >= Rest && Player.Allows(this);
+    public override bool CanStart(in PlayerCommands c) => c.flip && Ready;
     public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is ExecuteAction || now is OugiAction);
 
     public override void Enter()
@@ -23,6 +26,7 @@ public class FlipAction : PlayerAction
         time = 0;
         var combat = Player.Combat;
         combat.UseFlip();
+        last = combat.Clock;
         mirror.Swap(mirror.Latest);
         Player.Motor.Settle();
         if (!combat.Armed) combat.Draw(false);

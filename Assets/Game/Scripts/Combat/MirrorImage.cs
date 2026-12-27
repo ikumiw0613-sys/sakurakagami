@@ -20,7 +20,7 @@ public class MirrorImage : MonoBehaviour
     readonly List<Vector3> hits = new List<Vector3>();
     MaterialPropertyBlock look;
     FoxBoss foe;
-    GameObject source;
+    MirrorSelf owner;
     Stage stage;
     int next;
     float time, shown, lunge;
@@ -40,11 +40,11 @@ public class MirrorImage : MonoBehaviour
     }
 
     /// <summary>その場に現れて、斬撃を再現し始める</summary>
-    public void Appear(Vector3 at, Quaternion facing, List<(Cut, float)> replay, FoxBoss target, GameObject owner, int wallMask)
+    public void Appear(Vector3 at, Quaternion facing, List<(Cut, float)> replay, FoxBoss target, MirrorSelf from, int wallMask)
     {
         transform.SetPositionAndRotation(at, facing);
         foe = target;
-        source = owner;
+        owner = from;
         block = wallMask;
         cuts.Clear();
         cuts.AddRange(replay);
@@ -67,13 +67,11 @@ public class MirrorImage : MonoBehaviour
         if (!quiet) CombatFx.Petals(transform.position + Vector3.up, Vector3.up, 36, 3);
     }
 
-    /// <summary>つぐみと入れ替わって、別の場所へ移る</summary>
+    /// <summary>つぐみと入れ替わって、別の場所へ移る。残っていられる時間は変わらない</summary>
     public void Move(Vector3 at, Quaternion facing)
     {
         transform.SetPositionAndRotation(at, facing);
         shown = 0;
-        if (stage != Stage.Stay) return;
-        time = 0;   // 入れ替わったら、そこからまたしばらく残る
     }
 
     /// <summary>ある動きの、ある瞬間の姿を1つの形として写し取る(奥義で大勢を描くため)</summary>
@@ -153,8 +151,9 @@ public class MirrorImage : MonoBehaviour
     void Update()
     {
         if (!Alive) return;
-        float dt = Mathf.Min(Time.deltaTime, .05f) * CombatTime.Player;
-        animator.speed = CombatTime.Player;
+        float dt = owner.Still ? 0 : Mathf.Min(Time.deltaTime, .05f) * CombatTime.Player;
+        animator.speed = owner.Still ? 0 : CombatTime.Player;
+        if (dt <= 0) return;
         time += dt;
         shown += dt;
         if (stage == Stage.Glide)
@@ -182,7 +181,7 @@ public class MirrorImage : MonoBehaviour
         if (time >= c.from && !swung) { swung = true; CombatSound.Play("swing", .3f); }
         if (swung && time - dt <= c.to)
         {
-            c.Sweep(transform, source, Power, hit, hits);
+            c.Sweep(transform, owner.gameObject, Power, hit, hits);
             foreach (var p in hits)
             {
                 CombatFx.MirrorHit(p, transform.forward);

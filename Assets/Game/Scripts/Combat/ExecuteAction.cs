@@ -23,8 +23,9 @@ public class ExecuteAction : PlayerAction
         combat = GetComponent<PlayerCombat>();
     }
 
-    public bool Ready => combat.Foe && combat.Foe.CanExecute && (combat.Foe.Closest(transform.position) - transform.position).magnitude < Range;
-    public override bool CanStart(in PlayerCommands c) => c.finish && Ready && Player.Motor.OnGround;
+    /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
+    public bool Ready => combat.Foe && combat.Foe.CanExecute && Player.Motor.OnGround && Player.Allows(this) && (combat.Foe.Closest(transform.position) - transform.position).magnitude < Range;
+    public override bool CanStart(in PlayerCommands c) => c.finish && Ready;
     public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is OugiAction);
 
     public override void Enter()
@@ -32,6 +33,7 @@ public class ExecuteAction : PlayerAction
         combat.UseFinish();
         fox = combat.Foe;
         fox.Hold(true);
+        combat.Mirror.Still = true;   // 斬るまでは、鏡影も手を出さない
         time = 0;
         leapt = cut = landed = false;
         combat.Protect(End + .5f);
@@ -137,6 +139,7 @@ public class ExecuteAction : PlayerAction
         CombatTime.Stop(.14f);
         Player.View.Shake(.28f);
         fox.Hold(false);
+        combat.Mirror.Still = false;
         fox.Execute(new Damage { amount = Amount, point = at, direction = Vector3.down, source = gameObject });
     }
 
@@ -154,6 +157,7 @@ public class ExecuteAction : PlayerAction
     public override void Exit(bool interrupted)
     {
         fox.Hold(false);
+        combat.Mirror.Still = false;
         if (Player.Motor.Path.HasValue) Player.Motor.Path = null;
         if (interrupted) Player.Motor.Warp(new Vector3(land.x, land.y + .03f, land.z));
         transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);

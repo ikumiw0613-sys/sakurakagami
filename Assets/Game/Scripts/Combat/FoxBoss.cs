@@ -117,7 +117,7 @@ public partial class FoxBoss : MonoBehaviour, IDamageable, IDeflectable
 
     public bool TakeDamage(in Damage d)
     {
-        if (!Lockable) return false;
+        if (!Lockable || held || player.Combat.Health.Dead) return false;   // 断妖を受けている間と、つぐみが倒れたあとは、ほかの攻撃で決着しない
         bool broken = Broken;
         Health = Mathf.Max(0, Health - d.amount * (broken ? brokenBonus : 1));
         flash = 1;

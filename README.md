@@ -41,7 +41,7 @@
 | 技 | 出し方と効き目 |
 | --- | --- |
 | 鏡影 | 見切ると、かわした場所に残る。直前2秒の攻撃を4割の威力で再現し、しばらく残る(2体まで) |
-| 鏡転(F) | いちばん新しい鏡影と入れ替わる。直後の少しの間は攻撃を受けない |
+| 鏡転(F) | いちばん新しい鏡影と入れ替わる。直後の少しの間は攻撃を受けない。続けて出すには0.8秒おく |
 | 断妖(E) | 霊障を崩したとき、1回だけ。前足を駆け上がって面を斬る |
 | 千本夜桜(Q) | 斬る・弾く・見切るとたまる桜の紋が5枚で出せる。周りの時間が止まり、納刀と同時に効く |
 
@@ -69,7 +69,7 @@
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-bot` で腕前別の模擬戦闘)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
