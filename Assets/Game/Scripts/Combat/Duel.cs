@@ -19,7 +19,7 @@ public class Duel : MonoBehaviour
     [Header("戦いのあいだ消しておく、広場の狐火と光の筋")] public SakuraWorld world;
     public Renderer path;
 
-    const float WakeAfter = 2.4f, LeaveTime = 5, RetryHint = 1.6f, FadeTime = .45f;
+    const float WakeAfter = 2.4f, LeaveTime = 5, RetryHint = 1.6f, FadeTime = .45f, Grace = 1;   // Grace: やり直しで、画面が明けてから攻撃を受けない秒数
 
     public Phase Now { get; private set; }
     float time, away, lit = 1;
@@ -182,6 +182,7 @@ public class Duel : MonoBehaviour
                 if (time < FadeTime) { hud.Fade = Mathf.MoveTowards(hud.Fade, 1, Time.deltaTime / FadeTime * 1.2f); break; }
                 if (before < FadeTime) Restart();
                 hud.Fade = Mathf.MoveTowards(hud.Fade, 0, Time.deltaTime * 1.6f);
+                player.Combat.Protect(Grace);
                 if (hud.Fade <= 0) Go(early ? Phase.Skirmish : Phase.Fight);
                 break;
         }
@@ -195,7 +196,7 @@ public class Duel : MonoBehaviour
         {
             pack.Settle();
             Stand(packRetryAt, pack.arena);
-            pack.Rouse();
+            pack.Rouse(2.6f);
             return;
         }
         var foeAt = retryAt + new Vector3(1.5f, 0, 11);

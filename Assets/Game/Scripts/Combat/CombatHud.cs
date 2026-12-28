@@ -22,7 +22,8 @@ public class CombatHud : MonoBehaviour
     readonly float[] crestPop = new float[PlayerCombat.CrestMost];
     Image fade;
     Canvas canvas;
-    RectTransform root;
+    RectTransform root, front;   // front は暗転より手前の表示すべて。ポーズ中はまとめて消す
+    CanvasGroup frontGroup;
     float wordTime = 9, wordLength, foeShow, lifeShow;
     Word current;
 
@@ -51,6 +52,13 @@ public class CombatHud : MonoBehaviour
         s.referenceResolution = new Vector2(1600, 900);
         s.matchWidthOrHeight = .5f;
         root = (RectTransform)transform;
+        frontGroup = new GameObject("表示", typeof(RectTransform)).AddComponent<CanvasGroup>();
+        front = (RectTransform)frontGroup.transform;
+        front.SetParent(root, false);
+        front.anchorMin = Vector2.zero;
+        front.anchorMax = Vector2.one;
+        front.offsetMin = front.offsetMax = Vector2.zero;
+        frontGroup.blocksRaycasts = false;
         life = MakeBar("体力", new Vector2(0, 0), new Vector2(64, 74), 330, 9, Rose, false);
         foe = MakeBar("妖狐の体力", new Vector2(.5f, 1), new Vector2(0, -78), 760, 9, Rose, true);
         posture = MakeBar("霊障", new Vector2(.5f, 1), new Vector2(0, -95), 560, 5, Cyan, true);
@@ -58,10 +66,10 @@ public class CombatHud : MonoBehaviour
         Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
         small = new (Bar, Bar)[pack.members.Length];
         for (int i = 0; i < small.Length; i++) small[i] = (MakeBar("小妖の体力", new Vector2(.5f, .5f), Vector2.zero, 96, 5, Rose, true), MakeBar("小妖の霊障", new Vector2(.5f, .5f), Vector2.zero, 72, 3, Cyan, true));
-        mark = Picture("印", root, petal, new Vector2(.5f, .5f), Vector2.zero, 26, Rose);
-        warn = Picture("危", root, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
-        word = Picture("言葉", root, words[0], new Vector2(.5f, .5f), new Vector2(0, -150), 60, Pale);
-        hint = Picture("案内", root, retry, new Vector2(.5f, .5f), new Vector2(0, -190), 30, Pale);
+        mark = Picture("印", front, petal, new Vector2(.5f, .5f), Vector2.zero, 26, Rose);
+        warn = Picture("危", front, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
+        word = Picture("言葉", front, words[0], new Vector2(.5f, .5f), new Vector2(0, -150), 60, Pale);
+        hint = Picture("案内", front, retry, new Vector2(.5f, .5f), new Vector2(0, -190), 30, Pale);
         for (int i = 0; i < crest.Length; i++)
         {
             var at = new Vector2(16 + i * 34, 34);
@@ -69,8 +77,9 @@ public class CombatHud : MonoBehaviour
             crest[i] = Picture("紋", life.group.transform, petal, new Vector2(0, .5f), at, 27, Rose);
         }
         ougi = Picture("奥義の案内", life.group.transform, keyOugi, new Vector2(0, .5f), new Vector2(238, 34), 30, Pale);
-        flip = Picture("鏡転の案内", root, keyFlip, new Vector2(.5f, .5f), Vector2.zero, 36, new Color(.75f, .93f, 1));
-        finish = Picture("断妖の案内", root, keyExecute, new Vector2(.5f, .5f), new Vector2(0, -262), 42, Pale);
+        flip = Picture("鏡転の案内", front, keyFlip, new Vector2(.5f, .5f), Vector2.zero, 36, new Color(.75f, .93f, 1));
+        finish = Picture("断妖の案内", front, keyExecute, new Vector2(.5f, .5f), new Vector2(0, -262), 42, Pale);
+        foreach (var i in new[] { word, hint, flip, finish, ougi }) Shade(i);
         fade = Box("暗転", root, new Color(.02f, .02f, .07f, 0));
         fade.rectTransform.anchorMin = Vector2.zero;
         fade.rectTransform.anchorMax = Vector2.one;
@@ -100,6 +109,16 @@ public class CombatHud : MonoBehaviour
         Fit(i, t, height);
         return i;
     }
+    // 白い毛並みや桜に重なっても読めるように、文字へ薄い影を付ける
+    static void Shade(RawImage i)
+    {
+        var edge = i.gameObject.AddComponent<Outline>();
+        edge.effectColor = new Color(.02f, .02f, .12f, .38f);
+        edge.effectDistance = new Vector2(1.6f, 1.6f);
+        var drop = i.gameObject.AddComponent<Shadow>();
+        drop.effectColor = new Color(.02f, .02f, .12f, .5f);
+        drop.effectDistance = new Vector2(0, -3);
+    }
     static void Fit(RawImage i, Texture2D t, float height)
     {
         i.texture = t;
@@ -109,7 +128,7 @@ public class CombatHud : MonoBehaviour
     Bar MakeBar(string n, Vector2 anchor, Vector2 at, float w, float h, Color c, bool centered)
     {
         var b = new Bar();
-        var back = Box(n, root, Dark);
+        var back = Box(n, front, Dark);
         var r = back.rectTransform;
         r.anchorMin = r.anchorMax = anchor;
         r.pivot = new Vector2(centered ? .5f : 0, .5f);
@@ -162,6 +181,7 @@ public class CombatHud : MonoBehaviour
     void LateUpdate()
     {
         float dt = Time.deltaTime;
+        frontGroup.alpha = player.Session && player.Session.Paused ? 0 : 1;   // 設定の画面と重ねない
         var hp = player.Combat ? player.Combat.Health : null;
         bool fighting = fox.Fighting && !Hidden, any = Foe.AnyFighting && !Hidden;
         foeShow = Mathf.MoveTowards(foeShow, fighting ? 1 : 0, dt * (fighting ? 1.2f : Hidden ? 4 : .5f));

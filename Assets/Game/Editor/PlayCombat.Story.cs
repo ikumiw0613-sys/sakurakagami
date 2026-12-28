@@ -50,7 +50,10 @@ public static partial class PlayCombat
         for (int i = 0; i < 200 && !Book.Talking; i++) yield return 1;
         foreach (var w in Read("koyo")) yield return w;
         Check("話のあと、小妖戦になる", duel.Now == Duel.Phase.Skirmish && Herd.Left == 3 && p.Combat.Locked, $"{duel.Now} {Herd.Left}");
-        yield return 30;
+        yield return 40;
+        Shot("story_tip0");
+        Check("狙いの切り替えの案内が出る", !Book.Talking && !Book.Pending("tip_lock"), "");
+        yield return 320;   // 案内は1つずつ
         p.Combat.Mirror.Leave(p.transform.position, p.transform.rotation);
         yield return 40;
         Shot("story_tip1");

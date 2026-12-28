@@ -54,6 +54,7 @@ public class PlayerControls : MonoBehaviour
         {
             ReadKeys(ref c, Keyboard.current);
             ReadMouse(ref c, Mouse.current);
+            if (session.Settling) c.look = Vector2.zero;
             ReadPad(ref c, Gamepad.current, dt);
             if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = c.flip = c.finish = c.ultimate = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
         }
