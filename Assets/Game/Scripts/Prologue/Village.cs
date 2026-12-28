@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 灯野の里(1855年の春)。地形の下に、時代で変わる建物・草木をまとめて持つ。社とは離れた場所にあり、使うときだけ表に出す。
+/// 灯野の里(1855年の春)。昼・夕・夜の光と、灯野家の中も持つ。地形の下に、時代で変わる建物・草木をまとめて持つ。社とは離れた場所にあり、使うときだけ表に出す。
 /// 別の時代に使い回すときは、era を差し替えれば、地形と道と川はそのまま残る。
 /// </summary>
 public class Village : MonoBehaviour
@@ -13,10 +13,14 @@ public class Village : MonoBehaviour
 
     public SakuraWorld world;
     [Header("この時代の建物と草木")] public GameObject era;
-    public Material sky;
-    public SakuraWorld.Mood day;
-    [Tooltip("太陽の方向")] public Vector3 sun = new Vector3(.5f, .78f, -.38f);
-    public float sunPower = 1.7f;
+    /// <summary>時刻。Hearth は家の夕餉、Bed は寝間</summary>
+    public enum Hour { Day, Dusk, Night, Hearth, Bed }
+    [Serializable] public class Sky { public Material sky; public SakuraWorld.Mood mood; [Tooltip("光の来る方向")] public Vector3 sun; public float power; }
+    [Header("Hour の順")] public Sky[] hours;
+    [Header("灯野家の囲炉裏の間と、寝間")] public GameObject hearth;
+    public GameObject bed;
+    [Header("昼と夕方だけの色")] public GameObject daylight;
+    public Hour Time { get; private set; }
     [Header("里にいるあいだ消す、社の花びら")] public Renderer[] hide;
     public Spot[] spots;
     public Path[] paths;
@@ -97,11 +101,30 @@ public class Village : MonoBehaviour
             wasSun = light.transform.rotation;
             wasPower = light.intensity;
         }
-        world.Place = on ? day : null;
-        RenderSettings.skybox = on ? sky : wasSky;
-        light.transform.rotation = on ? Quaternion.LookRotation(-sun) : wasSun;
-        light.intensity = on ? sunPower : wasPower;
+        if (on) At(Hour.Day);
+        else
+        {
+            world.Place = null;
+            RenderSettings.skybox = wasSky;
+            light.transform.rotation = wasSun;
+            light.intensity = wasPower;
+        }
         foreach (var r in hide) r.enabled = !on;
+    }
+
+    /// <summary>時刻を変える。光・空・空気と、家の中を出すかどうかが変わる</summary>
+    public void At(Hour hour)
+    {
+        Time = hour;
+        var h = hours[(int)hour];
+        world.Place = h.mood;
+        RenderSettings.skybox = h.sky;
+        world.moon.transform.rotation = Quaternion.LookRotation(-h.sun);
+        world.moon.intensity = h.power;
+        hearth.SetActive(hour == Hour.Hearth);
+        bed.SetActive(hour == Hour.Bed);
+        era.SetActive(hour <= Hour.Night);   // 家の中では、里の草木も花びらも描かない
+        daylight.SetActive(hour <= Hour.Dusk);
     }
 
     void OnDestroy()

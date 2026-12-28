@@ -31,12 +31,13 @@ public static partial class SceneBuilder
         Add("tiles_old", Mat("tiles_old", E, ("_Tiles", 1f), ("_Moss", .35f), ("_Tint", C(2.4f, 1.55f, .95f)), ("_Spec", .1f), ("_Rim", .3f), ("_Shade", C(.66f, .66f, .84f)), ("_Cull", 0f)));
         Add("timber", Mat("timber", E, ("_Tint", C(.36f, .95f, 1.0f)), ("_Grain", 1f), ("_Rim", .25f), ("_Soft", .1f), ("_Shade", warm)));
         Add("gilt_old", Mat("gilt_old", E, ("_Tint", C(.32f, .34f, .5f)), ("_Shade", warm)));
+        Add("brass", Mat("brass", E, ("_Tint", C(1.2f, 1.08f, .86f)), ("_Spec", 1.4f), ("_Rim", 1.2f), ("_Emit", .12f), ("_Shade", warm)));
         Add("cap_old", Mat("cap_old", E, ("_Tint", C(2.1f, 1.45f, .72f)), ("_Moss", .35f), ("_Rim", .25f), ("_Shade", cool)));
         Add("river", Mat("river", "Water", ("_Normal", Tex("water_normal")), ("_Deep", C(.045f, .17f, .27f)), ("_Shallow", C(.50f, .82f, .88f)), ("_Absorb", 1.5f), ("_Wave", .30f), ("_Refl", .72f), ("_Flow", new Vector4(.85f, 0, Sato.x + 9.5f, -1.2f)), ("_Foam", .8f)));
     }
 
     // 社のために作った物を、昼の里に置くときの材質
-    static readonly Dictionary<string, string> Daylight = new Dictionary<string, string> { ["paint"] = "paint_old", ["stone"] = "rock2", ["glow"] = "paper", ["blossom"] = "blossom_day", ["bark"] = "bark2", ["leaf"] = "leaf", ["gold"] = "plain" };
+    static readonly Dictionary<string, string> Daylight = new Dictionary<string, string> { ["paint"] = "paint_old", ["stone"] = "rock2", ["glow"] = "paper", ["steel"] = "brass", ["blossom"] = "blossom_day", ["bark"] = "bark2", ["leaf"] = "leaf", ["gold"] = "plain" };
     static Material[] Day(string model) => Info(model).materials.Select(x => mats[Daylight.TryGetValue(x, out var d) ? d : mats.ContainsKey(x) ? x : "rock2"]).ToArray();
 
     // 小さな社は、朱と金をやめて古びた白木に
@@ -119,11 +120,29 @@ public static partial class SceneBuilder
         Fall("sato_petals_cherry", 1300, new Vector4(24, 9, 22, 0), new Vector4(Sato.x + cherry.x, cherry.y + 4.3f, cherry.z, 1)); Fall("sato_petals", 420, new Vector4(34, 14, 34, 0), Vector4.zero);
         MeshObj("sato_petals_river", Save(Petals(900, i => (new Vector3(Random.Range(-40f, 40f), .012f, Random.Range(-5.2f, 5.2f)), Random.Range(.06f, .10f))), "sato_petals_river"), Mat("sato_petals_river", "Petals", ("_MainTex", Tex("petal")), ("_Box", new Vector4(80, 1, 1, .8f)), ("_At", new Vector4(Sato.x, 0, 0, -1)), ("_Float", 1f)), NoReflect).transform.SetParent(era, true);
 
-        // 春の昼の光と空
+        // 夜の社の、手水鉢の上の桜。昼は木立の奥に見えている
+        { var g = Put("sakura1", Sato + new Vector3(-24.9f, 5.7f, 37.2f), 210, .78f, era, true); g.name = "手水鉢の桜"; g.GetComponent<MeshRenderer>().sharedMaterials = Day("sakura1"); Cap(g, new Vector3(0, 1.5f, 0), .4f, 5); }
+        // 刻々の光と空
         v.world = world; v.era = era.gameObject; v.hide = new[] { fall };
-        v.sky = Mat("sato_sky", "Sky", ("_Night", 0f), ("_Cover", .045f), ("_Top", C(.10f, .28f, .74f)), ("_Mid", C(.20f, .47f, .92f)), ("_Low", C(.70f, .86f, 1.02f)), ("_Glow", C(.10f, .10f, .08f)), ("_CloudLit", C(1.12f, 1.10f, 1.06f)), ("_CloudDark", C(.80f, .90f, 1.02f)));
-        v.day = new SakuraWorld.Mood { fogAway = C(.46f, .66f, .92f), fogToward = C(.80f, .86f, .92f), sky = C(.50f, .60f, .80f), ground = C(.40f, .37f, .30f), fill = C(.10f, .09f, .07f), sun = C(1f, .92f, .78f), density = .00052f, low = .45f, height = .03f, start = 26 };
-        var vol = Node("昼の色", root).AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 5; vol.sharedProfile = DayPost();
+        Village.Sky Hour(Material sky, SakuraWorld.Mood mood, Vector3 sun, float power) => new Village.Sky { sky = sky, mood = mood, sun = sun.normalized, power = power };
+        var noon = Mat("sato_sky", "Sky", ("_Night", 0f), ("_Cover", .045f), ("_Top", C(.10f, .28f, .74f)), ("_Mid", C(.20f, .47f, .92f)), ("_Low", C(.70f, .86f, 1.02f)), ("_Glow", C(.10f, .10f, .08f)), ("_CloudLit", C(1.12f, 1.10f, 1.06f)), ("_CloudDark", C(.80f, .90f, 1.02f)));
+        var dusk = Mat("sato_dusk", "Sky", ("_Night", 0f), ("_Cover", .03f), ("_Top", C(.16f, .22f, .52f)), ("_Mid", C(.62f, .42f, .58f)), ("_Low", C(1.05f, .62f, .38f)), ("_Glow", C(1.0f, .50f, .22f)), ("_CloudLit", C(1.25f, .74f, .48f)), ("_CloudDark", C(.52f, .36f, .56f)));
+        var night = Mat("sato_night", "Sky", ("_Night", 1f), ("_Cover", .05f), ("_Top", C(.018f, .055f, .20f)), ("_Mid", C(.040f, .13f, .38f)), ("_Low", C(.17f, .29f, .56f)), ("_Glow", C(.20f, .26f, .40f)), ("_CloudLit", C(.36f, .47f, .74f)), ("_CloudDark", C(.09f, .16f, .36f)));
+        var indoors = new SakuraWorld.Mood { fogAway = Color.black, fogToward = Color.black, density = 0, low = 0, height = .03f, start = 90, sky = C(.24f, .21f, .24f), ground = C(.20f, .13f, .10f), fill = C(.10f, .06f, .04f), sun = C(1f, .80f, .60f), fire = C(1.0f, .46f, .15f) };
+        Vector3 inside = Sato + new Vector3(0, 0, -400), sleeping = Sato + new Vector3(0, 0, -430);
+        indoors.glow = new[] { new Vector4(inside.x, inside.y + .22f, inside.z, 2.5f), new Vector4(inside.x, inside.y + 1.7f, inside.z + .3f, .9f) };
+        v.hours = new[] {
+            Hour(noon, new SakuraWorld.Mood { fogAway = C(.46f, .66f, .92f), fogToward = C(.80f, .86f, .92f), sky = C(.50f, .60f, .80f), ground = C(.40f, .37f, .30f), fill = C(.10f, .09f, .07f), sun = C(1f, .92f, .78f), density = .00052f, low = .45f, height = .03f, start = 26 }, new Vector3(.5f, .78f, -.38f), 1.7f),
+            Hour(dusk, new SakuraWorld.Mood { fogAway = C(.58f, .42f, .52f), fogToward = C(1.05f, .64f, .40f), sky = C(.54f, .46f, .64f), ground = C(.42f, .30f, .26f), fill = C(.14f, .08f, .05f), sun = C(1f, .60f, .32f), density = .0011f, low = .7f, height = .03f, start = 22 }, new Vector3(-.86f, .27f, .30f), 1.75f),
+            Hour(night, new SakuraWorld.Mood { fogAway = C(.055f, .115f, .29f), fogToward = C(.17f, .27f, .50f), sky = C(.17f, .25f, .50f), ground = C(.085f, .10f, .20f), fill = C(.10f, .12f, .19f), sun = C(.70f, .82f, 1f), density = .0019f, low = 1.0f, height = .06f, start = 16 }, new Vector3(.46f, .66f, .52f), 1.0f),
+            Hour(night, indoors, new Vector3(-.15f, .55f, -.85f), .62f),
+            Hour(night, new SakuraWorld.Mood { fogAway = Color.black, fogToward = Color.black, density = 0, height = .03f, start = 90, sky = C(.19f, .25f, .44f), ground = C(.09f, .10f, .18f), fill = C(.07f, .09f, .15f), sun = C(.66f, .78f, 1f) }, new Vector3(.45f, .75f, -.35f), .62f) };
+        var vol = Node("昼の色", root).AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 5; vol.sharedProfile = DayPost(); v.daylight = vol.gameObject;
+        // 灯野家の中。里から離れた所に置き、会話のあいだだけ出す
+        GameObject Inside(string n, string model, Vector3 at, float floor) { var g = Node(n, root); g.transform.position = at; Add(model, at - Sato, 0, 1, g.transform, false); Box(g, new Vector3(0, floor - .25f, 0), new Vector3(9, .5f, 9)); return g; }
+        v.hearth = Inside("囲炉裏の間", "sato_room", inside, 0); v.bed = Inside("寝間", "sato_bedroom", sleeping, -.05f);
+        var blaze = MeshObj("囲炉裏の火", Save(Cards(new[] { (new Vector3(0, .02f, 0), new Vector2(.34f, .46f), .3f, 1f), (new Vector3(.08f, .0f, .05f), new Vector2(.22f, .30f), .7f, 1f), (new Vector3(-.09f, .0f, -.03f), new Vector2(.20f, .28f), .1f, 1f) }), "hearthfire"), Mat("hearthfire", "Fx", ("_Mode", 0f), ("_Color", C(1.7f, .42f, .06f)), ("_Core", C(2.0f, 1.25f, .45f)), ("_Speed", 1.1f)), NoReflect); blaze.transform.SetParent(v.hearth.transform, false); blaze.transform.localPosition = new Vector3(0, -.03f, 0);
+        var warm = Node("火の照り返し", v.hearth.transform).AddComponent<Light>(); warm.type = LightType.Point; warm.transform.localPosition = new Vector3(0, .75f, 0); warm.range = 4.5f; warm.color = C(1f, .55f, .24f); warm.intensity = 1.2f; warm.shadows = LightShadows.None;
         v.spots = plan.points.Select(p => new Village.Spot { name = p.name, at = Sato + new Vector3(p.p[0], p.p[1], p.p[2]) }).ToArray();
         v.paths = plan.paths.Select(p => new Village.Path { name = p.name, half = p.w, p = Enumerable.Range(0, p.p.Length / 2).Select(i => new Vector2(p.p[i * 2], p.p[i * 2 + 1])).ToArray() }).ToArray();
         root = keep;

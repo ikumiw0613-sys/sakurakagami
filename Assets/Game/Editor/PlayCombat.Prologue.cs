@@ -1,5 +1,5 @@
-// 序章の自動テスト (PlayCombat.Run -prologue)。家から手水鉢まで歩いて通す。
-// -direct なら寄り道の試験: 川へ落ちる、先に社へ行く、引き返す、会話を飛ばす、手を振らずに進む。-shots で撮影
+// 序章の自動テスト (PlayCombat.Run -prologue)。花見から社の鏡まで歩いて通す。
+// -direct なら寄り道の試験: 川へ落ちる、先に社へ行く、夜に寄り道する、会話を飛ばす、手を振らずに進む。-shots で撮影
 using System.Collections.Generic; using System.Linq; using UnityEngine;
 public static partial class PlayCombat
 {
@@ -32,10 +32,10 @@ public static partial class PlayCombat
     // 会話を読む。撮るときは、行ごとに1枚
     static IEnumerable<int> Hear(string scene, bool skip = false)
     {
-        for (int i = 0; i < 30 && !Book.Talking; i++) yield return 1;
+        for (int i = 0; i < 150 && !Book.Talking; i++) yield return 1;   // 暗転をはさむ
         Check(scene + " が始まる", Book.Talking && Book.Scene == scene, $"{Book.Talking} {Book.Scene} {P - Pro.village.transform.position} {Pro.Now}");
         if (skip) { Book.PressSkip = true; yield return 3; Check(scene + " を飛ばせる", !Book.Talking, ""); yield break; }
-        for (int guard = 0; Book.Talking && Book.Scene == scene && guard < 20; guard++)
+        for (int guard = 0; Book.Talking && Book.Scene == scene && guard < 30; guard++)
         {
             int at = Book.Index;
             yield return at == 0 ? 150 : 100;
@@ -73,12 +73,10 @@ public static partial class PlayCombat
         Check("序章のあいだは着替えない", wear.worn == Pro.kimono, "");
         wear.SetOutfit(worn);
 
-        foreach (var w in Walk(V(-6.6f, 0, -26.5f), V(-3.2f, 0, -21.5f))) yield return w;
+        foreach (var w in Walk(V(-3.2f, 0, -21.5f), V(-1.6f, 0, -17.5f))) yield return w;
         Shot("pro_walk");
-        foreach (var w in Walk(V(-1.6f, 0, -17.5f))) yield return w;
-        foreach (var w in Hear("pro_house", direct)) yield return w;
         foreach (var w in Walk(V(-.4f, 0, -14.5f))) yield return w;
-        Check("家の話は1度", Pro.SawHouse && Pro.Now == Prologue.Step.Home && !Book.Talking, "");
+        Check("弁当の包みを提げている", Pro.bento.activeInHierarchy && !Pro.picnic.activeSelf, "");
         p.View.yaw = 2; p.View.pitch = 4;
         yield return 50;
         Shot("pro_view");
@@ -97,18 +95,18 @@ public static partial class PlayCombat
             yield return 60;
         }
         foreach (var w in Walk(V(0, 0, -7.5f), V(0, 0, 2))) yield return w;
-        foreach (var w in Hear("pro_river", direct)) yield return w;
-        Check("橋の出来事は1度", Pro.SawRiver && Pro.Now == Prologue.Step.Cherry, $"{Pro.Now}");
+        Check("橋では、足を止めずにひとこと話す", Pro.SawMark && !Book.Talking, $"{Pro.Now}");
         Shot("pro_bridge");
+        foreach (var w in Walk(V(0, 0, 8.4f))) yield return w;
         if (direct)
         {
             foreach (var w in Walk(V(0, 0, 9.4f), V(-4, 0, 13.2f), V(-9, 0, 15.2f))) yield return w;
             foreach (var w in Hear("pro_notyet")) yield return w;
             Check("先に社へ来ても、何も進まない", Pro.Now == Prologue.Step.Cherry && !Pro.Parted && Pro.Charms == 0, $"{Pro.Now}");
-            foreach (var w in Walk(V(-11, 0, 16.5f), V(-11, 0, 25.6f), V(-13, 0, 28), V(-17, 0, 36), V(-20.8f, 0, 38.6f))) yield return w;
+            foreach (var w in Walk(V(-11, 0, 16.5f), V(-11, 0, 25.6f), V(-13, 0, 28), V(-17, 0, 36), V(-17.5f, 0, 39.4f))) yield return w;
             p.Controls.script.finish = true;
             yield return 20;
-            Check("手水鉢を先に見ても、渡らない", Pro.Now == Prologue.Step.Cherry && !duel.hud.PromptAt.HasValue && P.y > 5, $"{Pro.Now} {P}");
+            Check("先に社へ上がっても、鏡には触れられない", Pro.Now == Prologue.Step.Cherry && !duel.hud.PromptAt.HasValue && P.y > 5, $"{Pro.Now} {P}");
             Check("ひわは、はぐれない", Away(Pro.sister.transform.position, P) < 6, $"{Away(Pro.sister.transform.position, P):F1}m 追いつき {Pro.sister.Recovered}");
             // 遠くへ置き去りにしても、見えない所で追いつく
             Pro.sister.Place(V(-14, 2, -26), P);
@@ -122,24 +120,56 @@ public static partial class PlayCombat
         Check("ひわが前を行く", Pro.sister.transform.position.x > P.x + .5f, $"{Pro.sister.transform.position.x - P.x:F1}m 先");
         foreach (var w in Walk(V(14.6f, 0, 16.2f), Pro.village["cherry"])) yield return w;
         foreach (var w in Hear("pro_lunch", direct)) yield return w;
-        Check("弁当は1度", Pro.Lunched && Pro.Now == Prologue.Step.Back, $"{Pro.Now}");
-        yield return 30;
-        if (direct) foreach (var w in Walk(V(16, 0, 17), V(18.6f, 0, 18.4f))) yield return w;   // 桜へ引き返しても、また始まらない
-        Check("引き返しても、弁当は繰り返さない", !Book.Talking && Pro.Now == Prologue.Step.Back, $"{Pro.Now}");
-        foreach (var w in Walk(V(15.6f, 0, 23.4f), Pro.village["back"])) yield return w;
-        foreach (var w in Hear("pro_charm", direct)) yield return w;
-        Check("お守りを1つ受け取り、荷を背負う", Pro.Charms == 1 && Pro.Now == Prologue.Step.Torii && Pro.load.gameObject.activeSelf && !Pro.pack.gameObject.activeSelf && !Pro.charm.gameObject.activeSelf, $"{Pro.Charms}");
+        yield return 90;
+        Check("寝転んでいるうちに夕方になる", Pro.Lunched && Pro.Now == Prologue.Step.Return && Pro.village.Time == Village.Hour.Dusk && p.State == PlayerAnimation.Locomotion && !Pro.picnic.activeSelf && !Pro.bento.activeSelf, $"{Pro.Now} {p.State}");
+        Shot("pro_dusk");
+        if (direct) { foreach (var w in Walk(V(3.6f, 0, 13.6f), V(.4f, 0, 10))) yield return w; Check("夕方に桜へ引き返しても、弁当は繰り返さない", !Book.Talking && Pro.Now == Prologue.Step.Return, $"{Pro.Now}"); }
+        foreach (var w in Walk(V(0, 0, 6), V(0, 0, 0))) yield return w;
+        Shot("pro_dusk_bridge");
+        foreach (var w in Walk(V(0, 0, -7.5f), V(-.3f, 0, -10.6f))) yield return w;
+        Shot("pro_dusk_house");
+        foreach (var w in Walk(V(-1.2f, 0, -17), V(-2.6f, 0, -20.3f))) yield return w;
+        Check("ひわが袖をつかんで歩く", Pro.sister.Close && Away(Pro.sister.transform.position, P) < 1.4f, $"{Away(Pro.sister.transform.position, P):F2}m");
+        Shot("pro_sleeve");
+        foreach (var w in Walk(V(-3.2f, 0, -21.5f), Pro.village["door"])) { yield return w; if (Pro.Supper) break; }
+        foreach (var w in Hear("pro_supper", direct)) yield return w;
+        Check("家で、母と三人で夕餉を囲む", Pro.Supper && Pro.mother.isActiveAndEnabled, "");
+        foreach (var w in Hear("pro_sleep", direct)) yield return w;
+        foreach (var w in Hear("pro_night", direct)) yield return w;
+        yield return 40;
+        Check("夜の里へ、一人で出る", Pro.Slept && Pro.Now == Prologue.Step.Night && Pro.village.Time == Village.Hour.Night && !Pro.sister.gameObject.activeSelf && !Pro.mother.gameObject.activeSelf && p.State == PlayerAnimation.Locomotion, $"{Pro.Now} {p.State}");
+        foreach (var w in Walk(V(-3.2f, 0, -21.5f), V(-1.2f, 0, -16))) yield return w;
+        Shot("pro_night_walk");
+        foreach (var w in Walk(V(0, 0, -7.5f), V(0, 0, 2))) yield return w;
+        foreach (var w in Hear("pro_moon", direct)) yield return w;
         if (direct)
         {
-            foreach (var w in Walk(V(14.5f, 0, 24.6f), Pro.village["back"])) yield return w;
+            foreach (var w in Walk(V(0, 0, 9.4f), V(3.6f, 0, 13.6f), V(12, 0, 15.6f), V(17.6f, 0, 17.8f))) yield return w;
+            Check("夜の桜へ寄り道しても、何も起こらない", !Book.Talking && Pro.Now == Prologue.Step.Night, $"{Pro.Now}");
+            foreach (var w in Walk(V(12, 0, 15.6f), V(3.6f, 0, 13.6f))) yield return w;
+        }
+        foreach (var w in Walk(V(.2f, 0, 10), V(-2.4f, 0, 12.4f), V(-6.5f, 0, 14.6f), V(-10.4f, 0, 15.6f))) yield return w;
+        foreach (var w in Hear("pro_steps", direct)) yield return w;
+        foreach (var w in Walk(V(-11, 0, 17), V(-11, 0, 25.6f), V(-13, 0, 28), V(-17, 0, 36))) yield return w;
+        Shot("pro_night_shrine");
+        foreach (var w in Walk(Pro.village["bell"])) yield return w;
+        yield return 20;
+        Check("鈴の案内が出る", duel.hud.PromptAt.HasValue && !Pro.Rang, $"{P - Pro.village.transform.position}");
+        Shot("pro_night_bell");
+        for (int i = 0; i < 6; i++) { p.Controls.script.finish = true; yield return 1; }
+        foreach (var w in Hear("pro_bell", direct)) yield return w;
+        foreach (var w in Hear("pro_charm", direct)) yield return w;
+        Check("朝になり、お守りを1つ受け取り、荷を背負う", Pro.Rang && Pro.village.Time == Village.Hour.Day && Pro.Charms == 1 && Pro.Now == Prologue.Step.Torii && Pro.sister.isActiveAndEnabled && !Pro.mother.gameObject.activeSelf && Pro.load.gameObject.activeSelf && !Pro.pack.gameObject.activeSelf && !Pro.charm.gameObject.activeSelf, $"{Pro.Charms} {Pro.Now}");
+        if (direct)
+        {
             for (int i = 0; i < 20; i++) { p.Controls.script.finish = p.Controls.script.attack = true; yield return 1; }
             Check("連打しても、お守りは1つ", Pro.Charms == 1 && !Book.Talking, $"{Pro.Charms}");
-            foreach (var w in Walk(V(12.6f, 0, 29.6f), V(13, 0, 33.6f))) yield return w;
+            foreach (var w in Walk(V(-1, 0, 19.4f), V(5.5f, 0, 24.6f), V(11.6f, 0, 26.4f), V(12.6f, 0, 29.6f), V(13, 0, 33.6f))) yield return w;
             Check("狭い道では、縦に並ぶ", !Pro.sister.Abreast && Away(Pro.sister.transform.position, P) < 2.4f, $"{Away(Pro.sister.transform.position, P):F1}m");
             Shot("pro_narrow");
-            foreach (var w in Walk(Pro.village["back"])) yield return w;
+            foreach (var w in Walk(V(11.6f, 0, 26.4f), V(5.5f, 0, 24.6f), V(-1, 0, 19.4f))) yield return w;
         }
-        foreach (var w in Walk(V(5.5f, 0, 24.6f), V(-1, 0, 19.4f), V(-6.5f, 0, 16.2f), V(-10.6f, 0, 15.6f))) yield return w;
+        foreach (var w in Walk(V(-6.5f, 0, 15.6f), V(-10.6f, 0, 15.6f))) yield return w;
         foreach (var w in Hear("pro_gate", direct)) yield return w;
         if (direct) { foreach (var w in Walk(V(-4, 0, 14))) yield return w; yield return 60; Check("別れの前に離れても、ひわは鳥居で待つ", Away(Pro.sister.transform.position, Pro.village.World(Farewell.Sister)) < .8f, ""); }
         foreach (var w in Walk(V(-11, 0, 16.2f), V(-11, 0, 23), V(-11, 0, 25.8f))) yield return w;
@@ -153,21 +183,21 @@ public static partial class PlayCombat
         if (!direct) { Shot("pro_wave"); Check("つぐみが手を振ると、ひわも振る", p.State == PlayerAnimation.Wave && Pro.sister.Waving, p.State); }
         for (int i = 0; i < 200 && !Book.Talking; i++) yield return 1;
         foreach (var w in Hear("pro_bye")) yield return w;
-        Check("手を振っても振らなくても、先へ進める", Pro.Waved && Pro.Now == Prologue.Step.Basin, $"{Pro.Now}");
-        if (direct) { foreach (var w in Walk(V(-13, 0, 28), V(-11, 0, 25), V(-11, 0, 17.4f))) yield return w; yield return 60; Check("戻っても、ひわはそこにいて、別れは繰り返さない", Pro.sister.isActiveAndEnabled && !Book.Talking && Pro.Now == Prologue.Step.Basin, $"{Pro.Now}"); foreach (var w in Walk(V(-11, 0, 25.6f))) yield return w; }
+        Check("手を振っても振らなくても、先へ進める", Pro.Waved && Pro.Now == Prologue.Step.Mirror, $"{Pro.Now}");
+        if (direct) { foreach (var w in Walk(V(-13, 0, 28), V(-11, 0, 25), V(-11, 0, 17.4f))) yield return w; yield return 60; Check("戻っても、ひわはそこにいて、別れは繰り返さない", Pro.sister.isActiveAndEnabled && !Book.Talking && Pro.Now == Prologue.Step.Mirror, $"{Pro.Now}"); foreach (var w in Walk(V(-11, 0, 25.6f))) yield return w; }
         foreach (var w in Walk(V(-13, 0, 28), V(-17, 0, 36))) yield return w;
         Shot("pro_shrine");
-        foreach (var w in Walk(V(-19.5f, 0, 39.4f), Pro.village["basin"])) yield return w;
+        foreach (var w in Walk(Pro.village["mirror"])) yield return w;
         Check("ひわは、石段を上がってこない", Away(Pro.sister.transform.position, Pro.village.World(Farewell.Sister)) < .8f, "");
         yield return 20;
-        Check("手水鉢の案内が出る", duel.hud.PromptAt.HasValue, $"{P - Pro.village.transform.position}");
-        Shot("pro_basin");
+        Check("鏡の案内が出る", duel.hud.PromptAt.HasValue, $"{P - Pro.village.transform.position}");
+        Shot("pro_mirror");
         for (int i = 0; i < 6; i++) { p.Controls.script.finish = true; yield return 1; }
-        foreach (var w in Hear("pro_basin", direct)) yield return w;
-        yield return 80;
-        Check("鏡渡りが始まる", Pro.Now == Prologue.Step.Cross, $"{Pro.Now}");
-        Shot("pro_petal");
-        yield return 95;
+        foreach (var w in Hear("pro_mirror", direct)) yield return w;
+        yield return 75;
+        Check("鏡に触れて、鏡渡りが始まる", Pro.Now == Prologue.Step.Cross && p.State == PlayerAnimation.Reach, $"{Pro.Now} {p.State}");
+        Shot("pro_touch");
+        yield return 70;
         Shot("pro_ripple");
         yield return 45;
         Shot("pro_ripple2");

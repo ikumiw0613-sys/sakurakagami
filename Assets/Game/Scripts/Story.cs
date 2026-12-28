@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// </summary>
 public class Story : MonoBehaviour
 {
-    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell, House, Basin, Tree, Mino, Uro, Mame, Rope, Hide, Fallen, Shore }
+    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell, House, Basin, Tree, Mino, Uro, Mame, Rope, Hide, Fallen, Shore, Above, Room, Hearth, Mother, Bed, Asleep, Hush, Stairs, Bell, Canopy, Bowl, Kin, Mirror, Gaze }
     [Serializable] public class Strip { public int x, y, width; }
     [Serializable] public class Line : Strip { public string scene; public int who, face, shot, letters; }
     [Serializable] public class Script { public int rowHeight; public Strip[] names; public Strip hint; public Line[] lines; }
@@ -31,9 +31,9 @@ public class Story : MonoBehaviour
 
     const float Speed = 24, Scale = .80f, TipTime = 5, Apart = 7;   // 1秒に出す字数、字の大きさ、戦いの最中の案内を出す秒数
     static readonly Vector3[] Mirrors = { new Vector3(7.5f, .02f, -4.5f), new Vector3(8, .02f, 4) };   // 石畳が沈んでいて、全身が映る水面
-    static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f), new Color(1, .90f, .55f), new Color(1, .84f, .30f), new Color(1, .72f, .52f), new Color(.72f, .88f, .58f), new Color(.84f, .96f, .66f) };
-    public const int Mino = 5, Uro = 6, Mame = 7;
-    const int Guide = 9, Voice = 8;   // 案内と地の文。名前を出さない
+    static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f), new Color(1, .90f, .55f), new Color(1, .84f, .30f), new Color(1, .72f, .52f), new Color(.72f, .88f, .58f), new Color(.84f, .96f, .66f), new Color(.90f, .80f, .96f) };
+    public const int Mino = 5, Uro = 6, Mame = 7, Mother = 8;
+    const int Guide = 10, Voice = 9;   // 案内と地の文。名前を出さない
 
     public bool Talking { get; private set; }
     /// <summary>自動テスト用: 物語を出さない</summary>
@@ -43,6 +43,8 @@ public class Story : MonoBehaviour
     public string Scene { get; private set; }
     public int Index { get; private set; }
     public event Action<string> SceneFinished;
+    /// <summary>場面の何行目かを出した。音や立ち位置を、台詞に合わせて変えるため</summary>
+    public event Action<string, int> LineShown;
 
     readonly HashSet<string> told = new HashSet<string>();
     readonly List<Line> lines = new List<Line>();
@@ -80,8 +82,8 @@ public class Story : MonoBehaviour
         player.CancelAction();
         bool armed = player.Combat.Armed, still = player.Anim.State == PlayerAnimation.Locomotion, aloft = player.Anim.State == PlayerAnimation.Jump || player.Anim.State == PlayerAnimation.Land;
         if (armed) player.Combat.Sheathe(false);   // 抜いたままの刀が、顔の前を横切らないように
-        if (still ? armed : !aloft) player.Anim.Play(PlayerAnimation.Locomotion, .2f);
-        black = scene == "wake" || scene == "pro_open" ? 1 : 0;
+        if (!player.Anim.Posed && (still ? armed : !aloft)) player.Anim.Play(PlayerAnimation.Locomotion, .2f);
+        black = scene is "wake" or "pro_open" or "pro_supper" or "pro_sleep" or "pro_night" or "pro_charm" ? 1 : 0;
         spot = player.transform.position;
         Aim();
         var d = foeAt - spot;
@@ -121,6 +123,7 @@ public class Story : MonoBehaviour
         bool same = i > 0 && lines[i].shot == lines[Index].shot;
         Index = i;
         time = shown = 0;
+        LineShown?.Invoke(Scene, i);
         if (!same) player.View.Cut();
         bool mirrored = lines[i].shot == (int)Shot.Double;
         if (mirrored)
@@ -344,9 +347,11 @@ public class Story : MonoBehaviour
         group.alpha = Mathf.MoveTowards(group.alpha, on ? 1 : 0, dt * 4);
         if (!on) return;
         float w = tip.width * Scale;
-        Ground(w + 90, 168, 54);
-        Put(words, tip, -w / 2, 168, Scale, 1, new Color(1, .90f, .62f));
-        who.enabled = hint.enabled = next.enabled = false;
+        bool spoken = tip.who < script.names.Length;   // 歩きながらの、ひとこと
+        Ground(w + 90, 168, spoken ? 96 : 54);
+        Put(words, tip, -w / 2, 168, Scale, 1, spoken ? Color.white : new Color(1, .90f, .62f));
+        if (spoken) Put(who, script.names[tip.who], -w / 2, 210, .62f, 1, Tint[tip.who]); else who.enabled = false;
+        hint.enabled = next.enabled = false;
     }
 
     // ---- 構図 ----
@@ -360,8 +365,8 @@ public class Story : MonoBehaviour
         var f = player.transform.forward;
         var r = player.transform.right;
         float slow = Mathf.Min(time, 12);
-        var eye = p + Vector3.up * 1.36f;
-        if (shot >= Shot.Tree && shot != Shot.Fallen)   // 第一章だけの構図
+        var eye = p + Vector3.up * (player.State == PlayerAnimation.Sit ? 1.36f - PlayerAnimation.SitDrop : 1.36f);
+        if (shot >= Shot.Tree && shot <= Shot.Shore && shot != Shot.Fallen)   // 第一章だけの構図
         {
             var (from, to_, wide) = folk.Frame(shot, slow);
             View(from, to_, wide);

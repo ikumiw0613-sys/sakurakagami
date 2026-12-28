@@ -112,3 +112,20 @@ def camellia(d):
     for i in range(5):
         a = i * 1.257 + random.uniform(-.3, .3); r = C * random.uniform(.12, .30); x, y = C / 2 + math.cos(a) * r, C / 2 + math.sin(a) * r; R = random.uniform(88, 116); bloom(d, x, y, R, 6, (196, 44, 58), (240, 104, 104), (250, 214, 96), .92, .52, .24); bloom(d, x, y, R * .66, 5, (206, 54, 64), (246, 122, 116), (250, 214, 96), .92, .5, .34)
 im = Image.new('RGBA', (B, B)); cell(im, 0, 0, daisy); cell(im, 1, 0, rape); cell(im, 0, 1, pink); cell(im, 1, 1, camellia); finish(im, 'flowers.png', (130, 160, 70))
+
+# 水鏡(手水鉢の水)と、社の鏡に映る向こう側: 月夜、鳥居、一輪も花のない枝。円の外は透明
+def beyond(name, seed, torii, tint, S=512):
+    Q = S * 2; r = random.Random(seed); y, x = np.mgrid[0:Q, 0:Q] / Q; g = ramp(y * 1.1, *tint); m = np.hypot(x - .66, y - .27)
+    g = g + np.array([.80, .88, 1.0]) * (np.exp(-(m / .11) ** 2) * .55 + np.exp(-(m / .30) ** 2) * .20)[..., None]; g = np.where((m < .062)[..., None], np.array([.97, .98, 1.0]), g); im = Image.fromarray((np.clip(g, 0, 1) * 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+    for _ in range(60): a, b = r.random() * Q, r.random() * Q * .55; d.ellipse((a, b, a + 3, b + 3), fill=(190, 210, 245))
+    ink = (12, 15, 38); X, Y, W = torii; w = W * Q; X *= Q; Y *= Q
+    for sx in (-1, 1): d.polygon([(X + sx * w * .36 - w * .035, Y), (X + sx * w * .36 + w * .035, Y), (X + sx * w * .31 + w * .03, Y - w * .85), (X + sx * w * .31 - w * .03, Y - w * .85)], fill=ink)
+    d.rectangle((X - w * .40, Y - w * .66, X + w * .40, Y - w * .60), fill=ink); d.polygon([(X - w * .58, Y - w * .95), (X, Y - w * .90), (X + w * .58, Y - w * .95), (X + w * .54, Y - w * .83), (X, Y - w * .80), (X - w * .54, Y - w * .83)], fill=ink); d.rectangle((0, Y - 2, Q, Q), fill=(16, 22, 52))
+    def limb(px, py, a, L, t):
+        if t < 1.2 or L < 14: return
+        for _ in range(4): nx, ny = px + math.cos(a) * L / 4, py + math.sin(a) * L / 4; d.line((px, py, nx, ny), fill=ink, width=max(2, int(t))); d.ellipse((nx - t / 2, ny - t / 2, nx + t / 2, ny + t / 2), fill=ink); px, py = nx, ny; a += r.gauss(0, .10)
+        for q in ((-1, 1) if r.random() < .92 else (r.choice((-1, 1)),)): limb(px, py, a + q * r.uniform(.22, .62), L * r.uniform(.66, .86), t * .66)
+    limb(-20, Q * .42, -.18, Q * .27, 34); limb(Q * .10, -20, .95, Q * .20, 20)
+    a = Image.new('L', (Q, Q), 0); ImageDraw.Draw(a).ellipse((4, 4, Q - 4, Q - 4), fill=255); im.putalpha(a); out(im.resize((S, S), Image.LANCZOS), name)
+beyond('beyond_water.png', 4, (.60, .86, .30), ((10, 20, 58), (24, 52, 110), (46, 88, 150)))
+beyond('beyond_mirror.png', 9, (.52, .84, .34), ((14, 22, 66), (34, 58, 128), (84, 112, 178)))

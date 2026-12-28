@@ -8,7 +8,8 @@
 | --- | --- |
 | 台詞、表情、カメラの指定 | [story.txt](../../Assets/Game/Story/story.txt) と [Story.cs](../../Assets/Game/Scripts/Story.cs) |
 | 序章の順路、イベントと別れの構図 | [Prologue.cs](../../Assets/Game/Scripts/Prologue/Prologue.cs) と [Farewell.cs](../../Assets/Game/Scripts/Prologue/Farewell.cs) |
-| ひわの追従とアトリの動き | [Sister.cs](../../Assets/Game/Scripts/Prologue/Sister.cs) と [Atori.cs](../../Assets/Game/Scripts/Prologue/Atori.cs) |
+| 里の時刻(朝・夕・夜)と家の中 | [Village.cs](../../Assets/Game/Scripts/Prologue/Village.cs) と [SceneBuilder.Village.cs](../../Assets/Game/Editor/SceneBuilder.Village.cs) |
+| ひわ・母の動きと、アトリの動き | [Sister.cs](../../Assets/Game/Scripts/Prologue/Sister.cs) と [Atori.cs](../../Assets/Game/Scripts/Prologue/Atori.cs) |
 | 第一章の交戦、勝敗、再戦 | [Duel.cs](../../Assets/Game/Scripts/Combat/Duel.cs) |
 | 会話素材の生成 | [make_story.py](../../Tools/make_story.py) |
 
@@ -28,7 +29,7 @@ bash Tools/unity.sh PlayCombat.Run -retry
 
 ## 目視するところ
 
-- 序章で先に社へ行っても妹との場面が抜けない。鳥居での手振りと手水鉢の遷移を確認する。
+- 序章で先に社へ行っても妹との場面が抜けない。夕方・夜に寄り道しても、会話が繰り返されない。鳥居での手振りと、社の鏡からの遷移を確認する。
 - 第一章から始めた場合もアトリとつぐみのやり取りが成立する。再戦で本編の出来事を重複させない。
 - 低画質でも水面の手掛かりを読める。重要な情報は色だけに頼らない。
 - 設定が変わったら該当する章と人物の記述を一緒に更新する。新しい案には「候補」と付ける。プレイヤー向けREADMEには後の真相を書かない。
