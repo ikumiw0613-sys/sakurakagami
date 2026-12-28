@@ -4,12 +4,16 @@ using UnityEngine.UI;
 /// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
 public class CombatHud : MonoBehaviour
 {
-    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin }
+    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue }
     public PlayerController player;
     public FoxBoss fox;
     public KoyoPack pack;
     public Texture2D petal, foxName, danger, retry, rematch, keyFlip, keyExecute, keyOugi;
     public Texture2D[] words;   // Word の順
+
+    /// <summary>「調べる」の案内を出す場所(なければ null)</summary>
+    public Vector3? PromptAt { get; set; }
+    public Texture2D keyTouch;
 
     static CombatHud I;
     static readonly Color Rose = new Color(1, .56f, .72f), Cyan = new Color(.45f, .85f, 1), Dark = new Color(.03f, .04f, .14f, .62f), Pale = new Color(1, .95f, .98f);
@@ -17,7 +21,7 @@ public class CombatHud : MonoBehaviour
     class Bar { public CanvasGroup group; public RectTransform fill, trail, back; public Image image; public float shown = 1; }
     Bar life, foe, posture;
     (Bar life, Bar posture)[] small;   // 小妖の頭の上
-    RawImage mark, warn, word, hint, flip, finish, ougi;
+    RawImage prompt, mark, warn, word, hint, flip, finish, ougi;
     readonly RawImage[] crest = new RawImage[PlayerCombat.CrestMost], crestBack = new RawImage[PlayerCombat.CrestMost];
     readonly float[] crestPop = new float[PlayerCombat.CrestMost];
     Image fade;
@@ -80,6 +84,8 @@ public class CombatHud : MonoBehaviour
         flip = Picture("鏡転の案内", front, keyFlip, new Vector2(.5f, .5f), Vector2.zero, 36, new Color(.75f, .93f, 1));
         finish = Picture("断妖の案内", front, keyExecute, new Vector2(.5f, .5f), new Vector2(0, -262), 42, Pale);
         foreach (var i in new[] { word, hint, flip, finish, ougi }) Shade(i);
+        prompt = Picture("調べるの案内", front, keyTouch, new Vector2(.5f, .5f), Vector2.zero, 46, Pale);
+        Shade(prompt);
         fade = Box("暗転", root, new Color(.02f, .02f, .07f, 0));
         fade.rectTransform.anchorMin = Vector2.zero;
         fade.rectTransform.anchorMax = Vector2.one;
@@ -171,7 +177,7 @@ public class CombatHud : MonoBehaviour
         if (!I) return;
         I.current = w;
         I.wordTime = 0;
-        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin;
+        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue;
         bool grand = w == Word.Ougi || w == Word.Unmask;
         I.wordLength = card ? 4 : big ? 4.5f : grand ? 2.0f : 1.0f;
         Fit(I.word, I.words[(int)w], big ? 190 : card ? 128 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
@@ -204,6 +210,7 @@ public class CombatHud : MonoBehaviour
         warn.color = new Color(1, .22f, .16f, pop);
 
         Arts(dt, locked);
+        Place(prompt, PromptAt.HasValue && !Hidden, PromptAt ?? Vector3.zero, 0);
         wordTime += dt;
         float a = Mathf.Clamp01(wordTime * 9) * Mathf.Clamp01((wordLength - wordTime) * (wordLength > 2 ? 1.2f : 3));
         word.color = new Color(Pale.r, Pale.g, Pale.b, a);

@@ -10,6 +10,7 @@ public class Duel : MonoBehaviour
     public FoxBoss fox;
     public KoyoPack pack;
     public Story story;
+    public Prologue prologue;
     public CombatHud hud;
     [Header("妖狐に気づかれる距離と、離れて終わる距離 (m)")] public float wake = 12.5f;
     public float leave = 27;
@@ -100,7 +101,7 @@ public class Duel : MonoBehaviour
     {
         if (story.Talking)
         {
-            Light(Now == Phase.Quiet && !stirring ? 1 : 0);
+            if (!(prologue && prologue.Running)) Light(Now == Phase.Quiet && !stirring ? 1 : 0);
             return;   // 会話のあいだ、戦いの時計は進まない
         }
         story.Tips(Now == Phase.Skirmish || Now == Phase.Fight);
@@ -121,6 +122,7 @@ public class Duel : MonoBehaviour
                     begun = true;
                     if (!pack.Done) fox.Hide();   // 起動画面の絵にはいるが、小妖をすべて倒すまで姿を現さない
                 }
+                if (prologue && prologue.Begin()) { prologue.Tick(); return; }   // 序章のあいだ、戦いは始まらない
                 if (story.Tell("wake", () => CombatHud.Say(CombatHud.Word.Chapter))) return;
                 if (!pack.Done)
                 {

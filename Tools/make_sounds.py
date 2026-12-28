@@ -63,3 +63,6 @@ save('garden_bloom', echo(add(*[(bell(f, 1.8) * g, at(o)) for f, o, g in ((1174.
 save('garden_lamp', echo(add((band(noise(.35), 300, 2400) * env(T(.35), .03, .09) * .5, 0), (bell(587.3, 1.8) * .7, at(.05)), (bell(880, 1.6) * .35, at(.11))), 1.2, .4), .6)
 t = T(.5); drop = lambda f, s=.25: np.sin(2 * np.pi * np.cumsum(f * (1 + .9 * np.clip(T(s) / .05, 0, 1))) / SR) * env(T(s), .002, .045); save('garden_drop', echo(add(*[(drop(f) * g, at(o)) for f, o, g in ((620, 0, 1), (820, .11, .7), (540, .20, .6), (980, .33, .4))]), 1.0, .4), .6)
 s = 3.2; t = T(s); save('garden_door', echo(add((band(noise(s), 70, 620) * (.55 + .45 * np.sin(2 * np.pi * 5.3 * t) * np.sin(2 * np.pi * 1.7 * t)) * np.clip(t / .25, 0, 1) * np.clip((s - t) / .35, 0, 1), 0), (thump(.6, 90, 36, .2) * 1.1, at(3.05)), (thump(.4, 120, 50, .1) * .6, 0)), .8, .3, 2200), .75)
+# アトリの鈴。小さな鈴を二度振る(ここも最後に足す)
+t = T(1.1); tiny = lambda f: ring(t, [f, f * 1.48, f * 2.13, f * 2.87], [.34, .24, .14, .08], [1, .55, .35, .2]) * np.clip(t / .001, 0, 1)
+save('bell', echo(add((tiny(2093) * .7, 0), (tiny(2349) * .45, at(.02)), (tiny(2093) * .5, at(.17)), (tiny(2637) * .25, at(.19))), 1.3, .45), .5)

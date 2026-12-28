@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// </summary>
 public class Story : MonoBehaviour
 {
-    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double }
+    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird }
     [Serializable] public class Strip { public int x, y, width; }
     [Serializable] public class Line : Strip { public string scene; public int who, face, shot, letters; }
     [Serializable] public class Script { public int rowHeight; public Strip[] names; public Strip hint; public Line[] lines; }
@@ -19,6 +19,7 @@ public class Story : MonoBehaviour
     public CombatHud hud;
     public FoxBoss fox;
     public KoyoPack pack;
+    public Atori atori;
     public PlanarReflection water;
     public Transform twin;             // 水の中にだけ映る、もう一人のつぐみ
     public Animator twinBody;
@@ -72,12 +73,12 @@ public class Story : MonoBehaviour
         bool armed = player.Combat.Armed, still = player.Anim.State == PlayerAnimation.Locomotion, aloft = player.Anim.State == PlayerAnimation.Jump || player.Anim.State == PlayerAnimation.Land;
         if (armed) player.Combat.Sheathe(false);   // 抜いたままの刀が、顔の前を横切らないように
         if (still ? armed : !aloft) player.Anim.Play(PlayerAnimation.Locomotion, .2f);
-        black = scene == "wake" ? 1 : 0;
+        black = scene == "wake" || scene == "pro_open" ? 1 : 0;
         spot = player.transform.position;
         Aim();
         var d = foeAt - spot;
         d.y = 0;
-        facing = scene == "wake" || d.sqrMagnitude < .1f ? player.transform.forward : d.normalized;
+        facing = scene == "wake" || scene.StartsWith("pro_") && scene != "pro_atori" || d.sqrMagnitude < .1f ? player.transform.forward : d.normalized;
         turned = 0;
         if ((scene == "unmask" || scene == "end") && d.magnitude < Apart)   // 妖狐の体が画面をふさがないよう、間合いをとる。壁があれば、その手前まで
         {
@@ -91,6 +92,12 @@ public class Story : MonoBehaviour
     // 話の相手の顔の位置と、そこから見て正面の向き
     void Aim()
     {
+        if (Scene.StartsWith("pro_"))
+        {
+            foeAt = Scene == "pro_atori" ? atori.Eye : spot + player.transform.forward * 6 + Vector3.up;
+            foeFrom = -player.transform.forward;
+            return;
+        }
         if (Scene == "koyo")
         {
             var k = Foe.Nearest(spot, 99, f => f is Koyo && f.Fighting);
@@ -323,6 +330,9 @@ public class Story : MonoBehaviour
         {
             case Shot.Face: View(eye + f * (1.25f - slow * .012f) + r * .34f - Vector3.up * .03f, eye - Vector3.up * .05f - r * .02f, 34); break;
             case Shot.Profile: View(eye + r * (2.0f - slow * .02f) + f * .9f - Vector3.up * .25f, eye - Vector3.up * .28f + f * .12f, 40); break;
+            case Shot.Water when Scene.StartsWith("pro_"):   // 水に映る狐火へ、少しずつ寄る
+                View(new Vector3(-1.2f + slow * .06f, 1.7f, 15.5f - slow * .06f), new Vector3(4.4f, -.5f, 9.2f), 40);
+                break;
             case Shot.Water: View(p + f * (2.2f + slow * .10f) + r * .5f + Vector3.up * .42f, p + f * 12 + r * 1.5f + Vector3.up * .35f, 46); break;   // 本人の目で、水面すれすれを見渡す
             case Shot.Torii: View(p - f * (2.6f + slow * .04f) - r * .75f + Vector3.up * 1.35f, p + f * 8 + Vector3.up * 1.5f, 46); break;
             case Shot.Foe:
@@ -335,6 +345,12 @@ public class Story : MonoBehaviour
                 to.y = 0;
                 to = to.sqrMagnitude < .1f ? f : to.normalized;
                 View(p - to * 2.5f + Vector3.Cross(Vector3.up, to) * 1.0f + Vector3.up * 1.75f, p + to * 4 + Vector3.up * 1.1f, 46);
+                break;
+            case Shot.Bird:
+                var way = p - atori.transform.position;
+                way.y = 0;
+                way = way.sqrMagnitude < .01f ? f : way.normalized;
+                View(atori.Eye + way * (.95f - slow * .02f) + Vector3.Cross(Vector3.up, way) * .42f + Vector3.up * .16f, atori.Eye - Vector3.up * .03f, 32);
                 break;
             case Shot.Double:
                 // 本人は横を向いたまま。水の中の一人だけが、見ている側へ振り向く

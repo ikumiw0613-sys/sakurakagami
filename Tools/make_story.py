@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 import json, os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Game'); FONT = os.environ.get('SAKURA_FONT', 'C:/Windows/Fonts/NotoSerifJP-VF.ttf')
 SIZE, ROW, PAD = 38, 54, 6
-WHO = ['つぐみ', '小妖', '白面の妖狐', '語り', '案内']; FACE = ['喜', '安', '哀', '怒', '驚']; SHOT = ['-', '顔', '横顔', '水', '鳥居', '相手', '肩越し', '映る']
+WHO = ['つぐみ', '小妖', '白面の妖狐', '語り', '案内']; FACE = ['喜', '安', '哀', '怒', '驚']; SHOT = ['-', '顔', '横顔', '水', '鳥居', '相手', '肩越し', '映る', '鳥']
 f = ImageFont.truetype(FONT, SIZE); f.set_variation_by_axes([600]); rows, lines, scene = [], [], None
 def row(t): rows.append(t); return len(rows) - 1, int(f.getlength(t)) + PAD * 2   # 置き場所は、あとで詰める
 names = [dict(zip(('row', 'width'), row(n))) for n in WHO[:3]]; hint = dict(zip(('row', 'width'), row('クリックで次へ　　Enter でとばす')))

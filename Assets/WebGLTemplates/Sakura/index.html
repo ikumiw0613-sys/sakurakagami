@@ -33,16 +33,17 @@ dl { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 1
 </head>
 <body>
 <canvas id="c" tabindex="-1"></canvas>
-<div id="hud" class="layer off"><div class="keys">WASD 移動　Shift 瞬歩　左クリック 斬る　右クリック 弾く　Tab ロックオン　F 鏡転　E 断妖　Q 奥義　Space ジャンプ　Esc 設定</div><div id="fps"></div></div>
+<div id="hud" class="layer off"><div class="keys">WASD 移動　Shift 瞬歩　左クリック 斬る　右クリック 弾く　Tab ロックオン　F 鏡転　E しらべる・断妖　Q 奥義　Space ジャンプ　Esc 設定</div><div id="fps"></div></div>
 <main id="title" class="layer">
   <div class="name"><h1>桜鏡</h1><p class="sub">SAKURAKAGAMI　桜の社</p></div>
   <div class="menu">
     <div><button class="go" id="go" disabled>読み込み中</button><div class="bar"><i id="bar"></i></div></div>
+    <div class="set" id="from"><span>始める章</span><div class="seg" id="n"><button data-n="0">序章</button><button data-n="1">第一章</button></div></div>
     <div class="set"><span>衣装</span><div class="seg" id="o"><button data-o="1">桜の和装</button><button data-o="0">旅の服</button></div></div>
     <div class="set"><span>画質</span><div class="seg" id="q"><button data-q="0">軽い</button><button data-q="1">標準</button><button data-q="2">高</button><button data-q="3">最高</button></div></div>
     <div class="set"><label for="sens">視点の速さ</label><input id="sens" type="range" min=".04" max=".28" step=".01"></div>
     <button class="help" id="help" aria-expanded="false" aria-controls="keys">操作を見る</button>
-    <dl id="keys"><div><dt>WASD</dt><dd>移動</dd></div><div><dt>左クリック</dt><dd>斬る(5段)。長押しで居合</dd></div><div><dt>右クリック</dt><dd>防御。当たる直前なら弾き</dd></div><div><dt>F</dt><dd>鏡転(見切ると残る鏡影と入れ替わる)</dd></div><div><dt>E / Q</dt><dd>断妖(霊障を崩したとき) / 奥義(紋が5枚)</dd></div><div><dt>Shift / C</dt><dd>瞬歩、長押しでダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>ホイール押し、X</dt><dd>ロックオン、抜刀・納刀</dd></div><div><dt>J、K、Tab</dt><dd>斬る、弾く、ロックオン(キー操作)</dd></div><div><dt>T</dt><dd>着替える</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
+    <dl id="keys"><div><dt>WASD</dt><dd>移動</dd></div><div><dt>左クリック</dt><dd>斬る(5段)。長押しで居合</dd></div><div><dt>右クリック</dt><dd>防御。当たる直前なら弾き</dd></div><div><dt>F</dt><dd>鏡転(見切ると残る鏡影と入れ替わる)</dd></div><div><dt>E / Q</dt><dd>しらべる(序章)、断妖(霊障を崩したとき) / 奥義(紋が5枚)</dd></div><div><dt>Shift / C</dt><dd>瞬歩、長押しでダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>ホイール押し、X</dt><dd>ロックオン、抜刀・納刀</dd></div><div><dt>J、K、Tab</dt><dd>斬る、弾く、ロックオン(キー操作)</dd></div><div><dt>T</dt><dd>着替える</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
   </div></main>
 <div id="err" role="alert"></div>
 <script>
@@ -69,9 +70,13 @@ const wear = v => { outfit = +v; document.querySelectorAll('#o button').forEach(
 const change = v => { store.set('o', v); wear(v) };
 $('o').onclick = e => { const v = e.target.dataset.o; if (v) change(v) }; addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && game && playing) change(1 - outfit) });
 wear(outfit);
+// 始める章: 0=序章 1=第一章。序章を終えると、次からは第一章を選んだ状態で開く。始めたあとは変えられない
+let chapter = Math.round(num('ch', 0, 0, 1)), begun = false;
+const from = v => { chapter = +v; document.querySelectorAll('#n button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n == chapter)); game && game.SendMessage('Prologue', 'Choose', chapter) };
+$('n').onclick = e => { const v = e.target.dataset.n; if (v && !begun) from(v) }; window.onChapter = v => store.set('ch', v); from(chapter);
 const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
 const lock = async () => { try { await $('c').requestPointerLock(); if (!playing) return unlock(); } catch { } };   // 固定できない環境でも、マウスを動かせば見回せる
-function start() { if (!game) return; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
+function start() { if (!game) return; if (!begun) { begun = true; from(chapter); $('from').style.display = 'none' } playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
 function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
 $('help').onclick = () => { const on = $('title').classList.toggle('helping'); $('help').setAttribute('aria-expanded', on); $('help').textContent = on ? '操作を閉じる' : '操作を見る' };
 $('go').onclick = start; document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (on && !playing) return unlock();   // 固定が間に合う前に止めた場合

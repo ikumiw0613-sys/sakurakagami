@@ -9,6 +9,9 @@ public class SakuraWorld : MonoBehaviour
     [Header("環境光")] [ColorUsage(false, true)] public Color sky = new Color(.27f, .38f, .78f), ground = new Color(.15f, .16f, .34f), fill = new Color(.36f, .34f, .42f), lamp = new Color(1.0f, .44f, .15f), fire = new Color(.10f, .75f, 1.0f);
     [Header("風")] public Vector3 windDir = new Vector3(1, 0, .25f); public float windPower = 1;
     [Header("第二形態の闇")] public Light moon; public Light lampLight; [ColorUsage(false, true)] public Color darkFogAway = new Color(.045f, .006f, .016f), darkFogToward = new Color(.30f, .035f, .05f), darkSky = new Color(.34f, .13f, .22f), darkGround = new Color(.15f, .05f, .10f), darkFill = new Color(.42f, .22f, .32f), darkLamp = new Color(.10f, .50f, 1.25f), darkMoon = new Color(1f, .76f, .80f);
+    [Header("序章の夕暮れ")] [ColorUsage(false, true)] public Color eveFogAway = new Color(.34f, .22f, .40f), eveFogToward = new Color(1.02f, .52f, .30f), eveSky = new Color(.50f, .40f, .62f), eveGround = new Color(.32f, .21f, .24f), eveFill = new Color(.50f, .36f, .36f), eveSun = new Color(1f, .66f, .42f);
+    /// <summary>現世の夕暮れの色にする(序章)</summary>
+    public bool Evening { get; set; }
     float dark, darkWant; Color moonDay, lampDay; bool kept;
     static readonly Vector4[] ripples = new Vector4[16]; static int next; float fall; readonly Vector4[] f = new Vector4[8];
     /// <summary>水庭の後から灯る灯籠。組ごとの灯り具合</summary>
@@ -26,14 +29,14 @@ public class SakuraWorld : MonoBehaviour
     void Shade()
     {
         if (!Application.isPlaying || !moon) return; if (!kept) { kept = true; moonDay = moon.color; lampDay = lampLight.color; }
-        dark = Mathf.MoveTowards(dark, darkWant, Time.deltaTime * (darkWant > dark ? .8f : .35f)); moon.color = Color.Lerp(moonDay, darkMoon, dark); lampLight.color = Color.Lerp(lampDay, new Color(.25f, .6f, 1), dark);
+        dark = Mathf.MoveTowards(dark, darkWant, Time.deltaTime * (darkWant > dark ? .8f : .35f)); moon.color = Color.Lerp(Evening ? eveSun : moonDay, darkMoon, dark); lampLight.color = Color.Lerp(lampDay, new Color(.25f, .6f, 1), dark);
     }
     void LateUpdate() { Shade(); if (Application.isPlaying) fall += Time.deltaTime * CombatTime.World * Mathf.Lerp(1, -1.5f, dark); else fall = Time.realtimeSinceStartup % 600; Push(); }   // 舞う花びらは、見切りのあいだ遅くなり、闇では逆に舞い上がる
     public void Push()
     {
         float t = Application.isPlaying ? Time.time : 3; float g = windPower * (.65f + .35f * Mathf.Sin(t * .31f) + .25f * Mathf.Max(0, Mathf.Sin(t * .83f + 1))); Wind = windDir.normalized * g;
         Shader.SetGlobalFloat("_SkFall", fall); Shader.SetGlobalFloat("_SkDark", dark); Shader.SetGlobalFloat("_SkStill", Still); Shader.SetGlobalTexture("_SkNoise", noise); Shader.SetGlobalTexture("_SkLamp", lampMap); Shader.SetGlobalVector("_SkLampRect", lampRect); Shader.SetGlobalVector("_SkWind", windDir.normalized * windPower);
-        Shader.SetGlobalVector("_SkFogA", Color.Lerp(fogAway, darkFogAway, dark)); Shader.SetGlobalVector("_SkFogB", Color.Lerp(fogToward, darkFogToward, dark)); Shader.SetGlobalVector("_SkFogP", new Vector4(fogDensity, fogLow, fogHeight, fogStart)); Shader.SetGlobalVector("_SkSky", Color.Lerp(sky, darkSky, dark)); Shader.SetGlobalVector("_SkGround", Color.Lerp(ground, darkGround, dark)); Shader.SetGlobalVector("_SkLampColor", Color.Lerp(lamp, darkLamp, dark)); Shader.SetGlobalVector("_SkFireColor", fire); Shader.SetGlobalVector("_SkFill", Color.Lerp(fill, darkFill, dark));
+        Shader.SetGlobalVector("_SkFogA", Color.Lerp(Evening ? eveFogAway : fogAway, darkFogAway, dark)); Shader.SetGlobalVector("_SkFogB", Color.Lerp(Evening ? eveFogToward : fogToward, darkFogToward, dark)); Shader.SetGlobalVector("_SkFogP", new Vector4(fogDensity, fogLow, fogHeight, fogStart)); Shader.SetGlobalVector("_SkSky", Color.Lerp(Evening ? eveSky : sky, darkSky, dark)); Shader.SetGlobalVector("_SkGround", Color.Lerp(Evening ? eveGround : ground, darkGround, dark)); Shader.SetGlobalVector("_SkLampColor", Color.Lerp(lamp, darkLamp, dark)); Shader.SetGlobalVector("_SkFireColor", fire); Shader.SetGlobalVector("_SkFill", Color.Lerp(Evening ? eveFill : fill, darkFill, dark));
         Shader.SetGlobalVectorArray("_SkCalm", calmLine); Shader.SetGlobalVectorArray("_SkCalmP", calmPower); Shader.SetGlobalVector("_SkLampOn", lampMapB ? GardenLight : Vector4.zero); if (lampMapB) Shader.SetGlobalTexture("_SkLampB", lampMapB);
         for (int i = 0; i < 8; i++) f[i] = fires != null && i < fires.Length && fires[i] ? new Vector4(fires[i].position.x, fires[i].position.y + .35f, fires[i].position.z, firePower[i] * (.85f + .15f * Mathf.Sin(t * 5 + i * 2))) : Vector4.zero;
         Shader.SetGlobalVectorArray("_SkFire", f); Shader.SetGlobalVectorArray("_SkRipple", ripples); if (player) Shader.SetGlobalVector("_SkPlayer", player.position); var c = Camera.main; if (c) Shader.SetGlobalVector("_SkCam", c.transform.position);
