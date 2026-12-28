@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -22,6 +23,7 @@ public class Duel : MonoBehaviour
     const float WakeAfter = 2.4f, LeaveTime = 5, RetryHint = 1.6f, FadeTime = .45f, Grace = 1;   // Grace: やり直しで、画面が明けてから攻撃を受けない秒数
 
     public Phase Now { get; private set; }
+    public event Action<Phase> PhaseChanged;
     float time, away, lit = 1;
     bool begun;                // 一度でも動き出したか
     bool early, stirring;      // いまの(負けた)戦いが小妖か / 小妖が片づいて、妖狐が目を覚ますところか
@@ -68,6 +70,8 @@ public class Duel : MonoBehaviour
         Now = p;
         time = away = 0;
         hud.Hint = null;
+        if (p == Phase.Skirmish || p == Phase.Fight) player.Combat.PrepareFight();
+        PhaseChanged?.Invoke(p);
     }
 
     void Win()

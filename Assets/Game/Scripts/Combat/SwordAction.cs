@@ -55,7 +55,7 @@ public abstract class SwordAction : PlayerAction
     // ひと振りにつき、同じ相手には1回だけ当てる
     void Sweep(in Cut c)
     {
-        c.Sweep(transform, gameObject, 1, hit, hits);
+        c.Sweep(transform, gameObject, Combat.DamageScale, hit, hits, Combat.PostureScale);
         foreach (var p in hits)
         {
             CombatFx.Hit(p, Combat.Sword.TipPoint - Combat.Sword.Middle, c.power > 1.2f);

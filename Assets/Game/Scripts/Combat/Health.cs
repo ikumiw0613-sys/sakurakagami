@@ -30,4 +30,14 @@ public class Health : MonoBehaviour, IDamageable
     {
         if (!Dead && amount > 0) Current = Mathf.Min(max, Current + amount);
     }
+
+    /// <summary>最大体力を更新する。増えた分を現在体力へも足すか選べる</summary>
+    public void SetMax(float value, bool healDelta = true)
+    {
+        float next = Mathf.Max(1, value);
+        float delta = next - max;
+        max = next;
+        if (!Dead && healDelta && delta > 0) Current += delta;
+        Current = Mathf.Min(Current, max);
+    }
 }
