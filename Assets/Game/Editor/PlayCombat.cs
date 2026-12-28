@@ -27,7 +27,7 @@ public static partial class PlayCombat
         EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
-        run = Has("-prologue") ? Opening() : Has("-gardenhint") ? Hint() : Has("-gardenlook") ? Look() : Has("-gardenstep") ? Close() : Has("-gardenwalk") ? Round() : Has("-garden") ? Stroll() : Has("-retry") ? Retry() : Has("-clothes") ? Clothes() : Has("-story") ? Has("-skip") ? Hurry() : Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
+        run = Has("-prologue") ? Opening() : Has("-progress") ? Progress() : Has("-gardenhint") ? Hint() : Has("-gardenlook") ? Look() : Has("-gardenstep") ? Close() : Has("-gardenwalk") ? Round() : Has("-garden") ? Stroll() : Has("-retry") ? Retry() : Has("-clothes") ? Clothes() : Has("-story") ? Has("-skip") ? Hurry() : Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
@@ -53,6 +53,7 @@ public static partial class PlayCombat
         p = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
         fox = UnityEngine.Object.FindFirstObjectByType<FoxBoss>();
         duel = UnityEngine.Object.FindFirstObjectByType<Duel>();
+        if (GameProgress.I) GameProgress.I.UseMemoryStore(true);
         p.Controls.scripted = true;
         duel.prologue.Choose(Has("-prologue") ? 0 : 1);   // ほかのテストは、第一章から始める
         duel.story.Off = !Has("-story") && !Has("-prologue");

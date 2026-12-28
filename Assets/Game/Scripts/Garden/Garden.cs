@@ -37,6 +37,7 @@ public class Garden : MonoBehaviour
     static readonly Color CrestTone = new Color(1.16f, .86f, .84f), AnswerTone = new Color(1.42f, 1.08f, .92f);
 
     public Stage Now { get; private set; }
+    public event Action<Stage> StageChanged;
     public Crossing Bridge { get; private set; }
     /// <summary>石戸が開いた割合</summary>
     public float DoorOpen { get; private set; }
@@ -126,6 +127,40 @@ public class Garden : MonoBehaviour
         stageTime = lost = 0;
         hintWait = 0;
         hintsHere = 0;
+        StageChanged?.Invoke(s);
+    }
+
+    /// <summary>セーブデータなどから、演出なしで指定段階の姿へ復元する</summary>
+    public void RestoreStage(Stage target)
+    {
+        if (target <= Now) return;
+        Now = target;
+        stageTime = 10;
+        lost = hintWait = 0;
+        hintsHere = 0;
+        if (target >= Stage.Crossed)
+        {
+            Bridge?.ForceDone();
+            foreach (var l in far)
+            {
+                l.wait = l.delay;
+                l.lit = 1;
+                Show(l);
+                if (followLamps != null && !followLamps.Contains(l.at)) followLamps.Add(l.at);
+            }
+            if (followLamps != null) player.Effects.lamps = followLamps.ToArray();
+        }
+        if (target >= Stage.Solved)
+        {
+            cordFall = 1;
+            if (cord) cord.gameObject.SetActive(false);
+        }
+        if (target == Stage.Lit)
+        {
+            crestFlow = 1;
+            DoorOpen = 1;
+            if (door) door.localPosition = doorAt + doorSlide;
+        }
     }
 
     // ---- 橋
