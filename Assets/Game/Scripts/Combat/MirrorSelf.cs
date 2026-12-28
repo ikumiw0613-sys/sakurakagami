@@ -11,13 +11,13 @@ public class MirrorSelf : MonoBehaviour
     public bool ReplayUnlocked { get; set; }
     CharacterController body;
 
-    const float Memory = 2.0f, Most = .75f;
+    const float Memory = 2.0f, Most = .75f, AnchorRest = .25f;
     static readonly Cut Plain = new Cut { state = "Iai", plane = -101, a0 = -100, a1 = 100, t0 = .045f, t1 = .135f, from = .05f, to = .15f, cancel = .4f, end = .62f, damage = 40, posture = 6, reach = 2.4f, angle = 85, lunge = 1.4f, stop = .05f, shake = 0, power = 1.1f };
 
     PlayerController player;
     readonly List<(float at, Cut cut)> past = new List<(float, Cut)>();
     readonly List<(Cut, float)> replay = new List<(Cut, float)>();
-    float clock;
+    float clock, lastAnchor = -9;
 
     /// <summary>奥義と断妖のあいだ、残っている鏡影をその場に止めておく(寿命も進まない)</summary>
     public bool Still { get; set; }
@@ -32,8 +32,8 @@ public class MirrorSelf : MonoBehaviour
             return best;
         }
     }
-    /// <summary>歩ける物と壁の層。敵とつぐみは含まない</summary>
-    public int Solid => ~((1 << gameObject.layer) | (1 << 2) | (1 << Cut.FoeLayer));
+    /// <summary>歩ける物と壁の層(Layers.Unseen の幻の橋や見えない壁も含む)。敵とつぐみは含まない</summary>
+    public int Solid => ~((1 << gameObject.layer) | (1 << Cut.FoeLayer));
 
     void Awake()
     {
@@ -49,16 +49,18 @@ public class MirrorSelf : MonoBehaviour
             || hit.normal.y < Mathf.Cos(body.slopeLimit * Mathf.Deg2Rad)) return false;
         floor.y = hit.point.y;
         float r = body.radius;
-        return !Physics.CheckCapsule(floor + Vector3.up * (r + .12f),
+        return !Physics.CheckCapsule(floor + Vector3.up * (r + .20f),
             floor + Vector3.up * (body.height - r), r * .92f, Solid, QueryTriggerInteraction.Ignore);
     }
 
     public void Anchor()
     {
-        if (Still || player.Controls.Muted || player.Combat.Health.Dead || !player.Motor.OnGround || player.Motor.Path.HasValue
+        if (Still || clock - lastAnchor < AnchorRest || player.Controls.Muted || player.Combat.Health.Dead || !player.Motor.OnGround || player.Motor.Path.HasValue
             || player.Action is HurtAction || player.Action is DownAction || player.Action is FlipAction
+            || player.Action is SlashAction || player.Action is IaiAction
             || !Standable(transform.position, out var at)) return;
         Clear(true);
+        lastAnchor = clock;
         images[0].Appear(at, transform.rotation, null, null, this, Solid);
         SakuraWorld.Ripple(at, 1.6f);
         CombatSound.Play("mirror", .7f);
@@ -151,6 +153,7 @@ public class MirrorSelf : MonoBehaviour
     public void Clear(bool quiet)
     {
         Still = false;
+        lastAnchor = -9;
         past.Clear();
         foreach (var i in images) i.Scatter(quiet);
     }

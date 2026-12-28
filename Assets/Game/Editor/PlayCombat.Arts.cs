@@ -73,6 +73,15 @@ public static partial class PlayCombat
         controls.script.flip = true;
         yield return 3;
         Check("戦闘中も手動で交換し攻撃しない", p.Combat.Armed && Vector3.Distance(P, start) < .3f && mirror.Count == 1 && !mirror.Latest.Striking && Mathf.Approximately(fox.Health, hp), Now);
+        // 幻の橋(Layers.Unseen)の上でも橋面へ正しく置け、水中へ抜けないこと
+        var g = UnityEngine.Object.FindFirstObjectByType<Garden>();
+        var onBridge = Vector3.Lerp(g.bridgeA, g.bridgeB, .5f) + Vector3.up * .05f;
+        p.Motor.Warp(onBridge);
+        yield return 16;
+        controls.script.anchor = true;
+        yield return 3;
+        var bridgeImage = mirror.Latest;
+        Check("幻の橋の上で橋面へ置ける", bridgeImage && Mathf.Abs(bridgeImage.transform.position.y - P.y) < .15f, $"playerY {P.y:F3} imgY {(bridgeImage ? bridgeImage.transform.position.y.ToString("F3") : "-")}");
         p.Combat.Revive();
         Check("復帰で消去", mirror.Count == 0, Now);
     }
