@@ -25,7 +25,9 @@ public class PlayerControls : MonoBehaviour
     public bool Peaceful { get; set; }
     /// <summary>このフレームに「調べる」が押されたか(Peaceful のときだけ)</summary>
     public bool Touched { get; private set; }
-    int face = -1, muted = -9, mutedFace = -1;
+    int face = -1, muted = -9, mutedFace = -1, pad = -1;
+    float rest;   // スティックがまん中にとどまった秒数
+    const float Drift = .18f;   // これより小さい傾きは、軸のずれとみなす
 
     /// <summary>起動画面(HTML)の「視点の速さ」から呼ばれる</summary>
     public void SetSensitivity(float v) => sensitivity = v;
@@ -111,10 +113,14 @@ public class PlayerControls : MonoBehaviour
         c.zoom = Mathf.Clamp(m.scroll.ReadValue().y, -1, 1);
     }
 
-    static void ReadPad(ref PlayerCommands c, Gamepad g, float dt)
+    void ReadPad(ref PlayerCommands c, Gamepad g, float dt)
     {
         if (g == null) return;
-        var s = g.leftStick.ReadValue();
+        // 軸がずれた機器や、つないだ時から倒れたままの機器で、視点が回り続けないようにする。両方のスティックがまん中に 0.2 秒とどまるまでは使わない(つないだ直後の1コマは、倒れていても 0 と届く)
+        Vector2 s = g.leftStick.ReadValue(), r = g.rightStick.ReadValue();
+        if (pad != g.deviceId) { pad = g.deviceId; rest = 0; }
+        if (rest < .2f) rest = s.magnitude < Drift && r.magnitude < Drift ? rest + Mathf.Min(dt, .04f) : 0;
+        if (rest < .2f) s = r = Vector2.zero;
         if (s.sqrMagnitude > .03f) c.move = s;
         c.dash |= g.rightTrigger.isPressed;
         c.step |= g.rightTrigger.wasPressedThisFrame;
@@ -128,6 +134,6 @@ public class PlayerControls : MonoBehaviour
         c.finish |= g.buttonNorth.wasPressedThisFrame;
         c.ultimate |= g.leftTrigger.wasPressedThisFrame;
         c.jump |= g.buttonSouth.wasPressedThisFrame;
-        c.look += g.rightStick.ReadValue() * 150 * dt;
+        if (r.magnitude > Drift) c.look += r.normalized * ((r.magnitude - Drift) / (1 - Drift) * 150 * dt);
     }
 }

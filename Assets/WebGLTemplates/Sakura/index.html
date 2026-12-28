@@ -41,9 +41,10 @@ dl { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 1
     <div class="set" id="from"><span>始める章</span><div class="seg" id="n"><button data-n="0">序章</button><button data-n="1">第一章</button></div></div>
     <div class="set"><span>衣装</span><div class="seg" id="o"><button data-o="1">桜の和装</button><button data-o="0">旅の服</button></div></div>
     <div class="set"><span>画質</span><div class="seg" id="q"><button data-q="0">軽い</button><button data-q="1">標準</button><button data-q="2">高</button><button data-q="3">最高</button></div></div>
+    <div class="set"><span>マウスの固定</span><div class="seg" id="h"><button data-h="1">する</button><button data-h="0">しない(リモート用)</button></div></div>
     <div class="set"><label for="sens">視点の速さ</label><input id="sens" type="range" min=".04" max=".28" step=".01"></div>
     <button class="help" id="help" aria-expanded="false" aria-controls="keys">操作を見る</button>
-    <dl id="keys"><div><dt>WASD</dt><dd>移動</dd></div><div><dt>左クリック</dt><dd>斬る(5段)。長押しで居合</dd></div><div><dt>右クリック</dt><dd>防御。当たる直前なら弾き</dd></div><div><dt>F</dt><dd>鏡転(見切ると残る鏡影と入れ替わる)</dd></div><div><dt>E / Q</dt><dd>しらべる(序章)、断妖(霊障を崩したとき) / 奥義(紋が5枚)</dd></div><div><dt>Shift / C</dt><dd>瞬歩、長押しでダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>ホイール押し、X</dt><dd>ロックオン、抜刀・納刀</dd></div><div><dt>J、K、Tab</dt><dd>斬る、弾く、ロックオン(キー操作)</dd></div><div><dt>T</dt><dd>着替える</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
+    <dl id="keys"><div><dt>WASD</dt><dd>移動</dd></div><div><dt>左クリック</dt><dd>斬る(5段)。長押しで居合</dd></div><div><dt>右クリック</dt><dd>防御。当たる直前なら弾き</dd></div><div><dt>F</dt><dd>鏡転(見切ると残る鏡影と入れ替わる)</dd></div><div><dt>E / Q</dt><dd>のぞきこむ(序章)、断妖(霊障を崩したとき) / 奥義(紋が5枚)</dd></div><div><dt>Shift / C</dt><dd>瞬歩、長押しでダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>ホイール押し、X</dt><dd>ロックオン、抜刀・納刀</dd></div><div><dt>J、K、Tab</dt><dd>斬る、弾く、ロックオン(キー操作)</dd></div><div><dt>T</dt><dd>着替える</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
   </div></main>
 <div id="err" role="alert"></div>
 <script>
@@ -75,12 +76,41 @@ let chapter = Math.round(num('ch', 0, 0, 1)), begun = false;
 const from = v => { chapter = +v; document.querySelectorAll('#n button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n == chapter)); game && game.SendMessage('Prologue', 'Choose', chapter) };
 $('n').onclick = e => { const v = e.target.dataset.n; if (v && !begun) from(v) }; window.onChapter = v => store.set('ch', v); from(chapter);
 const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
-const lock = async () => { try { await $('c').requestPointerLock(); if (!playing) return unlock(); } catch { } };   // 固定できない環境でも、マウスを動かせば見回せる
+// マウスの固定: 1=する 0=しない(リモートデスクトップ向け)
+let held = Math.round(num('hold', 1, 0, 1)); const hold = v => { held = +v; store.set('hold', held); document.querySelectorAll('#h button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h == held)) };
+$('h').onclick = e => { const v = e.target.dataset.h; if (v) hold(v) }; hold(held);
+const lock = async () => { if (!held) return; try { await $('c').requestPointerLock(); if (!playing) return unlock(); } catch { } };   // 固定できない環境でも、マウスを動かせば見回せる
 function start() { if (!game) return; if (!begun) { begun = true; from(chapter); $('from').style.display = 'none' } playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
 function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
+// リモートデスクトップなどでは、固定したマウスを画面の中央へ戻せず、中央からのずれが「動き」として届き続けて視点が回る。
+// かけ離れた動きや、同じ大きな動きの繰り返しは Unity に渡さない。続くようなら、マウスを固定しない遊び方へ切り替える
+{
+  let level = 0, last = 0, frame = 16.7, before = 0, px = 0, py = 0, same = 0, strays = [], mx = -1, my = 0, steering = false; window.strayMoves = 0;
+  addEventListener('mousemove', e => {
+    if (!playing || steering) return; mx = e.clientX; my = e.clientY;
+    const now = performance.now(), x = e.movementX, y = e.movementY, m = Math.hypot(x, y); level *= Math.exp(-(now - last) / 120); last = now;
+    same = m > .2 * Math.min(innerWidth, innerHeight) && Math.hypot(x - px, y - py) < .3 * m ? same + 1 : 0; px = x; py = y;
+    if (m > 120 * Math.max(1, frame / 16.7) + 3 * level || same > 1) {
+      strayMoves++; level = 0; e.stopImmediatePropagation(); strays = strays.filter(t => now - t < 1500); strays.push(now);
+      if (strays.length > 5 && document.pointerLockElement) { hold(0); unlock() }
+      return;
+    }
+    level = Math.max(level, m);
+  }, true);
+  document.addEventListener('mouseleave', () => mx = -1);
+  // 固定しないときは、画面の端に寄せているあいだ、そちらへ視点を回し続ける
+  const push = (p, size) => { const a = Math.min(size * .12, 110), v = p < a ? p / a - 1 : p > size - a ? 1 - (size - p) / a : 0; return v * Math.abs(v) };
+  const beat = t => {
+    const dt = Math.min(t - before, 100); if (before) frame += (dt - frame) * .1; before = t; requestAnimationFrame(beat);
+    if (!playing || held || document.pointerLockElement || mx < 0) return;
+    const k = 130 / sens * dt / 1000, x = push(mx, innerWidth) * k, y = push(my, innerHeight) * k * .4;
+    if (Math.abs(x) + Math.abs(y) < .5) return;
+    steering = true; $('c').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: mx, clientY: my, movementX: Math.round(x), movementY: Math.round(y) })); steering = false;
+  }; requestAnimationFrame(beat);
+}
 $('help').onclick = () => { const on = $('title').classList.toggle('helping'); $('help').setAttribute('aria-expanded', on); $('help').textContent = on ? '操作を閉じる' : '操作を見る' };
 $('go').onclick = start; document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (on && !playing) return unlock();   // 固定が間に合う前に止めた場合
-  game && game.SendMessage('Tsugumi', 'SetLocked', on ? 1 : 0); if (!on) pause() }); $('c').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); if (playing && !document.pointerLockElement) lock() }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }); addEventListener('keydown', e => { if (e.code === 'Escape') pause(); if (playing && ['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault() }); $('c').addEventListener('contextmenu', e => e.preventDefault());
+  game && game.SendMessage('Tsugumi', 'SetLocked', on ? 1 : 0); if (!on && held) pause() }); $('c').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); if (playing && !document.pointerLockElement) lock() }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }); addEventListener('keydown', e => { if (e.code === 'Escape') pause(); if (playing && ['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault() }); $('c').addEventListener('contextmenu', e => e.preventDefault());
 // 操作の説明は、会話が終わって動けるようになってから14秒だけ出す(報告は1秒に4回)
 let keysFor = 14000; window.onSakura = s => { $('fps').textContent = s.fps ? Math.round(s.fps) + ' fps' : ''; if (s.playing && s.quality < q) { q = s.quality; store.set('q', q); document.querySelectorAll('#q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q == q)) }   // 遅くて自動で下がった画質を、次からも使う
   const show = s.playing && s.state !== 'Talk' && keysFor > 0; if (show) keysFor -= 250; document.querySelector('.keys').style.opacity = show ? 1 : 0 };
