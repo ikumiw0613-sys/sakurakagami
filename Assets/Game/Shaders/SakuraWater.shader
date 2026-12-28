@@ -39,7 +39,7 @@ Shader "Sakura/Water"
                 float3 under = SampleSceneColor(ruv); float dep = th * saturate(v.y + .05); under *= exp(-dep * _Absorb * (1 - _Shallow.rgb)); under = lerp(under, _Deep.rgb, 1 - exp(-dep * _Absorb * .55));
                 float2 rfl = float2(uv.x, 1 - uv.y) + float2(n.x, -abs(n.y) * 1.8) * .16 / (1 + d * .025); float3 R = SAMPLE_TEXTURE2D(_SkReflection, sampler_SkReflection, rfl).rgb;
                 float nv = saturate(dot(N, v)); float fr = .08 + .92 * pow(1 - nv, 2.6); fr = saturate(fr * 1.12) * _Refl; under *= lerp(1, float3(.10, .05, .07), _SkDark); fr = lerp(fr, .30 + .70 * fr, _SkDark); fr = lerp(fr, .72 + .28 * fr, _SkStill); fr = lerp(fr, .46 + .54 * fr, calm); under *= 1 - .72 * calm; float3 c = lerp(under, R * lerp(float3(.86, .93, 1.06), float3(1.02, .92, .95), _SkDark), fr);   // 闇では水が黒い鏡になる
-                Light L = GetMainLight(TransformWorldToShadowCoord(i.wp)); float3 N3 = normalize(float3(n.x * 2.2, 1, n.y * 2.2)); float g = pow(saturate(dot(N3, normalize(L.direction + v))), 260); c += L.color * smoothstep(.45, .8, g) * .55 * L.shadowAttenuation;
+                Light L = GetMainLight(TransformWorldToShadowCoord(i.wp)); float sh = lerp(L.shadowAttenuation, 1, GetMainLightShadowFade(i.wp)); c *= lerp(.76, 1, sh); float3 N3 = normalize(float3(n.x * 2.2, 1, n.y * 2.2)); float g = pow(saturate(dot(N3, normalize(L.direction + v))), 260); c += L.color * smoothstep(.45, .8, g) * .55 * sh;
                 float edge = (1 - smoothstep(.0, .055, th)) * smoothstep(.30, .62, Noise(p * .5 + t * .015).g + .12); c += _SkSky.rgb * edge * .35;
                 if (_Foam > 0)
                 {   // 岩に当たって立つ白波と、流れに引き伸ばされた筋。瀬(x,z,半径,強さ は _Flow.zw を中心)では広く泡立つ

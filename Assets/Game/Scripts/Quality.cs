@@ -16,7 +16,7 @@ public class Quality : MonoBehaviour
     public void SetLevel(int l) { strain = 0; Apply(l); }
     void Apply(int l)
     {
-        rest = 2.5f; level = Mathf.Clamp(l, 0, 3); var a = asset; if (a) { a.renderScale = Scale[level] * Mathf.Pow(.85f, strain); a.shadowDistance = new[] { 18f, 40f, 62f, 75f }[level]; a.shadowCascadeCount = new[] { 1, 2, 2, 4 }[level]; a.mainLightShadowmapResolution = new[] { 512, 2048, 2048, 4096 }[level]; a.cascade2Split = level == 2 ? .12f : .25f; }   // 「高」は遠くまで影を出すので、細かい方の範囲を足もとの約7mに絞る
+        rest = 2.5f; level = Mathf.Clamp(l, 0, 3); var a = asset; if (a) { a.renderScale = Scale[level] * Mathf.Pow(.85f, strain); a.shadowDistance = new[] { 22f, 40f, 62f, 75f }[level]; a.shadowCascadeCount = new[] { 1, 2, 2, 4 }[level]; a.mainLightShadowmapResolution = new[] { 512, 2048, 2048, 4096 }[level]; a.cascade2Split = level == 2 ? .12f : .25f; }   // 「高」は遠くまで影を出すので、細かい方の範囲を足もとの約7mに絞る
         reflection.every = level == 0 ? 2 : 1; reflection.scale = new[] { .3f, .42f, .6f, .85f }[level]; scatter.distScale = new[] { .45f, .7f, 1f, 1.4f }[level]; scatter.coarse = new[] { 2.5f, 1.5f, 1f, .7f }[level]; foreach (var o in others) { o.distScale = scatter.distScale; o.coarse = scatter.coarse; } foreach (var g in highOnly) if (g) g.SetActive(level > 0); mirror.GetUniversalAdditionalCameraData().renderShadows = level > 2; cam.GetUniversalAdditionalCameraData().antialiasing = level > 0 ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.FastApproximateAntialiasing;
     }
 #if UNITY_WEBGL && !UNITY_EDITOR
