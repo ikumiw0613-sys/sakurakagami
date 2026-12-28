@@ -18,6 +18,8 @@ public class GameProgress : MonoBehaviour
     public Wardrobe wardrobe;
     [Tooltip("false にすると保存先へ読み書きせず、メモリ上だけで動かす")]
     public bool persist = true;
+    [Tooltip("加護・衣装の解放・収集物を使うか。false なら、進み具合と戦績の保存だけが働く")]
+    public bool rewards = false;
 
     public ProgressState State { get; private set; }
     public float FightTime { get; private set; }
@@ -31,7 +33,7 @@ public class GameProgress : MonoBehaviour
         I = this;
         if (player && player.GetComponent<Health>() is Health h) baseMaxHealth = h.max;
         bool usePrefs = persist && !Application.isBatchMode;
-        Bind(new ProgressState(usePrefs ? (ISaveStore)new PrefsStore() : new MemoryStore()), load: usePrefs);
+        Bind(Fresh(usePrefs ? (ISaveStore)new PrefsStore() : new MemoryStore()), load: usePrefs);
     }
 
     void Start()
@@ -54,11 +56,14 @@ public class GameProgress : MonoBehaviour
         FightTime += Time.deltaTime;
     }
 
+    /// <summary>このゲームで使う設定の、まっさらな状態。報酬を使わないときは、定義を空にして何も付かないようにする</summary>
+    public ProgressState Fresh(ISaveStore store) => new ProgressState(store, rewards ? null : new ProgressCatalog());
+
     /// <summary>保存先や状態を差し替える(自動テストやセーブスロット切替用)</summary>
     public void Bind(ProgressState next, bool load = false)
     {
         if (State != null) State.StatsChanged -= OnStatsChanged;
-        State = next ?? new ProgressState(new MemoryStore());
+        State = next ?? Fresh(new MemoryStore());
         State.StatsChanged += OnStatsChanged;
         if (load) State.Load();
         if (subscribed) ApplyToScene(restoreWorld: load, healDelta: load);
@@ -68,7 +73,7 @@ public class GameProgress : MonoBehaviour
     public void UseMemoryStore(bool reset = true)
     {
         persist = false;
-        Bind(new ProgressState(new MemoryStore()), load: false);
+        Bind(Fresh(new MemoryStore()), load: false);
         if (reset) ResetFightTracking();
         ApplyToScene(restoreWorld: false, healDelta: false);
     }
