@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -36,6 +37,15 @@ public class PlayerCombat : MonoBehaviour
     public bool HoldingDash { get; private set; }
     /// <summary>戦いから離れて落ち着いているか(自動で納刀する)</summary>
     public bool Calm => clock > calmAt && !Foe.AnyFighting;
+    /// <summary>加護による補正(既定は等倍・加算0)</summary>
+    public float DamageScale { get; private set; } = 1;
+    public float PostureScale { get; private set; } = 1;
+    public float StartCrest { get; private set; }
+    public float CrestGainScale { get; private set; } = 1;
+    public float ParryBonus { get; private set; }
+    public float HealBonus { get; private set; }
+    /// <summary>敵の攻撃を受けた・しのいだ結果を通知する(被弾数や戦績の集計用)</summary>
+    public event Action<HitResult> Received;
 
     PlayerController player;
     DodgeAction dodge;
@@ -137,7 +147,21 @@ public class PlayerCombat : MonoBehaviour
     public void UseFlip() => flipAt = -9;
     public void UseFinish() => finishAt = -9;
     public void UseUltimate() { ultimateAt = -9; Crest = 0; }
-    public void Gain(float amount) => Crest = Mathf.Min(CrestMost, Crest + amount);
+    public void Gain(float amount) => Crest = Mathf.Min(CrestMost, Crest + amount * CrestGainScale);
+    public void ApplyStats(in PlayerStats stats)
+    {
+        DamageScale = stats.damageScale;
+        PostureScale = stats.postureScale;
+        StartCrest = stats.startCrest;
+        CrestGainScale = stats.crestGainScale;
+        ParryBonus = stats.parryBonus;
+        HealBonus = stats.healBonus;
+    }
+    /// <summary>戦いの始まりに、加護で決まった初期の桜の紋を灯す</summary>
+    public void PrepareFight()
+    {
+        if (StartCrest > 0 && Crest < StartCrest) Crest = StartCrest;
+    }
     /// <summary>つぐみの時間。見せ場で止まっている間は進まない</summary>
     public float Clock => clock;
     public float Since(float at) => clock - at;
@@ -191,6 +215,13 @@ public class PlayerCombat : MonoBehaviour
     /// <summary>敵の攻撃が当たる瞬間に呼ばれ、どうしのいだかを返す</summary>
     public HitResult Receive(in Damage d)
     {
+        var r = ReceiveCore(d);
+        if (r != HitResult.None) Received?.Invoke(r);
+        return r;
+    }
+
+    HitResult ReceiveCore(in Damage d)
+    {
         if (Health.Dead || clock < safeUntil) return HitResult.None;
         Worry();
         var from = d.source ? d.source.transform.position : d.point;
@@ -203,9 +234,9 @@ public class PlayerCombat : MonoBehaviour
         if (player.Action == guard && !d.unblockable && facing)
         {
             float since = clock - guardAt;
-            if (since <= parryWindow)
+            if (since <= parryWindow + ParryBonus)
             {
-                bool perfect = since <= perfectWindow;
+                bool perfect = since <= perfectWindow + ParryBonus * .5f;
                 Parry(d, perfect);
                 return perfect ? HitResult.Perfect : HitResult.Parried;
             }
@@ -256,7 +287,7 @@ public class PlayerCombat : MonoBehaviour
         CombatFx.Petals(Sword.Middle, -d.direction, 46, 5);
         CombatFx.Flash(Sword.Middle, 2.4f);
         counterUntil = clock + CounterTime;
-        Health.Heal(8);   // うまくしのぐほど立て直せる
+        Health.Heal(8 + HealBonus);   // うまくしのぐほど立て直せる
         CombatHud.Say(CombatHud.Word.Perfect);
     }
 
@@ -268,7 +299,7 @@ public class PlayerCombat : MonoBehaviour
         CombatFx.Petals(transform.position + Vector3.up, -transform.forward, 70, 4);
         CombatSound.Play("evade", .9f);
         counterUntil = clock + CounterTime + .3f;
-        Health.Heal(8);
+        Health.Heal(8 + HealBonus);
         CombatHud.Say(CombatHud.Word.Evade);
     }
 
@@ -279,7 +310,7 @@ public class PlayerCombat : MonoBehaviour
         player.CancelAction();
         player.Anim.Play(PlayerAnimation.Locomotion, .05f);
         attackAt = stepAt = guardAt = flipAt = finishAt = ultimateAt = counterUntil = -9;
-        Crest = 0;
+        Crest = StartCrest;
         relock = false;
         Mirror.Clear(true);
         safeUntil = clock + 1;

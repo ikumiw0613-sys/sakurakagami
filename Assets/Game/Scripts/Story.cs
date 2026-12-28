@@ -36,6 +36,7 @@ public class Story : MonoBehaviour
     public bool JustEnded => endFrame == Time.frameCount;
     public string Scene { get; private set; }
     public int Index { get; private set; }
+    public event Action<string> SceneFinished;
 
     readonly HashSet<string> told = new HashSet<string>();
     readonly List<Line> lines = new List<Line>();
@@ -125,8 +126,10 @@ public class Story : MonoBehaviour
         Reflect(false);
         hud.Fade = black = 0;
         player.View.Behind();
+        var ended = Scene;
         var then = done;
         done = null;
+        if (!string.IsNullOrEmpty(ended)) SceneFinished?.Invoke(ended);
         then?.Invoke();
     }
 

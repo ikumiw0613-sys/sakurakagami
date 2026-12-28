@@ -13,6 +13,8 @@ public class Wardrobe : MonoBehaviour
 {
     /// <summary>服ごとのモデル。0 は本体そのもの</summary>
     public Vrm10Instance[] looks;
+    /// <summary>服ごとの解放ID(空なら最初から着られる)</summary>
+    public string[] unlockIds;
     public int worn;
     public MirrorImage[] images;
     /// <summary>水の中のつぐみの体。服ごとに1組</summary>
@@ -45,10 +47,19 @@ public class Wardrobe : MonoBehaviour
 
     void Start() => SetOutfit(worn);
 
+    /// <summary>番号 n の服が解放済みか(解放IDが未設定なら常に true)</summary>
+    public bool CanWear(int n)
+    {
+        if (looks == null || n < 0 || n >= looks.Length) return false;
+        if (unlockIds == null || n >= unlockIds.Length || string.IsNullOrEmpty(unlockIds[n])) return true;
+        return !GameProgress.I || GameProgress.I.State == null || GameProgress.I.State.IsOutfitUnlocked(unlockIds[n]);
+    }
+
     /// <summary>服を替える。起動画面(HTML)の SendMessage からも呼ばれる</summary>
     public void SetOutfit(int n)
     {
         n = Mathf.Clamp(n, 0, looks.Length - 1);
+        if (!CanWear(n)) return;
         bool changed = n != worn;
         worn = n;
         for (int i = 0; i < looks.Length; i++)
@@ -91,7 +102,14 @@ public class Wardrobe : MonoBehaviour
     void Update()
     {
         var k = Keyboard.current;
-        if (k != null && k.tKey.wasPressedThisFrame && !player.Controls.scripted) SetOutfit((worn + 1) % looks.Length);
+        if (k != null && k.tKey.wasPressedThisFrame && !player.Controls.scripted)
+        {
+            for (int i = 1; i <= looks.Length; i++)
+            {
+                int next = (worn + i) % looks.Length;
+                if (CanWear(next)) { SetOutfit(next); break; }
+            }
+        }
     }
 #endif
 }

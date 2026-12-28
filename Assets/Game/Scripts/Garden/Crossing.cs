@@ -27,6 +27,13 @@ public class Crossing
     /// <summary>歩かずに位置が飛んだ、話や戦いが始まったなど。前の位置とはつなげない</summary>
     public void Drop() => Valid = joined = false;
 
+    /// <summary>保存データの復元などで、橋を渡り終えた状態へそろえる</summary>
+    public void ForceDone()
+    {
+        Reached = Sections;
+        Done = Valid = true;
+    }
+
     /// <param name="s">入口からの距離</param>
     /// <param name="on">橋の床に立っているか</param>
     /// <param name="aground">橋でなくても、どこかに立っているか(空中なら false)</param>
