@@ -25,6 +25,7 @@ public class MirrorImage : MonoBehaviour
     }
 
     public bool Alive { get; private set; }
+    public bool Anchored { get; private set; }
     public bool Striking => Alive && next <= cuts.Count && stage != Stage.Stay;
     public float Born { get; private set; }
 
@@ -61,14 +62,16 @@ public class MirrorImage : MonoBehaviour
         owner = from;
         block = wallMask;
         cuts.Clear();
-        cuts.AddRange(replay);
+        Anchored = replay == null;
+        if (!Anchored) cuts.AddRange(replay);
         next = 0;
         shown = 0;
         Born = Time.time;
         Alive = true;
         Show(true);
-        Go(Stage.Glide);
-        animator.Play("Step", 0, 0);
+        stage = Anchored ? Stage.Stay : Stage.Glide;
+        time = 0;
+        animator.Play(Anchored ? PlayerAnimation.Locomotion : "Step", 0, 0);
         Tint();
     }
 
@@ -76,6 +79,7 @@ public class MirrorImage : MonoBehaviour
     public void Scatter(bool quiet = false)
     {
         if (!Alive) return;
+        Anchored = false;
         Alive = false;
         Show(false);
         if (!quiet) CombatFx.Petals(transform.position + Vector3.up, Vector3.up, 36, 3);
@@ -178,6 +182,11 @@ public class MirrorImage : MonoBehaviour
         if (dt <= 0) return;
         time += dt;
         shown += dt;
+        if (Anchored)
+        {
+            if (shown - dt <= Fade) Tint();
+            return;
+        }
         if (stage == Stage.Glide)
         {
             Aim(1 - Mathf.Exp(-20 * dt));
@@ -218,7 +227,7 @@ public class MirrorImage : MonoBehaviour
     // 現れるときと消えるときは、下から水が満ちるように
     void Tint()
     {
-        float gone = stage == Stage.Stay ? Mathf.Clamp01((time - Linger + .7f) / .7f) : 0;
+        float gone = !Anchored && stage == Stage.Stay ? Mathf.Clamp01((time - Linger + .7f) / .7f) : 0;
         look.SetFloat("_Show", Mathf.Clamp01(shown / Fade) * (1 - gone));
         look.SetFloat("_Foot", transform.position.y);
         foreach (var s in skins) s.SetPropertyBlock(look);

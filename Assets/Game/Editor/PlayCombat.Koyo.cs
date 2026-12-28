@@ -70,6 +70,7 @@ public static partial class PlayCombat
         yield return 40;
 
         // 斬り込み: 受けない、防ぐ、弾く、完全弾き、見切る
+        p.Combat.Mirror.ReplayUnlocked = false;   // 鏡影が目覚める前の状態
         foreach (var (name, at, want, loss) in new[] { ("受けない", 9f, "Hit", 9f), ("防ぐ", 0f, "Guard", 1.8f), ("弾く", .53f, "Parry", 0f), ("完全弾き", .58f, "Perfect", 0f), ("見切る", .60f, "Evade", 0f) })
         {
             foreach (var w in Meet(1, 3)) yield return w;
@@ -92,7 +93,7 @@ public static partial class PlayCombat
             yield return 6;
             Shot("koyo_" + got);
             Check("斬り込みを" + name, got == want && Mathf.Abs(100 - Hp - loss) < .1f, $"{got} 体力 {Hp:F1} {K[0].Now} 霊障 {K[0].Posture:F0}");
-            if (want == "Evade") Check("見切ると鏡影が残り、小妖を狙う", p.Combat.Mirror.Count == 1, $"{p.Combat.Mirror.Count}体");
+            if (want == "Evade") Check("初期状態の見切りで鏡影を自動生成しない", p.Combat.Mirror.Count == 0, $"{p.Combat.Mirror.Count}体");
             yield return 40;
         }
 

@@ -53,7 +53,7 @@ public static partial class PlayCombat
         c0 = new Crossing(L); Run(c0, 0, 6, .1f); Run(c0, 6, 3, .1f); Run(c0, 3, L, .1f); Check("判定: 引き返しても続けられる", c0.Done, $"{c0.Reached}");
 
         yield return 60; Enter(); yield return 60; var cam = p.View.cam;
-        Check("水庭は1つ、橋も1つ", Object.FindObjectsByType<Garden>(FindObjectsSortMode.None).Length == 1 && Named("garden_bridge") == 1 && Named("garden_gate") == 3 && Named("hokora") == 5,   // 1つは序章の里の社
+        Check("水庭は1つ、橋も1つ", Object.FindObjectsByType<Garden>(FindObjectsSortMode.None).Length == 1 && Named("garden_bridge") == 1 && Named("garden_gate") == 3 && Named("hokora") == 6,   // 1つは序章の里の社
              $"橋 {Named("garden_bridge")} 鳥居 {Named("garden_gate")} 祠 {Named("hokora")}");
         int leak = 0; foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (r.name == "garden_bridge" || r.name.StartsWith("水に映る紋")) { if (r.gameObject.layer != Layers.MirrorOnly || r.GetComponent<Collider>() || r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) leak++; }
         var refl = Object.FindFirstObjectByType<PlanarReflection>(); Check("橋と紋は映り込みだけ", leak == 0 && (cam.cullingMask & 1 << Layers.MirrorOnly) == 0 && (refl.mirror.cullingMask & 1 << Layers.MirrorOnly) != 0, $"{leak}");

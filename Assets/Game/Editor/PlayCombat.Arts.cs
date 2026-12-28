@@ -25,6 +25,68 @@ public static partial class PlayCombat
         p.Controls.script.move = Vector2.zero;
     }
 
+    static IEnumerator<int> MirrorBasics()
+    {
+        yield return 60;
+        Find();
+        duel.wake = 0;
+        fox.Passive = true;
+        yield return 30;
+        var mirror = p.Combat.Mirror;
+        mirror.ReplayUnlocked = false;
+        var controls = p.Controls;
+        var start = P;
+        controls.script.flip = true;
+        yield return 2;
+        Check("空の鏡転では動かない", mirror.Count == 0 && Now != "FlipAction", Now);
+        controls.script.anchor = true;
+        yield return 2;
+        var image = mirror.Latest;
+        Check("納刀したまま一体残す", image && image.Anchored && !image.Striking && !p.Combat.Armed, Now);
+        if (!image) yield break;
+        controls.script.move = Vector2.right;
+        yield return 32;
+        controls.script.move = Vector2.zero;
+        yield return 300;
+        var away = P;
+        Check("時間で消えず追従しない", image.Alive && !image.Striking && Vector3.Distance(image.transform.position, start) < .2f && Vector3.Distance(away, start) > .5f, Now);
+        Shot("mirror_anchor");
+        controls.script.flip = true;
+        yield return 3;
+        Check("探索中の鏡転で抜刀しない", Vector3.Distance(P, start) < .2f && Vector3.Distance(image.transform.position, away) < .2f && !p.Combat.Armed, Now);
+        yield return 55;
+        controls.script.flip = true;
+        yield return 4;
+        Check("同じ鏡影と往復", Vector3.Distance(P, away) < .2f && mirror.Count == 1, Now);
+        yield return 25;
+        controls.script.anchor = true;
+        yield return 3;
+        Check("置き直しても一体だけ", mirror.Count == 1 && Vector3.Distance(P, mirror.Latest.transform.position) < .2f, Now);
+        foreach (var w in Evaded(0)) yield return w;
+        Check("見切りで自動生成しない", CombatTime.Slowed && mirror.Count == 0, Now);
+        yield return 90;
+        controls.script.anchor = true;
+        yield return 3;
+        start = P;
+        float hp = fox.Health;
+        p.Motor.Warp(start + Vector3.left * 1.5f);
+        yield return 60;
+        controls.script.flip = true;
+        yield return 3;
+        Check("戦闘中も手動で交換し攻撃しない", p.Combat.Armed && Vector3.Distance(P, start) < .3f && mirror.Count == 1 && !mirror.Latest.Striking && Mathf.Approximately(fox.Health, hp), Now);
+        // 幻の橋(Layers.Unseen)の上でも橋面へ正しく置け、水中へ抜けないこと
+        var g = UnityEngine.Object.FindFirstObjectByType<Garden>();
+        var onBridge = Vector3.Lerp(g.bridgeA, g.bridgeB, .5f) + Vector3.up * .05f;
+        p.Motor.Warp(onBridge);
+        yield return 16;
+        controls.script.anchor = true;
+        yield return 3;
+        var bridgeImage = mirror.Latest;
+        Check("幻の橋の上で橋面へ置ける", bridgeImage && Mathf.Abs(bridgeImage.transform.position.y - P.y) < .15f, $"playerY {P.y:F3} imgY {(bridgeImage ? bridgeImage.transform.position.y.ToString("F3") : "-")}");
+        p.Combat.Revive();
+        Check("復帰で消去", mirror.Count == 0, Now);
+    }
+
     static IEnumerator<int> Arts()
     {
         yield return 60;
@@ -62,6 +124,7 @@ public static partial class PlayCombat
         yield return 40;
 
         // 鏡影
+        mirror.ReplayUnlocked = true;   // 解放後の再現攻撃も検証する
         foreach (var w in Evaded(3)) yield return w;
         Check("見切ると鏡影が残る", mirror.Count == 1 && CombatTime.Slowed && Hp == 100, $"{mirror.Count}体 体力 {Hp}");
         var image = mirror.Latest;

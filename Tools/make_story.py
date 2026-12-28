@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 import json, os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Game'); FONT = os.environ.get('SAKURA_FONT', 'C:/Windows/Fonts/NotoSerifJP-VF.ttf')
 SIZE, ROW, PAD = 38, 54, 6
-WHO = ['つぐみ', '小妖', '白面の妖狐', 'ひわ', 'アトリ', 'ミノ', 'ウロ', 'マメ', '母', '語り', '案内']; FACE = ['喜', '安', '哀', '怒', '驚']; SHOT = ['-', '顔', '横顔', '水', '鳥居', '相手', '肩越し', '映る', '鳥', '妹', '二人', '景', '川', '刻印', '桜', '弁当', '枝', '守', '荷', '別れ', '家', '手水', '大桜', 'ミノ', 'ウロ', 'マメ', '縄', '物陰', '伏す', '水辺', '仰ぐ', '部屋', '囲炉裏', '母', '寝間', '寝顔', '夜里', '石段', '鈴', '花見上げ', '水鏡', '母子', '鏡', '鏡前']
+WHO = ['つぐみ', '小妖', '白面の妖狐', 'ひわ', 'アトリ', 'ミノ', 'ウロ', 'マメ', '母', '父', '？？？', '語り', '案内']; FACE = ['喜', '安', '哀', '怒', '驚']; SHOT = ['-', '顔', '横顔', '水', '鳥居', '相手', '肩越し', '映る', '鳥', '妹', '二人', '景', '川', '刻印', '桜', '弁当', '枝', '守', '荷', '別れ', '家', '手水', '大桜', 'ミノ', 'ウロ', 'マメ', '縄', '物陰', '伏す', '水辺', '仰ぐ', '部屋', '囲炉裏', '母', '寝間', '寝顔', '夜里', '石段', '鈴', '花見上げ', '水鏡', '母子', '鏡', '鏡前', '咲かぬ', '重なり', '添う', '玩具', '刀', '受け', '震え', '落刀', '鏡影', '手', '浮鏡']
 f = ImageFont.truetype(FONT, SIZE); f.set_variation_by_axes([600]); rows, lines, scene = [], [], None
 def row(t): rows.append(t); return len(rows) - 1, int(f.getlength(t)) + PAD * 2   # 置き場所は、あとで詰める
 names = [dict(zip(('row', 'width'), row(n))) for n in WHO[:-2]]; hint = dict(zip(('row', 'width'), row('クリックで次へ　　Enter でとばす')))

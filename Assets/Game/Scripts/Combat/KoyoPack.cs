@@ -22,6 +22,7 @@ public class KoyoPack : MonoBehaviour
     public bool Hushed { get; set; }
 
     float gap;
+    [Tooltip("やり直しで、つぐみのこの近さに現れる。0 なら持ち場に")] public float beside;
 
     void Awake() { foreach (var k in members) k.pack = this; }
 
@@ -43,7 +44,7 @@ public class KoyoPack : MonoBehaviour
     {
         Done = false;
         gap = first;
-        for (int i = 0; i < members.Length; i++) members[i].Appear(members[i].Home, i * .22f);
+        for (int i = 0; i < members.Length; i++) members[i].Appear(beside > 0 ? player.transform.position + player.transform.forward * beside : members[i].Home, i * .22f);
     }
 
     /// <summary>姿を消して、また近づくのを待つ</summary>

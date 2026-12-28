@@ -18,6 +18,8 @@ public class Atori : MonoBehaviour
     public Vector3 Eye => transform.position + Vector3.up * .22f;
     /// <summary>紐が絡んでいる: 羽を小さくばたつかせる</summary>
     public bool Tangled { get; set; }
+    /// <summary>ついていくあいだ、この場所へ向かって先を飛ぶ</summary>
+    public Vector3? Ahead { get; set; }
 
     Vector3 goal, velocity;
     Vector3? look;
@@ -70,8 +72,14 @@ public class Atori : MonoBehaviour
     Vector3 Beside()
     {
         var t = player.transform;
-        if (Foe.AnyFighting && !story.Talking) return t.position + new Vector3(Mathf.Sin(Time.time * .4f) * 2.5f, 3.6f, Mathf.Cos(Time.time * .4f) * 2.5f);
+        if (Foe.AnyFighting && !story.Talking && !Ahead.HasValue) return t.position + new Vector3(Mathf.Sin(Time.time * .4f) * 2.5f, 3.6f, Mathf.Cos(Time.time * .4f) * 2.5f);
         if (story.Talking) return t.position - t.right * .60f - t.forward * .30f + Vector3.up * (1.10f + .04f * Mathf.Sin(Time.time * 1.9f));   // 顔の横に収まる高さ
+        if (Ahead.HasValue)
+        {
+            var to = Ahead.Value - t.position;
+            to.y = 0;
+            return t.position + Vector3.ClampMagnitude(to, 4.2f) + Vector3.up * (1.55f + .1f * Mathf.Sin(Time.time * 2.6f));
+        }
         float dash = Mathf.Clamp01(player.Speed / 6);
         return t.position - t.right * .62f + t.forward * (.15f + .35f * dash) + Vector3.up * (1.46f + .07f * Mathf.Sin(Time.time * 1.9f));
     }

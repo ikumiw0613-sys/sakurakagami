@@ -6,6 +6,7 @@
 TEXTURE2D(_SkNoise); SAMPLER(sampler_SkNoise); TEXTURE2D(_SkLamp); SAMPLER(sampler_SkLamp);
 float4 _SkLampRect; float4 _SkFogA, _SkFogB, _SkShade, _SkSky, _SkGround, _SkLampColor; float4 _SkFogP, _SkFill; float4 _SkWind; float4 _SkFire[8]; float4 _SkFireColor;
 TEXTURE2D(_SkLampB); float4 _SkLampOn;   // 水庭の、後から灯る灯籠。4組ぶんの明かりの分布と、灯り具合
+float4 _SkOut[3];   // 消えている灯籠 (x, z, -, 消え具合)。そのまわりの、焼いた明かりを落とす
 float _SkDark;   // 第二形態の闇 0〜1
 float4 _SkVeil;  // xyz: つぐみの胸の位置、w: 効き具合
 // カメラとつぐみの間に入ったものを、つぐみの周りだけ網目に抜く。映り込みでは抜かない
@@ -29,7 +30,7 @@ float3 WindOffset(float3 wp, float amt)
 // 灯籠の明かり: 事前に焼いた分布(強さ・向き・高さ)を引く
 float3 LampLight(float3 p, float3 n, float wrap)
 {
-    float2 uv = (p.xz - _SkLampRect.xy) * _SkLampRect.zw; float4 l = SAMPLE_TEXTURE2D_LOD(_SkLamp, sampler_SkLamp, uv, 0); float h = l.a * 32 - 1 + 1.9; float dy = p.y - h;
+    float2 uv = (p.xz - _SkLampRect.xy) * _SkLampRect.zw; float4 l = SAMPLE_TEXTURE2D_LOD(_SkLamp, sampler_SkLamp, uv, 0); [unroll] for (int o = 0; o < 3; o++) { float2 e = _SkOut[o].xy - p.xz; l.r *= 1 - _SkOut[o].w * exp(-dot(e, e) * .012); } float h = l.a * 32 - 1 + 1.9; float dy = p.y - h;
     float3 d = normalize(float3((l.gb * 2 - 1) * 2.0, -dy * .8 + .15)).xzy; float f = .93 + .07 * sin(_Time.y * 7 + p.x * .3) * sin(_Time.y * 4.3 + p.z * .2); float3 c = _SkLampColor.rgb * (l.r * l.r * 6.5 * exp(-dy * dy * .055) * f * saturate((dot(n, d) + wrap) / (1 + wrap)));
     if (dot(_SkLampOn, 1) > 0) { float4 b = SAMPLE_TEXTURE2D_LOD(_SkLampB, sampler_SkLamp, uv, 0); float e = p.y - 1.8; c += _SkLampColor.rgb * (min(dot(b * b, _SkLampOn), 1.1) * 2.1 * exp(-e * e * .055) * f * (.62 + .38 * n.y * (e < 0 ? 1 : -1))); }
     [unroll] for (int i = 0; i < 8; i++) { float3 v = _SkFire[i].xyz - p; float q = dot(v, v); c += _SkFireColor.rgb * (_SkFire[i].w / (1 + q * 1.6) * saturate((dot(n, v) / sqrt(q + .001) + .5) * .667)); } return c;

@@ -7,6 +7,8 @@ public class PlayerEffects : MonoBehaviour
     public ParticleSystem splash;
     public Light lampLight;
     public Transform[] lamps;
+    /// <summary>火の消えている灯籠。つぐみを照らさない</summary>
+    public readonly System.Collections.Generic.HashSet<Transform> Unlit = new System.Collections.Generic.HashSet<Transform>();
 
     /// <summary>足が着いた瞬間に呼ぶ。true を返すと、足音はそちらが引き受けたものとして水しぶきを出さない</summary>
     public System.Func<Vector3, float, bool> Stepped { get; set; }
@@ -66,6 +68,7 @@ public class PlayerEffects : MonoBehaviour
         float min = 1e9f;
         foreach (var l in lamps)
         {
+            if (Unlit.Contains(l)) continue;
             float d = (l.position - transform.position).sqrMagnitude;
             if (d < min) { min = d; best = l; }
         }

@@ -7,6 +7,8 @@ public class Health : MonoBehaviour, IDamageable
     public float max = 100;
     /// <summary>回避などの間だけ攻撃を受け付けない</summary>
     public bool invulnerable;
+    /// <summary>体力がこれより減らない(物語の途中で、倒れさせないため)</summary>
+    [HideInInspector] public float floor;
     public float Current { get; private set; }
     public bool Dead => Current <= 0;
     public event Action<Damage> Damaged;
@@ -17,7 +19,7 @@ public class Health : MonoBehaviour, IDamageable
     public bool TakeDamage(in Damage damage)
     {
         if (Dead || invulnerable || damage.amount <= 0) return false;
-        Current = Mathf.Max(0, Current - damage.amount);
+        Current = Mathf.Max(Mathf.Min(floor, Current), Current - damage.amount);
         Damaged?.Invoke(damage);
         if (Dead) Died?.Invoke(damage);
         return true;

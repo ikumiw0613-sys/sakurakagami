@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 第一章の、桜に住む妖怪たち(ミノ・ウロ・マメと、眠っている仲間)。立つ場所と、つぐみとの出会い・立ち話を受け持つ。
-/// 出会うまでは見張りも妖狐も出てこない(Duel が Pending("meet") を見て決める)。
+/// いつ出会うかは Chapter が決める。
 /// </summary>
 public class Folk : MonoBehaviour
 {
@@ -91,9 +91,10 @@ public class Folk : MonoBehaviour
         player.transform.rotation = Quaternion.LookRotation(new Vector3(-.9f, 0, .8f));
     }
 
-    /// <summary>出会うまで。Duel が、第一章の静かなあいだ毎フレーム呼ぶ</summary>
+    /// <summary>出会うまで。Chapter が毎フレーム呼ぶ</summary>
     /// <param name="trespass">見張りや妖狐のそばまで来ているか</param>
-    public void Seek(bool trespass)
+    /// <param name="met">出会いの会話が終わったとき</param>
+    public void Seek(bool trespass, System.Action met)
     {
         hud.PromptAt = null;
         idle += Time.deltaTime;
@@ -101,7 +102,7 @@ public class Folk : MonoBehaviour
         if (Flat(player.transform.position, mino.transform.position) < Greet)
         {
             Gather();
-            if (!story.Tell("meet", () => { story.Note("note_fox"); idle = 0; Settle(); })) return;
+            if (!story.Tell("meet", () => { idle = 0; Settle(); met(); })) return;
             mino.Be(Kodama.Mode.Shake);
             return;
         }
@@ -184,7 +185,7 @@ public class Folk : MonoBehaviour
             }
             case Story.Shot.Rope:
             {
-                var d = Quaternion.Euler(0, 24 + t * 1.5f, 0) * (new Vector3(stand.x, 0, stand.z) - new Vector3(tree.x, 0, tree.z)).normalized;
+                var d = Quaternion.Euler(0, (story.Scene == "fall" ? 34 : 24) + t * 1.5f, 0) * (new Vector3(stand.x, 0, stand.z) - new Vector3(tree.x, 0, tree.z)).normalized;
                 return (tree + d * 3.6f + Vector3.up * 1.35f, tree + Vector3.up * 1.55f, 42);
             }
             case Story.Shot.Hide:

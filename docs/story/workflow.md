@@ -10,6 +10,7 @@
 | 序章の順路、イベントと別れの構図 | [Prologue.cs](../../Assets/Game/Scripts/Prologue/Prologue.cs) と [Farewell.cs](../../Assets/Game/Scripts/Prologue/Farewell.cs) |
 | 里の時刻(朝・夕・夜)と家の中 | [Village.cs](../../Assets/Game/Scripts/Prologue/Village.cs) と [SceneBuilder.Village.cs](../../Assets/Game/Editor/SceneBuilder.Village.cs) |
 | ひわ・母の動きと、アトリの動き | [Sister.cs](../../Assets/Game/Scripts/Prologue/Sister.cs) と [Atori.cs](../../Assets/Game/Scripts/Prologue/Atori.cs) |
+| 第一章の順路、お願い、父の刀、鏡鎮めと、使える技の解放 | [Chapter.cs](../../Assets/Game/Scripts/Chapter1/Chapter.cs)、構図は [Chapter.Film.cs](../../Assets/Game/Scripts/Chapter1/Chapter.Film.cs)、置き場所は [SceneBuilder.Chapter.cs](../../Assets/Game/Editor/SceneBuilder.Chapter.cs) |
 | 第一章の交戦、勝敗、再戦 | [Duel.cs](../../Assets/Game/Scripts/Combat/Duel.cs) |
 | 会話素材の生成 | [make_story.py](../../Tools/make_story.py) |
 
@@ -24,6 +25,8 @@
 bash Tools/unity.sh PlayCombat.Run -prologue
 bash Tools/unity.sh PlayCombat.Run -prologue -direct
 bash Tools/unity.sh PlayCombat.Run -story
+bash Tools/unity.sh PlayCombat.Run -story -late
+bash Tools/unity.sh PlayCombat.Run -story -skip
 bash Tools/unity.sh PlayCombat.Run -retry
 ```
 

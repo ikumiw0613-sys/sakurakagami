@@ -35,7 +35,7 @@ public class Seal : MonoBehaviour
     public void Close()
     {
         Closed = true;
-        Opening = false;
+        Opening = loose = false;
         System.Array.Clear(untied, 0, untied.Length);
         for (int i = 0; i < ropes.Length; i++) ropes[i].localScale = sizes[i];
         SakuraWorld.I.Blossom = 0;
@@ -49,6 +49,15 @@ public class Seal : MonoBehaviour
         Opening = true;
         time = chime = 0;
     }
+
+    /// <summary>いちばん大きな桜の縄だけ、先にほどく。花はまだ閉じている</summary>
+    public void Loosen()
+    {
+        if (!Closed || Opening || loose) return;
+        loose = true;
+        CombatSound.Play("mirror", .7f);
+    }
+    bool loose;
 
     /// <summary>ひらき終わったことにする</summary>
     public void Finish()
@@ -72,10 +81,10 @@ public class Seal : MonoBehaviour
         for (int i = 0; i < ropes.Length; i++)
         {
             float reach = i == 0 ? time - .4f : (Radius - (ropes[i].position - ropes[0].position).magnitude) / Speed + .5f;
-            if (Opening && reach > 0 && untied[i] < 1)
+            if ((Opening && reach > 0 || loose && i == 0) && untied[i] < 1)
             {
-                if (untied[i] == 0 && i == 0) CombatSound.Play("mirror", .7f);
-                untied[i] = Mathf.Min(1, untied[i] + dt / Untie);
+                if (untied[i] == 0 && i == 0 && !loose) CombatSound.Play("mirror", .7f);
+                untied[i] = Mathf.Min(1, untied[i] + dt / (Opening ? Untie : 2.6f));
                 float u = untied[i];
                 ropes[i].localScale = Vector3.Scale(sizes[i], new Vector3(1 + u * .55f, 1 - u * u, 1 + u * .55f));
                 if (u >= 1) for (int k = 0; k < 8; k++) CombatFx.Petals(ropes[i].position + Quaternion.Euler(0, k * 45, 0) * Vector3.forward * (sizes[i].x * 1.4f), Vector3.up, 7, 3.4f);

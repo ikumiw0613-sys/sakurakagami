@@ -10,12 +10,14 @@ public class Duel : MonoBehaviour
     public PlayerController player;
     public FoxBoss fox;
     public KoyoPack pack;
+    [Tooltip("境内の外れにいる、一体だけの小妖")] public KoyoPack stray;
     public Story story;
     public Prologue prologue;
     public CombatHud hud;
     [Header("第一章: 桜の封と、桜に住む妖怪たち、討伐のあとの見せ場")] public Seal seal;
     public Folk folk;
     public FullBloom bloom;
+    public Chapter chapter;
     [Header("妖狐に気づかれる距離と、離れて終わる距離 (m)")] public float wake = 12.5f;
     public float leave = 27;
     [Header("やり直しで立つ場所")] public Vector3 retryAt = new Vector3(0, .1f, -7);
@@ -31,6 +33,7 @@ public class Duel : MonoBehaviour
     float time, away, lit = 1;
     bool begun, bloomed;       // 一度でも動き出したか / 勝ったあとの開花を始めたか
     bool early, stirring;      // いまの(負けた)戦いが小妖か / 小妖が片づいて、妖狐が目を覚ますところか
+    KoyoPack troop;            // いま戦っている(最後に負けた)小妖の組
     float[] power;
     MaterialPropertyBlock pathLook;
     Color pathColor, pathCore;
@@ -38,6 +41,7 @@ public class Duel : MonoBehaviour
     void Awake()
     {
         CombatTime.Clear();
+        troop = pack;
         power = (float[])world.firePower.Clone();
         pathLook = new MaterialPropertyBlock();
         pathColor = path.sharedMaterial.GetColor("_Color");
@@ -65,6 +69,7 @@ public class Duel : MonoBehaviour
         player.Combat.Health.Died += _ => Lose();
         fox.Defeated += Win;
         pack.Cleared += () => { if (Now != Phase.Skirmish) return; Go(Phase.Quiet); stirring = true; };
+        stray.Cleared += () => { if (Now != Phase.Skirmish) return; Go(Phase.Quiet); chapter.Slain(); };
     }
 
     void OnDestroy() => FoxFire.ClearAll();
@@ -94,6 +99,17 @@ public class Duel : MonoBehaviour
         player.Combat.Mirror.Clear(false);   // 鏡影は主とともに散る
     }
 
+    /// <summary>境内の外れの小妖との、初めての戦いを始める</summary>
+    public void Spar()
+    {
+        troop = stray;
+        early = true;
+        Go(Phase.Skirmish);
+    }
+
+    // 狐火の道が灯っているのは、戦いのない静かなあいだだけ。第一章では、妖狐に会いに行くときまで灯らない
+    float Road => Now == Phase.Quiet && !stirring && !chapter.Before ? 1 : 0;
+
     /// <summary>倒れたところからやり直す</summary>
     public void Again()
     {
@@ -110,10 +126,10 @@ public class Duel : MonoBehaviour
     {
         if (story.Talking)
         {
-            if (!(prologue && prologue.Running)) Light(Now == Phase.Quiet && !stirring ? 1 : 0);
+            if (!(prologue && prologue.Running)) Light(Road);
             return;   // 会話のあいだ、戦いの時計は進まない
         }
-        story.Tips(Now == Phase.Skirmish || Now == Phase.Fight);
+        story.Tips(Now == Phase.Skirmish && troop == pack || Now == Phase.Fight);
         float before = time;
         time += Time.deltaTime;
         bool playing = player.Session.Playing || player.Controls.scripted;
@@ -133,12 +149,7 @@ public class Duel : MonoBehaviour
                     if (!pack.Done) fox.Hide();   // 起動画面の絵にはいるが、小妖をすべて倒すまで姿を現さない
                 }
                 if (prologue && prologue.Begin()) { prologue.Tick(); return; }   // 序章のあいだ、戦いは始まらない
-                if (story.Tell("wake", () => { CombatHud.Say(CombatHud.Word.Chapter); story.Note("note_voice"); })) return;
-                if (story.Pending("meet"))   // 困っている者たちと出会うまでは、見張りも妖狐も現れない
-                {
-                    folk.Seek(pack.Near(player.transform.position) < pack.wake || d.magnitude < wake);
-                    break;
-                }
+                if (chapter.Lead()) break;   // 妖狐に会いに行くまでは、第一章の進行が受け持つ。見張りも妖狐も現れない
                 if (!stirring) folk.Tick();
                 if (story.Talking) return;
                 if (!pack.Done)
@@ -147,6 +158,7 @@ public class Duel : MonoBehaviour
                     if (player.transform.position.y > 1.5f || pack.Near(player.transform.position) > pack.wake && d.magnitude > wake) break;
                     Go(Phase.Skirmish);
                     early = true;
+                    troop = pack;
                     pack.Rouse();
                     break;
                 }
@@ -168,29 +180,32 @@ public class Duel : MonoBehaviour
             case Phase.Skirmish:
                 if (before < 1.3f && time >= 1.3f)
                 {
-                    if (story.Tell("koyo", player.Combat.LockOn)) return;
+                    if (troop == pack && story.Pending("note_guard")) story.Note("note_guard");
                     player.Combat.LockOn();
                 }
+                if (troop == stray) { chapter.Train(); break; }   // 一体だけの小妖は、どこまでも追ってくる
                 var gone = player.transform.position - pack.arena;
                 gone.y = 0;
                 away = gone.magnitude > leave ? away + Time.deltaTime : 0;
-                if (away > LeaveTime) { Go(Phase.Quiet); pack.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
+                if (away > LeaveTime) { Go(Phase.Quiet); pack.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.LeaveCombat(); }
                 break;
             case Phase.Fight:
-                if (fox.Unveiled && story.Tell("unmask")) return;
+                if (chapter.Disarm(time)) return;
+                if (fox.Unveiled && story.Tell("unmask", () => story.Note("note_sink"))) return;
                 if (before < 1.5f && time >= 1.5f) player.Combat.LockOn();   // 跳んだところを自然に目で追う
                 var off = player.transform.position - fox.arena;
                 off.y = 0;
                 away = off.magnitude > leave ? away + Time.deltaTime : 0;
-                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
+                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.LeaveCombat(); }
                 break;
             case Phase.Won:
                 if (before < 1.3f && time >= 1.3f) { CombatHud.Say(CombatHud.Word.Win); CombatSound.Play("win", .9f); }
                 if (time > 4.4f && story.Tell("fall")) return;
                 if (time > 4.4f && !bloomed) { bloomed = true; bloom.Begin(story.Pending("thanks")); }
                 if (bloom.Running) { hud.Hidden = true; if (enter) bloom.Skip(); break; }
-                if (bloom.Finished && story.Tell("thanks", () => { CombatHud.Say(CombatHud.Word.Fin); CombatSound.Play("win", .6f); story.Note("note_after"); time = 5; })) return;
+                if (bloom.Finished && story.Tell("thanks", () => { time = 5; })) return;
                 if (story.Pending("thanks")) break;
+                if (chapter.After()) { time = 5; break; }   // 鏡を鎮めて旅立つまで、もう一戦はできない
                 folk.Tick();
                 if (story.Talking) return;
                 if (time > 9) hud.Hint = hud.rematch;
@@ -211,7 +226,8 @@ public class Duel : MonoBehaviour
                 if (hud.Fade <= 0) Go(early ? Phase.Skirmish : Phase.Fight);
                 break;
         }
-        Light(Now == Phase.Quiet && !stirring ? 1 : 0);
+        Light(Road);
+        if (chapter.Fading) return;
         if (Now == Phase.Quiet || Now == Phase.Fight || Now == Phase.Skirmish || Now == Phase.Won) hud.Fade = 0;
     }
 
@@ -219,9 +235,9 @@ public class Duel : MonoBehaviour
     {
         if (early)
         {
-            pack.Settle();
-            Stand(packRetryAt, pack.arena);
-            pack.Rouse(2.6f);
+            troop.Settle();
+            Stand(troop == stray ? chapter.bladeAt : packRetryAt, troop == stray ? stray.members[0].Home : pack.arena);
+            troop.Rouse(2.6f);
             return;
         }
         if (!seal.Closed || seal.Opening) { seal.Close(); folk.Sleep(); }   // もう一戦: 桜を閉じ直して、妖狐の前から

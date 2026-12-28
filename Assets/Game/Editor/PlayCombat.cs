@@ -27,7 +27,7 @@ public static partial class PlayCombat
         EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
-        run = Has("-prologue") ? Opening() : Has("-progress") ? Progress() : Has("-gardenhint") ? Hint() : Has("-gardenlook") ? Look() : Has("-gardenstep") ? Close() : Has("-gardenwalk") ? Round() : Has("-garden") ? Stroll() : Has("-retry") ? Retry() : Has("-clothes") ? Clothes() : Has("-story") ? Has("-skip") ? Hurry() : Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
+        run = Has("-mirror") ? MirrorBasics() : Has("-prologue") ? Opening() : Has("-progress") ? Progress() : Has("-gardenhint") ? Hint() : Has("-gardenlook") ? Look() : Has("-gardenstep") ? Close() : Has("-gardenwalk") ? Round() : Has("-garden") ? Stroll() : Has("-retry") ? Retry() : Has("-clothes") ? Clothes() : Has("-story") ? Has("-skip") ? Hurry() : Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };

@@ -25,6 +25,18 @@ public class PlayerCombat : MonoBehaviour
     /// <summary>いま向き合っている相手。ロックオン中は固定し、そうでなければ近さと向きで選び直す</summary>
     public Foe Foe { get; set; }
     public bool Armed => player.Anim.Armed;
+    /// <summary>刀を持っているか。第一章で父の刀を見つけるまでは持たず、見た目からも消える</summary>
+    public bool HasSword
+    {
+        get => hasSword;
+        set
+        {
+            hasSword = value;
+            if (!value && Armed) Sheathe(false);
+            foreach (var s in new[] { Sword.hand, Sword.saya }) foreach (var r in s.GetComponentsInChildren<Renderer>(true)) r.enabled = value;
+        }
+    }
+    bool hasSword = true;
     /// <summary>ロックオン中か</summary>
     public bool Locked { get; private set; }
     /// <summary>攻撃ボタンを押し続けている時間</summary>
@@ -46,6 +58,8 @@ public class PlayerCombat : MonoBehaviour
     public float HealBonus { get; private set; }
     /// <summary>敵の攻撃を受けた・しのいだ結果を通知する(被弾数や戦績の集計用)</summary>
     public event Action<HitResult> Received;
+    /// <summary>見切った</summary>
+    public event Action Evaded;
 
     PlayerController player;
     DodgeAction dodge;
@@ -76,7 +90,12 @@ public class PlayerCombat : MonoBehaviour
         if (c.attack) attackAt = clock;
         if (c.step) stepAt = clock;
         if (c.guard) guardAt = clock;
-        if (c.flip) flipAt = clock;
+        if (c.anchor)
+        {
+            Mirror.Anchor();
+            UseFlip();
+        }
+        else if (c.flip && Mirror.Latest) flipAt = clock;
         if (c.finish) finishAt = clock;
         if (c.ultimate) ultimateAt = clock;
         if (c.attack || c.guardHeld) calmAt = clock + CalmTime;
@@ -173,7 +192,7 @@ public class PlayerCombat : MonoBehaviour
     // ---- 刀 ----
     public void Draw(bool sound = true)
     {
-        if (Armed) return;
+        if (Armed || !hasSword) return;
         player.Anim.Armed = true;
         Sword.ToHand();
         Worry();
@@ -293,9 +312,10 @@ public class PlayerCombat : MonoBehaviour
 
     void Evade()
     {
+        Evaded?.Invoke();
         CombatTime.Slow(1.1f, .22f);
         Gain(1);
-        Mirror.Leave(dodge.From, transform.rotation);
+        if (Mirror.ReplayUnlocked) Mirror.Leave(dodge.From, transform.rotation);
         CombatFx.Petals(transform.position + Vector3.up, -transform.forward, 70, 4);
         CombatSound.Play("evade", .9f);
         counterUntil = clock + CounterTime + .3f;

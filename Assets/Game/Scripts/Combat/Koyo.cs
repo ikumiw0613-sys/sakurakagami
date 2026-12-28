@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 /// </summary>
 public class Koyo : Foe
 {
-    public enum Act { Hidden, Appear, Stalk, Slash, Fire, Flinch, Recoil, Broken, Gone }
+    public enum Act { Hidden, Appear, Stalk, Slash, Fire, Flinch, Recoil, Broken, Gone, Loiter, Chase, Clash }
 
     public float maxHealth = 150, maxPosture = 36, slashDamage = 9, fireDamage = 7, brokenBonus = 1.6f;
     public PlayerController player;
@@ -23,8 +23,8 @@ public class Koyo : Foe
     public float Health { get; private set; }
     public float Posture { get; private set; }
     public Act Now { get; private set; } = Act.Hidden;
-    public override bool Fighting => Now != Act.Hidden && Now != Act.Gone;
-    public override bool Lockable => Fighting && Now != Act.Appear;
+    public override bool Fighting => Now != Act.Hidden && Now != Act.Gone && Now != Act.Loiter;
+    public override bool Lockable => Fighting && Now != Act.Appear && Now != Act.Chase;
     public override bool Broken => Now == Act.Broken;
     public override float ActTime => time;
     public override string Doing => "小妖" + Now;
@@ -74,6 +74,7 @@ public class Koyo : Foe
         Health = maxHealth;
         Posture = maxPosture;
         held = false;
+        Floor = 0;
         velocity = knock = Vector3.zero;
         flash = 0;
         skin.SetPropertyBlock(null);
@@ -95,12 +96,33 @@ public class Koyo : Foe
     }
 
     /// <summary>攻める番が回ってきた</summary>
-    public void Attack(bool fire)
+    /// <param name="again">続けて斬る回数。-1 なら、ときどき二度斬る</param>
+    public void Attack(bool fire, int again = -1)
     {
-        more = !fire && Random.value < .35f ? 1 : 0;
+        more = fire ? 0 : again >= 0 ? again : Random.value < .35f ? 1 : 0;
         side = Random.value < .5f ? 1 : -1;
         Go(fire ? Act.Fire : Act.Slash);
     }
+
+    /// <summary>体力がこれより減らず、霊障も崩れない(初めての戦いの、手ほどきのあいだ)</summary>
+    public float Floor { get; set; }
+
+    void Pop(Vector3 at)
+    {
+        Appear(at, 0);
+        transform.localScale = Vector3.one;
+        at.y = 0;
+        transform.position = at;
+    }
+
+    /// <summary>持ち場で、くすくす笑いながら待つ。まだ戦わない</summary>
+    public void Loiter() { Pop(home); Go(Act.Loiter); }
+    /// <summary>つぐみを追いかける。追いつくと爪でひっかき、少し離れる</summary>
+    public void Chase() => Go(Act.Chase);
+    /// <summary>at で、襲いかかる前の構えのまま待つ</summary>
+    public void Wait(Vector3 at) { Pop(at); Go(Act.Loiter); }
+    /// <summary>at で、刀に受け止められた形のまま止まる</summary>
+    public void Clash(Vector3 at) { Pop(at); body.enabled = true; Go(Act.Clash); rig.Snap(); }
 
     // ---- 当たり ----
     public override Vector3 Closest(Vector3 from)
@@ -115,7 +137,7 @@ public class Koyo : Foe
     {
         if (!Lockable || held || player.Combat.Health.Dead) return false;
         bool broken = Broken;
-        Health = Mathf.Max(0, Health - d.amount * (broken ? brokenBonus : 1));
+        Health = Mathf.Max(Floor, Health - d.amount * (broken ? brokenBonus : 1));
         flash = 1;
         knock = Flat(d.direction).normalized * (broken ? 1.2f : 3.2f);
         if (Health <= 0) { Fall(d.direction); return true; }
@@ -127,7 +149,7 @@ public class Koyo : Foe
     // 霊障を削る。崩れたら true
     bool Weaken(float amount)
     {
-        Posture = Mathf.Max(0, Posture - amount);
+        Posture = Mathf.Max(Floor > 0 ? 1 : 0, Posture - amount);
         calmAt = clock + 3;
         if (Posture > 0) return false;
         Go(Act.Broken);
@@ -194,6 +216,9 @@ public class Koyo : Foe
                 case Act.Recoil: Reel(1.0f, 1.5f); break;
                 case Act.Broken: DoBroken(); break;
                 case Act.Gone: DoGone(dt); break;
+                case Act.Loiter: Turn(ToPlayer(), 120 * dt); rig.lean = new Vector3(8, 0, Mathf.Sin(clock * 2.1f) * 5); rig.nod = new Vector3(Mathf.Abs(Mathf.Sin(clock * 9)) * 7 * Mathf.Max(0, Mathf.Sin(clock * 1.3f)), 0, Mathf.Sin(clock * 1.7f) * 10); break;
+                case Act.Chase: want = DoChase(dt); break;
+                case Act.Clash: DoClash(); break;
             }
             if (Now == Act.Hidden) return;
             velocity = Vector3.Lerp(velocity, want, 1 - Mathf.Exp(-(Now == Act.Slash ? 16 : 6) * dt));
@@ -285,6 +310,34 @@ public class Koyo : Foe
         rig.lean = new Vector3(6, 0, 0);
         float around = Mathf.Sin(clock * .7f + home.x * 2) * 1.1f;
         return d.normalized * Mathf.Clamp((far - 4.0f) * 1.6f, -2.6f, 4.5f) + Vector3.Cross(Vector3.up, d.normalized) * around;
+    }
+
+    // 走るつぐみには追いつけず、小走りなら追いつく速さ
+    Vector3 DoChase(float dt)
+    {
+        var d = ToPlayer();
+        float far = d.magnitude, swing = S(0, .12f, time) * (1 - S(.3f, .6f, time));
+        Turn(d, 320 * dt);
+        rig.lean = new Vector3(18 - 8 * swing, 0, 0);
+        rig.right = Vector3.Lerp(new Vector3(.40f, 1.0f, .18f), new Vector3(-.10f, .95f, .50f), swing);
+        rig.blade = new Vector3(.3f - swing, .5f, .8f);
+        if (time > 1.5f && far < 1.6f && player.transform.position.y < 1.3f)
+        {
+            time = 0;
+            CombatSound.Play("claw", .6f);
+            Trails.Slash(transform.position + Vector3.up, transform.rotation, 1.15f, .7f, 97, -95, 80, .10f);
+            player.Combat.Receive(new Damage { amount = player.Combat.Health.Current > 40 ? 8 : 1, point = player.transform.position + Vector3.up * 1.1f, direction = transform.forward, source = gameObject });
+        }
+        return d.normalized * (time < 1.1f ? 1 : far > 13 ? 8.5f : Mathf.Clamp(3.0f + far * .5f, 3, 6));
+    }
+
+    void DoClash()
+    {
+        rig.response = 40;
+        rig.lean = new Vector3(18, 0, 0);
+        rig.turn = new Vector3(0, -8, 0);
+        rig.right = new Vector3(.10f, 1.22f + .01f * Mathf.Sin(time * 40), .50f);
+        rig.blade = new Vector3(-.75f, .25f, .60f);
     }
 
     // 斬り込み: 刀を引いてすべり寄り、光った直後に横へ払う

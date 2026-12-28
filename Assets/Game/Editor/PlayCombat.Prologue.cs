@@ -202,25 +202,16 @@ public static partial class PlayCombat
         yield return 45;
         Shot("pro_ripple2");
         for (int i = 0; i < 300 && !Book.Talking; i++) yield return 1;
-        Check("第一章の出発点に立つ", Pro.Finished && !Pro.Running && (P - home).magnitude < .4f, $"{P}");
-        Check("夜の光・庭・服・刀が戻る", !Pro.village.Shown && RenderSettings.skybox == sky && world.moon.transform.rotation == moon && world.moon.intensity == glow && world.Place == null && garden.enabled && wear.worn == worn
-            && wear.Now.GetComponentsInChildren<Renderer>().All(r => r.sharedMaterials.All(m => m && !m.name.StartsWith("kimono"))) && p.Combat.Sword.saya.GetComponentsInChildren<Renderer>(true).All(r => r.enabled), $"{RenderSettings.skybox.name} 服 {wear.worn}");
+        Check("第一章の、目覚める所にいる", Pro.Finished && !Pro.Running && Away(P, duel.chapter.begin) < .4f, $"{P}");
+        Check("夜の光・庭・服が戻り、刀はまだ持っていない", !Pro.village.Shown && RenderSettings.skybox == sky && world.moon.transform.rotation == moon && world.moon.intensity == glow && world.Place == null && garden.enabled && wear.worn == worn
+            && wear.Now.GetComponentsInChildren<Renderer>().All(r => r.sharedMaterials.All(m => m && !m.name.StartsWith("kimono"))) && !p.Combat.HasSword, $"{RenderSettings.skybox.name} 服 {wear.worn}");
         foreach (var w in Read("wake")) yield return w;
         yield return 100;
         Shot("pro_ch1");
-        Check("戦いの操作が戻る", !p.Controls.Peaceful && Pro.atori.Now == Atori.Mode.Follow && duel.hud.Fade == 0 && !duel.hud.PromptAt.HasValue, "");
+        Check("第一章の散策になる", p.Controls.Peaceful && duel.hud.Fade == 0 && duel.chapter.Now == Chapter.Step.Walk, $"{duel.chapter.Now}");
         Debug.Log($"SAKURA 並んで歩いた割合 {100f * abreast / Mathf.Max(1, walked):F0}%  離れた最大 {worst:F1}m  追いつかせた回数 {Pro.sister.Recovered}");
-        p.Controls.script.attack = true;
-        yield return 30;
-        Check("第一章では刀を抜ける", p.Combat.Armed, Now);
-        foreach (var w in Meeting()) yield return w;
-        foreach (var w in Pass("meet")) yield return w;
-        Herd.Settle();
-        p.Motor.Warp(new Vector3(-1.5f, .05f, -1.5f));
-        for (int i = 0; i < 300 && !Book.Talking; i++) yield return 1;
-        foreach (var w in Read("koyo")) yield return w;
-        Check("そのまま小妖戦へ進む", duel.Now == Duel.Phase.Skirmish, $"{duel.Now}");
-        yield return 60;
-        Shot("pro_fight");
+        foreach (var w in Go(duel.chapter.bareAt, 1.5f, 1200)) yield return w;
+        foreach (var w in Pass("bare")) yield return w;
+        Check("そのまま第一章を進める", duel.chapter.Now == Chapter.Step.Meet, $"{duel.chapter.Now}");
     }
 }

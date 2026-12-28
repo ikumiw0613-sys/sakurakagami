@@ -40,7 +40,8 @@ public class FullBloom : MonoBehaviour
         from = player.transform.position - body;
         from.y = 0;
         from = Quaternion.Euler(0, 38, 0) * (from.sqrMagnitude < .1f ? Vector3.back : from.normalized);
-        fox.Vanish(FadeFox);
+        if (fox.Fading) time = UntieAt - .01f;   // 会話の中で、もう光になりはじめている
+        else fox.Vanish(FadeFox);
     }
 
     void Update()
