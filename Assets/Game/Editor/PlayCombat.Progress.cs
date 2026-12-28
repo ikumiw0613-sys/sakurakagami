@@ -21,6 +21,26 @@ public static partial class PlayCombat
         Check("シーンに GameProgress が配線されている", gp && gp.player == p && gp.duel == duel && gp.garden == garden && gp.wardrobe == w, $"{gp != null}");
         Check("初期状態の能力は既定値どおり", p.Combat.Health.max == 100 && p.Combat.DamageScale == 1 && p.Combat.PostureScale == 1 && p.Combat.StartCrest == 0, $"hp {p.Combat.Health.max} dmg {p.Combat.DamageScale}");
 
+        // いまのゲームは報酬なし: 水庭も妖狐も果たした保存を読んでも、強さと衣装は変わらず、進み具合と戦績だけが戻る
+        var plainStore = new MemoryStore();
+        var earned = new ProgressState(plainStore);   // 報酬ありだったころの保存
+        earned.SetFlag(ProgressCatalog.FlagGardenCrossed);
+        earned.CollectRelic(ProgressCatalog.RelicTorii);
+        earned.RecordVictory(40, 2);
+        var plain = gp.Fresh(plainStore);
+        gp.Bind(plain, load: true);
+        plain.SetFlag(ProgressCatalog.FlagGardenLit);
+        plain.RecordVictory(30, 1);
+        Check("報酬は切ってあり、加護・収集物・能力の変化がない",
+            !gp.rewards && plain.BlessingCount == 0 && plain.RelicCount == 0 && !plain.CollectRelic(ProgressCatalog.RelicGarden) &&
+            p.Combat.Health.max == 100 && p.Combat.DamageScale == 1 && p.Combat.PostureScale == 1 && p.Combat.StartCrest == 0 && p.Combat.HealBonus == 0 && p.Combat.ParryBonus == 0 && p.Combat.CrestGainScale == 1,
+            $"加護 {plain.BlessingCount} hp {p.Combat.Health.max} dmg {p.Combat.DamageScale}");
+        var again = gp.Fresh(plainStore);
+        again.Load();
+        Check("報酬なしでも、進み具合と戦績は保存される", again.Wins == 2 && again.BestHits == 1 && Mathf.Abs(again.BestTime - 30) < .01f && again.HasFlag(ProgressCatalog.FlagGardenLit) && again.HasFlag(ProgressCatalog.FlagFoxBeaten), $"wins {again.Wins} hits {again.BestHits}");
+        Check("保存から水庭の姿が戻る", garden.Now == Garden.Stage.Crossed && garden.Bridge.Done, $"{garden.Now}");
+
+        // ここから下は、報酬の仕組みそのものの確認(いまのゲームでは使わない)
         // 水庭クリア → 古鏡の加護 → 最大体力+20・霊障+15%・初期紋+1
         var store = new MemoryStore();
         gp.Bind(new ProgressState(store), load: false);
