@@ -133,6 +133,12 @@ public class CombatFx : MonoBehaviour
         if (I) Emit(I.ember, at + Random.insideUnitSphere * .12f, Random.insideUnitSphere * .5f + Vector3.up * .5f, Random.Range(.25f, .5f), Random.Range(.2f, .45f), new Color(.12f, .75f, 1));
     }
 
+    /// <summary>花あかりの粒。水面からゆっくり昇る</summary>
+    public static void Mote(Vector3 at)
+    {
+        if (I) Emit(I.ember, at, new Vector3(Random.Range(-.2f, .2f), Random.Range(.25f, .6f), Random.Range(-.2f, .2f)), Random.Range(.05f, .13f), Random.Range(1.6f, 3f), Color.Lerp(new Color(1, .55f, .75f), new Color(1, .85f, .55f), Random.value));
+    }
+
     public static void FireBurst(Vector3 at)
     {
         if (!I) return;

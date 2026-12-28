@@ -21,7 +21,7 @@ public class PlayerControls : MonoBehaviour
     public float sensitivity = .12f;
     [HideInInspector] public bool scripted;
     [HideInInspector] public PlayerCommands script = new PlayerCommands { face = -1 };
-    /// <summary>戦わない場面。攻撃や技の入力を受け付けず、代わりに「調べる」として Touched に入れる</summary>
+    /// <summary>戦わない場面。攻撃や技の入力を受け付けず、代わりに「調べる」として Touched に入れる(E は、戦いのある場面でも「調べる」になる)</summary>
     public bool Peaceful { get; set; }
     /// <summary>このフレームに「調べる」が押されたか(Peaceful のときだけ)</summary>
     public bool Touched { get; private set; }
@@ -45,7 +45,7 @@ public class PlayerControls : MonoBehaviour
     public PlayerCommands Read(GameSession session, float dt)
     {
         var c = Raw(session, dt);
-        Touched = Peaceful && (c.attack || c.finish);
+        Touched = c.finish || Peaceful && c.attack;
         if (Peaceful) c.attack = c.attackHeld = c.guard = c.guardHeld = c.step = c.lockOn = c.sheathe = c.flip = c.finish = c.ultimate = false;
         return c;
     }

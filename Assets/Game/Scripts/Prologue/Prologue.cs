@@ -35,6 +35,7 @@ public class Prologue : MonoBehaviour
     public bool Running => Now != Step.Off;
     public bool Finished { get; private set; }
     /// <summary>済んだ出来事。どれも1度だけ</summary>
+    public bool SawHouse { get; private set; }
     public bool SawRiver { get; private set; }
     public bool Lunched { get; private set; }
     public int Charms { get; private set; }   // お守りを受け取った回数。1 を超えない
@@ -219,6 +220,7 @@ public class Prologue : MonoBehaviour
         {
             case Step.Home:
                 sister.Follow();
+                if (!SawHouse && p.z > -19.5f && p.z < -8) { House(); break; }
                 if (!SawRiver && Mathf.Abs(p.x) < 2 && p.z > -1.5f && p.z < 7) { River(); break; }
                 if (p.z > 7) Go(Step.Cherry, "note_cherry");
                 break;
@@ -241,7 +243,7 @@ public class Prologue : MonoBehaviour
                 if (Flat(player.transform.position, village["basin"]) > 1.9f || p.y < 5) break;
                 hud.PromptAt = village["basin"] + new Vector3(-1.2f, 1.15f, 0);
                 hud.PromptKey = basinKey;
-                if (player.Controls.Touched) Cross();
+                if (player.Controls.Touched) { Turn(Vector3.left); Talk("pro_basin", Cross); }
                 break;
             case Step.Cross: Crossing(); break;
         }
@@ -273,6 +275,16 @@ public class Prologue : MonoBehaviour
             hud.Fade = 1;
         }
         else if (player.Motor.OnGround && p.y > .55f && player.State == PlayerAnimation.Locomotion) { if (Flat(p, safe) > .8f) { safe = (safe + p) / 2; safe = p - (p - safe).normalized * .6f; } }
+    }
+
+    // 昼になっても戸の閉まった、となりの家。里で起きている、小さな困りごと
+    void House()
+    {
+        SawHouse = true;
+        var o = village.transform.position;
+        var me = player.transform.position;
+        Meet(me, me + new Vector3(.95f, 0, .25f), o + new Vector3(-9.2f, 0, -11.6f));
+        Talk("pro_house", () => { Turn(o + new Vector3(0, 0, -4) - me); sister.Follow(); Go(Step.Home, "note_home"); });
     }
 
     void River()
@@ -504,6 +516,8 @@ public class Prologue : MonoBehaviour
             case Story.Shot.Gap: return (o + new Vector3(19.6f, 4.7f, 18.6f), o + new Vector3(-11, 5.0f, 24.2f), 27 - t * .2f);
             case Story.Shot.Charm: return (charm.position + sister.transform.forward * .34f + Vector3.up * .06f + sister.transform.right * (.05f - t * .004f), charm.position, 26);
             case Story.Shot.Pack: return (pack.position + new Vector3(-1.5f, .85f, -1.7f + t * .02f), pack.position + Vector3.up * .28f, 36);
+            case Story.Shot.House: return (o + new Vector3(-1.9f + t * .03f, 2.5f, -17.6f), o + new Vector3(-8.2f, 2.1f, -11.8f), 46);
+            case Story.Shot.Basin: { var bowl = village["basin"] + new Vector3(-1.35f, .67f, 0); return (bowl + new Vector3(1.05f, 1.15f - t * .01f, -.75f), bowl + Vector3.up * .02f, 46); }
             default: return (village.World(Farewell.Camera) + Vector3.forward * (t * .02f), village.World(Farewell.Look), Farewell.Fov);
         }
         Vector3 Aim() => (Lunched && Charms == 0 ? village["cherry"] + new Vector3(4, 0, 6) : gate ? village.World(new Vector3(-11, 0, 24)) : Charms > 0 ? village.World(new Vector3(24, 0, 23)) : village["cherry"]) - mid;

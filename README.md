@@ -4,11 +4,11 @@
 
 いま遊べるのは、序章「桜の下の約束」と第一章「桜の社」です。
 
-序章は戦いのない章です。1855年の春、つぐみは妹のひわと灯野の里を歩き、一本桜の下で弁当を食べ、お守りをもらって、鳥居で別れます。社の手水鉢をのぞくと鏡世へ渡り、第一章へ続きます。起動画面の「始める章」で、第一章から始めることもできます。序章を終えると、次からは第一章が選ばれた状態で開きます(章の途中は保存しません)。
+序章は戦いのない章です。1855年の春、灯野の里では、昼になっても起きられない人がふえています。わけを確かめに行くと決めたつぐみは、発つ前に妹のひわと里を歩き、一本桜の下で弁当を食べ、お守りをもらって、鳥居で別れます。社の手水鉢をのぞくと鏡世へ渡り、第一章へ続きます。起動画面の「始める章」で、第一章から始めることもできます。序章を終えると、次からは第一章が選ばれた状態で開きます(章の途中は保存しません)。
 
-第一章では、主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。狐火の道へ進むと狐面の小妖が3体現れ、すべて倒すと、大鳥居の下の水鏡から妖狐が現れます。
+第一章では、主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。社の桜は、妖狐の封で閉じています。花あかりで起きている小さな妖怪たちは、眠ったまま起きません。左手の大きな桜の下で彼らと出会うと、狐火の道に見張りの狐面の小妖が3体現れるようになり、すべて倒すと、大鳥居の下の水鏡から妖狐が現れます。妖狐を倒すと封が解け、社じゅうの桜が一斉にひらきます。
 
-物語は会話で進みます(第一章は目覚めから結びまで5つ)。会話はクリックで次へ、Enter でまるごと飛ばせます。同じ会話は、ページを開き直すまで繰り返しません。
+物語は会話で進みます(第一章は、目覚めから結びまで通しで7つ。ほかに、近づいて E で始まる短い話があります)。会話はクリックで次へ、Enter でまるごと飛ばせます。桜がひらく場面も Enter で飛ばせます。同じ会話は、ページを開き直すまで繰り返しません。
 
 ## 操作
 
@@ -19,6 +19,7 @@
 | 右クリック(K) | 防御。当たる直前(0.2秒以内)に押すと弾き、0.08秒以内なら完全弾き |
 | F | 鏡転。鏡影と自分の場所を入れ替える(空中や、斬っている途中でも) |
 | E(左クリックでも) | 序章では、手水鉢をのぞく、手を振る(R の代わり) |
+| E | 第一章で、桜の下の妖怪と話す、封の縄を調べる |
 | E | 断妖。霊障が崩れた敵の近くで、とどめの大技を決める |
 | Q | 奥義「千本夜桜」。桜の紋が5枚たまると出せる |
 | Shift / C | 瞬歩、押し続けるとダッシュ / ゆっくり歩く |
@@ -89,6 +90,7 @@
 | 西の水庭「忘れられた参道」 | 寸法は `Tools/blender/garden_plan.py`(橋・鳥居・祠・石道の唯一の定義)、形は `garden.py`、進行は `Assets/Game/Scripts/Garden/` | `bash Tools/models.sh garden:bridge garden:gate garden:stone garden:holy garden:door garden:hit garden:plan` のあと `SceneBuilder.Build`(橋の位置を変えたら `world:terrain world:paving` も) |
 | つぐみの剣戟の動き | `Assets/Game/Editor/MotionForge.Keys.cs` | `bash Tools/unity.sh MotionForge.Build`。見え方は `MotionSheet.Run` で `Shots/` に出ます |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
+| 第一章の桜の封、桜に住む妖怪たち、花がひらく場面 | 進行と演出は `Assets/Game/Scripts/Chapter1/`、置き場所は `SceneBuilder.Folk.cs`、形は `Tools/blender/kodama.py`、花の開き閉じは `SakuraFoliage.shader` の `Open` | `bash Tools/models.sh kodama:mino kodama:uro kodama:mame kodama:rope` のあと `SceneBuilder` |
 | 物語の台本、表情、構図 | `Assets/Game/Story/story.txt` | `python Tools/make_story.py` のあと `SceneBuilder` |
 | 戦いの強さ、技 | `Assets/Game/Scripts/Combat/`(妖狐は `FoxBoss.cs`、小妖は `Koyo.cs` と `KoyoPack.cs`、段ごとの威力は `SlashAction.cs`) | そのまま |
 | 模様の画像 | `Tools/make_textures.py` | `python Tools/make_textures.py` |
@@ -96,7 +98,7 @@
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-prologue` で序章を通しで歩く(`-direct` なら、川に落ちる・先に社へ行く・引き返す・会話を飛ばすなどの寄り道)、`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-retry` でやり直しの猶予と設定画面、`-story` で物語の通し、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-prologue` で序章を通しで歩く(`-direct` なら、川に落ちる・先に社へ行く・引き返す・会話を飛ばすなどの寄り道)、`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-retry` でやり直しの猶予と設定画面、`-story` で第一章の会話の通し(`-skip` なら、すべて飛ばし、途中で負け、もう一戦まで)、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
@@ -131,6 +133,8 @@
 | `Koyo` / `KoyoPack` / `KoyoRig` | 小妖1体 / 攻める順番 / 体の動き |
 | `Duel` | 始まり、勝ち負け、やり直し、物語の場面を出す時 |
 | `Story` | 会話の進行、字幕、構図 |
+| `Folk` / `Kodama` | 桜に住む妖怪たちとの出会いと立ち話 / 1体の動き |
+| `Seal` / `FullBloom` | 桜の封(花の開き閉じと縄) / 討伐のあと、花がひらく見せ場 |
 | `Prologue` / `Farewell` | 序章の進行と、第一章への移り変わり / 別れの構図の定数 |
 | `Village` / `Sister` / `Atori` | 里の出し入れと光(地形と、時代で変わる建物・草木は別) / ひわの付き添い / アトリの飛び方と仕草 |
 

@@ -19,6 +19,7 @@ public partial class FoxBoss
     {
         Hidden = !on;
         foreach (var b in bodies) b.SetActive(on);
+        if (on) Whole();
     }
 
     public void Emerge()

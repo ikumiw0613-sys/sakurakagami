@@ -35,7 +35,7 @@ public static class PlayFuzz
         if (f % 1500 == 0) { var d = UnityEngine.Object.FindFirstObjectByType<Duel>(); Debug.Log($"SAKURA fuzz {f} {d.Now} 妖狐 {d.fox.Now} {d.fox.Health:F0} 体力 {p.Combat.Health.Current:F0}"); }
         // 技と第二形態まで必ず通るように、紋をためる・鏡影を出す・崩す・面を割る
         if (f % 400 == 200) p.Combat.Gain(5); if (f % 350 == 100) p.Combat.Mirror.Leave(p.transform.position, p.transform.rotation); { var x = p.Combat.Foe; if (x && x.Lockable && !x.Broken && f % 700 == 300) for (int i = 0; i < 9 && !x.Broken; i++) x.Deflected(false, p.transform.position); if (x && x.Lockable && f % 2500 == 1200) x.TakeDamage(new Damage { amount = 1600, source = p.gameObject }); if (p.Action) used[p.Action.GetType().Name] = used.TryGetValue(p.Action.GetType().Name, out var c0) ? c0 + 1 : 1; if (x) used[x.Doing] = used.TryGetValue(x.Doing, out var c1) ? c1 + 1 : 1; }
-        if (f == 4500 && !pro && !Foe.AnyFighting) p.Motor.Warp(new Vector3(6, .1f, 8));
+        if (f % 300 == 299 && !opening.Running && opening.duel.Now == Duel.Phase.Quiet && !opening.story.Talking) p.Motor.Warp(opening.story.Pending("meet") ? opening.duel.folk.stand + Vector3.up * .1f : new Vector3(6, .1f, 8));   // でたらめでは出会いや見張りに届かないので、ときどき近くへ運ぶ
         if (f >= End) { Quit(0); return; }
         Time.captureDeltaTime = seed % 2 == 1 ? 1f / 60 : rnd.NextDouble() < .7 ? .016f + (float)rnd.NextDouble() * .05f : .1f + (float)rnd.NextDouble();   // 偶数の種は処理落ちを混ぜる
         if (rnd.NextDouble() < .01) { p.gameObject.SendMessage("Pause"); if (rnd.NextDouble() < .5) p.gameObject.SendMessage("Begin"); } else if (p.Session.Paused && rnd.NextDouble() < .3) p.gameObject.SendMessage("Begin");   // 起動画面(HTML)からの呼び出し

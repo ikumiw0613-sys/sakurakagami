@@ -75,7 +75,10 @@ public static partial class PlayCombat
 
         foreach (var w in Walk(V(-6.6f, 0, -26.5f), V(-3.2f, 0, -21.5f))) yield return w;
         Shot("pro_walk");
+        foreach (var w in Walk(V(-1.6f, 0, -17.5f))) yield return w;
+        foreach (var w in Hear("pro_house", direct)) yield return w;
         foreach (var w in Walk(V(-.4f, 0, -14.5f))) yield return w;
+        Check("家の話は1度", Pro.SawHouse && Pro.Now == Prologue.Step.Home && !Book.Talking, "");
         p.View.yaw = 2; p.View.pitch = 4;
         yield return 50;
         Shot("pro_view");
@@ -160,6 +163,7 @@ public static partial class PlayCombat
         Check("手水鉢の案内が出る", duel.hud.PromptAt.HasValue, $"{P - Pro.village.transform.position}");
         Shot("pro_basin");
         for (int i = 0; i < 6; i++) { p.Controls.script.finish = true; yield return 1; }
+        foreach (var w in Hear("pro_basin", direct)) yield return w;
         yield return 80;
         Check("鏡渡りが始まる", Pro.Now == Prologue.Step.Cross, $"{Pro.Now}");
         Shot("pro_petal");
@@ -179,6 +183,8 @@ public static partial class PlayCombat
         p.Controls.script.attack = true;
         yield return 30;
         Check("第一章では刀を抜ける", p.Combat.Armed, Now);
+        foreach (var w in Meeting()) yield return w;
+        foreach (var w in Pass("meet")) yield return w;
         Herd.Settle();
         p.Motor.Warp(new Vector3(-1.5f, .05f, -1.5f));
         for (int i = 0; i < 300 && !Book.Talking; i++) yield return 1;

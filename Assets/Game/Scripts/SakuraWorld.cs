@@ -23,6 +23,8 @@ public class SakuraWorld : MonoBehaviour
     /// <summary>世界を赤黒く染める(1)、元へ戻す(0)。now ならすぐに</summary>
     public void Darken(float to, bool now = false) { darkWant = to; if (now) dark = to; }
     public float Dark => dark;
+    /// <summary>花あかり: 封が解けて桜がひらいたあとの、やわらかな明るさ(0〜1)</summary>
+    public float Blossom { get; set; }
     /// <summary>水が波を止め、鏡のように映す度合い(0〜1)</summary>
     public float Still { get; set; }
     // 光そのものの色は、変わっている間だけ書き換える
@@ -36,7 +38,7 @@ public class SakuraWorld : MonoBehaviour
     {
         float t = Application.isPlaying ? Time.time : 3; float g = windPower * (.65f + .35f * Mathf.Sin(t * .31f) + .25f * Mathf.Max(0, Mathf.Sin(t * .83f + 1))); Wind = windDir.normalized * g;
         Shader.SetGlobalFloat("_SkFall", fall); Shader.SetGlobalFloat("_SkDark", dark); Shader.SetGlobalFloat("_SkStill", Still); Shader.SetGlobalTexture("_SkNoise", noise); Shader.SetGlobalTexture("_SkLamp", lampMap); Shader.SetGlobalVector("_SkLampRect", lampRect); Shader.SetGlobalVector("_SkWind", windDir.normalized * windPower);
-        Shader.SetGlobalVector("_SkFogA", Color.Lerp(Place != null ? Place.fogAway : fogAway, darkFogAway, dark)); Shader.SetGlobalVector("_SkFogB", Color.Lerp(Place != null ? Place.fogToward : fogToward, darkFogToward, dark)); Shader.SetGlobalVector("_SkFogP", Place != null ? new Vector4(Place.density, Place.low, Place.height, Place.start) : new Vector4(fogDensity, fogLow, fogHeight, fogStart)); Shader.SetGlobalVector("_SkSky", Color.Lerp(Place != null ? Place.sky : sky, darkSky, dark)); Shader.SetGlobalVector("_SkGround", Color.Lerp(Place != null ? Place.ground : ground, darkGround, dark)); Shader.SetGlobalVector("_SkLampColor", Place != null ? Color.black : Color.Lerp(lamp, darkLamp, dark)); Shader.SetGlobalVector("_SkFireColor", fire); Shader.SetGlobalVector("_SkFill", Color.Lerp(Place != null ? Place.fill : fill, darkFill, dark));
+        Shader.SetGlobalVector("_SkFogA", Color.Lerp(Place != null ? Place.fogAway : fogAway, darkFogAway, dark)); Shader.SetGlobalVector("_SkFogB", Color.Lerp(Place != null ? Place.fogToward : fogToward, darkFogToward, dark)); Shader.SetGlobalVector("_SkFogP", Place != null ? new Vector4(Place.density, Place.low, Place.height, Place.start) : new Vector4(fogDensity, fogLow, fogHeight, fogStart)); var bloom = new Color(.13f, .07f, .10f, 0) * Blossom; Shader.SetGlobalVector("_SkSky", Color.Lerp((Place != null ? Place.sky : sky) + bloom, darkSky, dark)); Shader.SetGlobalVector("_SkGround", Color.Lerp((Place != null ? Place.ground : ground) + bloom, darkGround, dark)); Shader.SetGlobalVector("_SkLampColor", Place != null ? Color.black : Color.Lerp(lamp, darkLamp, dark)); Shader.SetGlobalVector("_SkFireColor", fire); Shader.SetGlobalVector("_SkFill", Color.Lerp(Place != null ? Place.fill : fill, darkFill, dark));
         Shader.SetGlobalVectorArray("_SkCalm", calmLine); Shader.SetGlobalVectorArray("_SkCalmP", calmPower); Shader.SetGlobalVector("_SkLampOn", lampMapB ? GardenLight : Vector4.zero); if (lampMapB) Shader.SetGlobalTexture("_SkLampB", lampMapB);
         for (int i = 0; i < 8; i++) f[i] = fires != null && i < fires.Length && fires[i] ? new Vector4(fires[i].position.x, fires[i].position.y + .35f, fires[i].position.z, firePower[i] * (.85f + .15f * Mathf.Sin(t * 5 + i * 2))) : Vector4.zero;
         Shader.SetGlobalVectorArray("_SkFire", f); Shader.SetGlobalVectorArray("_SkRipple", ripples); if (player) Shader.SetGlobalVector("_SkPlayer", player.position); var c = Camera.main; if (c) Shader.SetGlobalVector("_SkCam", c.transform.position);

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>戦いの進行: まず小妖の群れ、すべて倒すと妖狐が目を覚ます。近づくと始まり、倒れたらやり直し、勝てば妖狐が鎮まる</summary>
+/// <summary>第一章と戦いの進行: 桜に住む妖怪たちと出会い、小妖の群れ、すべて倒すと妖狐が目を覚ます。近づくと始まり、倒れたらやり直し、勝てば封が解けて桜がひらく</summary>
 public class Duel : MonoBehaviour
 {
     public enum Phase { Quiet, Fight, Won, Lost, Retry, Skirmish }
@@ -12,6 +12,9 @@ public class Duel : MonoBehaviour
     public Story story;
     public Prologue prologue;
     public CombatHud hud;
+    [Header("第一章: 桜の封と、桜に住む妖怪たち、討伐のあとの見せ場")] public Seal seal;
+    public Folk folk;
+    public FullBloom bloom;
     [Header("妖狐に気づかれる距離と、離れて終わる距離 (m)")] public float wake = 12.5f;
     public float leave = 27;
     [Header("やり直しで立つ場所")] public Vector3 retryAt = new Vector3(0, .1f, -7);
@@ -24,7 +27,7 @@ public class Duel : MonoBehaviour
 
     public Phase Now { get; private set; }
     float time, away, lit = 1;
-    bool begun;                // 一度でも動き出したか
+    bool begun, bloomed;       // 一度でも動き出したか / 勝ったあとの開花を始めたか
     bool early, stirring;      // いまの(負けた)戦いが小妖か / 小妖が片づいて、妖狐が目を覚ますところか
     float[] power;
     MaterialPropertyBlock pathLook;
@@ -68,6 +71,7 @@ public class Duel : MonoBehaviour
     {
         Now = p;
         time = away = 0;
+        hud.PromptAt = null;
         hud.Hint = null;
     }
 
@@ -75,6 +79,7 @@ public class Duel : MonoBehaviour
     {
         if (Now == Phase.Won || Now == Phase.Lost || player.Combat.Health.Dead) return;   // 先についた決着が勝敗になる
         Go(Phase.Won);
+        bloomed = false;
         player.Combat.Health.Heal(999);
     }
 
@@ -120,10 +125,18 @@ public class Duel : MonoBehaviour
                 if (!begun)
                 {
                     begun = true;
+                    seal.Close();
                     if (!pack.Done) fox.Hide();   // 起動画面の絵にはいるが、小妖をすべて倒すまで姿を現さない
                 }
                 if (prologue && prologue.Begin()) { prologue.Tick(); return; }   // 序章のあいだ、戦いは始まらない
-                if (story.Tell("wake", () => CombatHud.Say(CombatHud.Word.Chapter))) return;
+                if (story.Tell("wake", () => { CombatHud.Say(CombatHud.Word.Chapter); story.Note("note_voice"); })) return;
+                if (story.Pending("meet"))   // 困っている者たちと出会うまでは、見張りも妖狐も現れない
+                {
+                    folk.Seek(pack.Near(player.transform.position) < pack.wake || d.magnitude < wake);
+                    break;
+                }
+                if (!stirring) folk.Tick();
+                if (story.Talking) return;
                 if (!pack.Done)
                 {
                     // 小妖が残っている間は、妖狐に近づいても先に小妖が出てくる
@@ -169,9 +182,15 @@ public class Duel : MonoBehaviour
                 break;
             case Phase.Won:
                 if (before < 1.3f && time >= 1.3f) { CombatHud.Say(CombatHud.Word.Win); CombatSound.Play("win", .9f); }
-                if (time > 5 && story.Tell("end", () => { CombatHud.Say(CombatHud.Word.Fin); CombatSound.Play("win", .6f); })) return;
+                if (time > 4.4f && story.Tell("fall")) return;
+                if (time > 4.4f && !bloomed) { bloomed = true; bloom.Begin(story.Pending("thanks")); }
+                if (bloom.Running) { hud.Hidden = true; if (enter) bloom.Skip(); break; }
+                if (bloom.Finished && story.Tell("thanks", () => { CombatHud.Say(CombatHud.Word.Fin); CombatSound.Play("win", .6f); story.Note("note_after"); time = 5; })) return;
+                if (story.Pending("thanks")) break;
+                folk.Tick();
+                if (story.Talking) return;
                 if (time > 9) hud.Hint = hud.rematch;
-                if (enter && time > 3 && !story.Pending("end")) Rematch();
+                if (enter && time > 3) Rematch();
                 break;
             case Phase.Lost:
                 if (before < .7f && time >= .7f) CombatHud.Say(CombatHud.Word.Lose);
@@ -201,6 +220,8 @@ public class Duel : MonoBehaviour
             pack.Rouse(2.6f);
             return;
         }
+        if (!seal.Closed || seal.Opening) { seal.Close(); folk.Sleep(); }   // もう一戦: 桜を閉じ直して、妖狐の前から
+        bloom.Reset();
         var foeAt = retryAt + new Vector3(1.5f, 0, 11);
         Stand(retryAt, foeAt);
         fox.Ready(foeAt);

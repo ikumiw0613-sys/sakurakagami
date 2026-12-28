@@ -12,7 +12,7 @@ Shader "Sakura/Petals"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "Sakura.hlsl"
-            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex); float4 _SkRipple[16]; float4 _SkCam; float _SkFall;
+            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex); float4 _SkRipple[16]; float4 _SkCam; float _SkFall, _SkSeal; float4 _SkBloom;
             CBUFFER_START(UnityPerMaterial) float4 _Tint, _Box, _At; float _Float; CBUFFER_END
             struct A { float4 p : POSITION; float4 r : COLOR; float2 uv : TEXCOORD0; float2 sz : TEXCOORD1; }; struct V { float4 cs : SV_POSITION; float2 uv : TEXCOORD0; float3 wp : TEXCOORD1; float3 n : TEXCOORD2; float s : TEXCOORD3; };
             V vert(A i)
@@ -31,7 +31,8 @@ Shader "Sakura/Petals"
                     float3 ce = _SkCam.xyz; ce.y = b.y * .5 + max(ce.y - 4, 0); if (_At.w > 0) ce = _At.xyz; P = frac((P - ce) / b + .5) * b + ce - b * .5; float a = t * (1.2 + i.r.x * 2) + ph, q = t * (.9 + i.r.y * 1.6) + ph * 2; X = float3(cos(a), sin(q) * .7, sin(a)); Y = cross(normalize(X), float3(sin(q), cos(q), cos(a * .7)));
                 }
                 if (_Float > 1.5) { o.wp = TransformObjectToWorld(i.p.xyz); o.n = normalize(_WorldSpaceCameraPos - o.wp + float3(0, .4, 0)); o.cs = TransformWorldToHClip(o.wp); o.uv = i.uv; o.s = frac(i.p.x * 7); return o; }   // 粒として出した花びら
-                if (_Float < .5) c *= smoothstep(.5, 2.0, distance(P, _WorldSpaceCameraPos)); X = normalize(X); Y = normalize(Y - X * dot(X, Y)); o.wp = P + X * c.x + Y * c.y; o.n = cross(Y, X); o.cs = TransformWorldToHClip(o.wp); o.uv = i.uv; o.s = i.r.w; return o;
+                if (_Float < .5) c *= smoothstep(.5, 2.0, distance(P, _WorldSpaceCameraPos)) * 1; if (_Float < 1.5 && P.x < 700 && _SkSeal > .01 && frac(i.r.w * 7.31) < .92) c *= smoothstep(-1, 5, _SkBloom.w - distance(P.xz, _SkBloom.xz));      // 桜が閉じているあいだは、ほとんど散らない
+                X = normalize(X); Y = normalize(Y - X * dot(X, Y)); o.wp = P + X * c.x + Y * c.y; o.n = cross(Y, X); o.cs = TransformWorldToHClip(o.wp); o.uv = i.uv; o.s = i.r.w; return o;
             }
             half4 frag(V i) : SV_Target
             {
