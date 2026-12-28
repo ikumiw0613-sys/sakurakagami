@@ -18,21 +18,24 @@ public static class PlayFuzz
     {
         bool free = p.State == PlayerAnimation.Locomotion || p.State == PlayerAnimation.Jump || p.State == PlayerAnimation.Land;
         stuck = CombatTime.Player == 0 ? stuck + 1 : 0; var q = p.transform.position;
-        return !p.Action && !free || p.Action && free && !(p.Action is WaveAction) || p.Combat.Sword.InHand != p.Combat.Armed || stuck > 60 || float.IsNaN(q.x) || q.y < -1 || Mathf.Abs(q.x) > 40;
+        return !p.Action && !free || p.Action && free && !(p.Action is WaveAction) || p.Combat.Sword.InHand != p.Combat.Armed || stuck > 60 || float.IsNaN(q.x) || q.y < -1.6f || Mathf.Abs(q.x) > 40 && Mathf.Abs(q.x - 1500) > 42;
     }
     static void Step()
     {
         var p = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
+        bool pro = Array.IndexOf(Environment.GetCommandLineArgs(), "-pro") >= 0; var opening = UnityEngine.Object.FindFirstObjectByType<Prologue>(); if (kb == null) opening.Choose(pro ? 0 : 1);   // -pro: 序章から始める
         if (kb == null) { rnd = new System.Random(seed); held.Clear(); log.Clear(); var s = InputSystem.settings; s.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; s.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; kb = InputSystem.AddDevice<Keyboard>(); kb.MakeCurrent(); }
         log.Enqueue($"{f} {p.State} t{p.Anim.StateTime:F2} v{p.Speed:F2} x{p.transform.position.x:F1} y{p.transform.position.y:F2} z{p.transform.position.z:F1} 床{p.Motor.OnGround} act {(p.Action ? p.Action.GetType().Name : "-")} play {p.Session.Playing} [{string.Join(",", held)}]"); if (log.Count > 14) log.Dequeue();
         bool wrong = p.Session.Playing && ((p.State == PlayerAnimation.Wave) != (p.Action is WaveAction) || (p.State == PlayerAnimation.Wave && p.Speed > .6f) || Odd(p) || (p.State == PlayerAnimation.Jump && p.Anim.StateTime > 6) || (p.State == PlayerAnimation.Land && p.Anim.StateTime > 1));
         if (wrong) { bad++; Debug.LogError("SAKURA FAIL 状態の食い違い\nSAKURA " + string.Join("\nSAKURA ", log)); Quit(1); return; }
-        if (f == 60) { p.Motor.Warp(new Vector3(6, .1f, 8)); }   // 妖狐のそばから始め、戦いながら試す
+        if (pro && opening.Running && f % 700 == 699) { var v = opening.village; string to = opening.Now switch { Prologue.Step.Home => "bridge_n", Prologue.Step.Cherry => "cherry", Prologue.Step.Back => "back", Prologue.Step.Torii => "torii", Prologue.Step.Part => "torii_up", Prologue.Step.Basin => "basin", _ => null }; if (to != null) p.Motor.Warp(v[to] + Vector3.up * .1f + (to == "torii_up" ? Vector3.forward : Vector3.zero)); }   // でたらめな操作では着かないので、ときどき次の場所へ運ぶ
+        if (opening.Charms > 1 || opening.Running && !opening.sister.isActiveAndEnabled) { bad++; Debug.LogError("SAKURA FAIL 序章の食い違い " + opening.Now); Quit(1); return; } if (pro && f % 1500 == 0) Debug.Log($"SAKURA fuzz {f} 序章 {opening.Now}");
+        if (f == 60 && !pro) { p.Motor.Warp(new Vector3(6, .1f, 8)); }   // 妖狐のそばから始め、戦いながら試す
         { var q = p.transform.position; bool outside = Mathf.Abs(q.x) > 34.5f || q.z < -26 || q.z > 29.5f && q.y < 1; if (outside && !was) Debug.Log($"SAKURA fuzz {f} 柵の外へ {q} 前 {prev} {p.State} 妖狐 {UnityEngine.Object.FindFirstObjectByType<FoxBoss>().Now}"); was = outside; prev = q; }
         if (f % 1500 == 0) { var d = UnityEngine.Object.FindFirstObjectByType<Duel>(); Debug.Log($"SAKURA fuzz {f} {d.Now} 妖狐 {d.fox.Now} {d.fox.Health:F0} 体力 {p.Combat.Health.Current:F0}"); }
         // 技と第二形態まで必ず通るように、紋をためる・鏡影を出す・崩す・面を割る
         if (f % 400 == 200) p.Combat.Gain(5); if (f % 350 == 100) p.Combat.Mirror.Leave(p.transform.position, p.transform.rotation); { var x = p.Combat.Foe; if (x && x.Lockable && !x.Broken && f % 700 == 300) for (int i = 0; i < 9 && !x.Broken; i++) x.Deflected(false, p.transform.position); if (x && x.Lockable && f % 2500 == 1200) x.TakeDamage(new Damage { amount = 1600, source = p.gameObject }); if (p.Action) used[p.Action.GetType().Name] = used.TryGetValue(p.Action.GetType().Name, out var c0) ? c0 + 1 : 1; if (x) used[x.Doing] = used.TryGetValue(x.Doing, out var c1) ? c1 + 1 : 1; }
-        if (f == 4500 && !Foe.AnyFighting) p.Motor.Warp(new Vector3(6, .1f, 8));
+        if (f % 300 == 299 && !opening.Running && opening.duel.Now == Duel.Phase.Quiet && !opening.story.Talking) p.Motor.Warp(opening.story.Pending("meet") ? opening.duel.folk.stand + Vector3.up * .1f : new Vector3(6, .1f, 8));   // でたらめでは出会いや見張りに届かないので、ときどき近くへ運ぶ
         if (f >= End) { Quit(0); return; }
         Time.captureDeltaTime = seed % 2 == 1 ? 1f / 60 : rnd.NextDouble() < .7 ? .016f + (float)rnd.NextDouble() * .05f : .1f + (float)rnd.NextDouble();   // 偶数の種は処理落ちを混ぜる
         if (rnd.NextDouble() < .01) { p.gameObject.SendMessage("Pause"); if (rnd.NextDouble() < .5) p.gameObject.SendMessage("Begin"); } else if (p.Session.Paused && rnd.NextDouble() < .3) p.gameObject.SendMessage("Begin");   // 起動画面(HTML)からの呼び出し

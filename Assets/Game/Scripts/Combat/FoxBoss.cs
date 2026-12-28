@@ -83,6 +83,7 @@ public partial class FoxBoss : Foe
     /// <summary>元の場所へ戻して眠らせる</summary>
     public void Settle()
     {
+        if (vanished) Show(true);
         transform.SetPositionAndRotation(home, homeRotation);
         velocity = Vector3.zero;
         yawSpeed = 0;
@@ -502,11 +503,69 @@ public partial class FoxBoss : Foe
 
     void DoBeaten()
     {
+        DoVanish();
         float r = S(0, 1.1f, time);
         rig.response = 4;
         rig.bodyOffset = new Vector3(0, -1.55f, 0) * r;
         rig.neckTilt = new Vector3(-4, 0, 7) * r;
         rig.tailLift = -.9f * r;
+    }
+
+    // ---- 倒れたあと、光になって消える ----
+    [Header("消えるときの体(鏡影と同じ、水の材質)")] public Material spirit;
+    Material fading;
+    bool vanished, leaving;
+    float leave, leaveTake, motes;
+
+    /// <summary>倒れた体を、頭から光の粒にほどく。0 なら、すぐに消す</summary>
+    public void Vanish(float take)
+    {
+        if (Now != Act.Beaten || Hidden) return;
+        if (take <= 0) { Gone(); return; }
+        leaving = vanished = true;
+        leave = 0;
+        leaveTake = take;
+        if (!fading) fading = new Material(spirit);
+        fading.SetFloat("_Show", 1);
+        fading.SetFloat("_Foot", transform.position.y + .35f);
+        skin.sharedMaterials = System.Array.ConvertAll(skin.sharedMaterials, _ => fading);
+        Solid(false);
+        CombatSound.Play("mirror", .5f);
+    }
+
+    void DoVanish()
+    {
+        if (!leaving || player == null) return;
+        leave += Time.deltaTime;
+        fading.SetFloat("_Show", 1 - Mathf.SmoothStep(0, 1, leave / leaveTake));
+        motes -= Time.deltaTime;
+        if (motes < 0)
+        {
+            motes = .05f;
+            var at = transform.TransformPoint(Random.Range(-.9f, .9f), 0, Random.Range(-3.6f, 2.6f));
+            CombatFx.Petals(new Vector3(at.x, Random.Range(.3f, 1.6f), at.z), Vector3.up, 4, 1.3f);
+            CombatFx.Mote(new Vector3(at.x, Random.Range(.2f, 1.4f), at.z));
+        }
+        if (leave >= leaveTake) Gone();
+    }
+
+    void Gone()
+    {
+        leaving = false;
+        vanished = true;
+        Solid(false);
+        Show(false);
+    }
+
+    void Solid(bool on) { foreach (var c in GetComponents<Collider>()) c.enabled = on; }
+
+    // 消えかけた体を、元に戻す
+    void Whole()
+    {
+        if (!vanished) return;
+        vanished = leaving = false;
+        skin.sharedMaterials = worn;
+        Solid(true);
     }
 
     // ---- つぐみに当てる ----

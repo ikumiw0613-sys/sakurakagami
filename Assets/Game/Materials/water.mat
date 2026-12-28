@@ -30,10 +30,12 @@ Material:
     m_Ints: []
     m_Floats:
     - _Absorb: 2.2
+    - _Foam: 0
     - _Refl: 0.9
     - _Wave: 0.16
     m_Colors:
     - _Deep: {r: 0.02, g: 0.049999982, b: 0.13999996, a: 1}
+    - _Flow: {r: 0, g: 0, b: 0, a: 0}
     - _Shallow: {r: 0.34999996, g: 0.54999995, b: 0.85, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

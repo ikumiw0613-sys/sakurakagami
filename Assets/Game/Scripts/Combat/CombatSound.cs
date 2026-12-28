@@ -23,6 +23,9 @@ public class CombatSound : MonoBehaviour
     }
     void OnDestroy() { if (I == this) I = null; }
 
+    /// <summary>名前で音を取り出す(流し続ける環境音のため)</summary>
+    public static AudioClip Clip(string name) => I && I.byName.TryGetValue(name, out var c) ? c : null;
+
     /// <summary>鳴っている音をすべて消す(奥義の静けさ)</summary>
     public static void Hush()
     {

@@ -126,7 +126,8 @@ public static partial class SceneBuilder
         hud.keyFlip = Tex("ui_key_flip");
         hud.keyExecute = Tex("ui_key_execute");
         hud.keyOugi = Tex("ui_key_ougi");
-        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin" }.Select(n => Tex("ui_" + n)).ToArray();
+        hud.keyTouch = Tex("ui_key_touch");
+        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin", "prologue" }.Select(n => Tex("ui_" + n)).ToArray();
         var duel = new GameObject("Duel").AddComponent<Duel>();
         duel.player = pc;
         duel.fox = boss;

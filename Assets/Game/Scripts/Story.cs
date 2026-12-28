@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// </summary>
 public class Story : MonoBehaviour
 {
-    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double }
+    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell, House, Basin, Tree, Mino, Uro, Mame, Rope, Hide, Fallen, Shore }
     [Serializable] public class Strip { public int x, y, width; }
     [Serializable] public class Line : Strip { public string scene; public int who, face, shot, letters; }
     [Serializable] public class Script { public int rowHeight; public Strip[] names; public Strip hint; public Line[] lines; }
@@ -19,6 +19,10 @@ public class Story : MonoBehaviour
     public CombatHud hud;
     public FoxBoss fox;
     public KoyoPack pack;
+    public Atori atori;
+    public Prologue prologue;
+    public Folk folk;
+    public FullBloom bloom;
     public PlanarReflection water;
     public Transform twin;             // 水の中にだけ映る、もう一人のつぐみ
     public Animator twinBody;
@@ -27,7 +31,9 @@ public class Story : MonoBehaviour
 
     const float Speed = 24, Scale = .80f, TipTime = 5, Apart = 7;   // 1秒に出す字数、字の大きさ、戦いの最中の案内を出す秒数
     static readonly Vector3[] Mirrors = { new Vector3(7.5f, .02f, -4.5f), new Vector3(8, .02f, 4) };   // 石畳が沈んでいて、全身が映る水面
-    static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f) };
+    static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f), new Color(1, .90f, .55f), new Color(1, .84f, .30f), new Color(1, .72f, .52f), new Color(.72f, .88f, .58f), new Color(.84f, .96f, .66f) };
+    public const int Mino = 5, Uro = 6, Mame = 7;
+    const int Guide = 9, Voice = 8;   // 案内と地の文。名前を出さない
 
     public bool Talking { get; private set; }
     /// <summary>自動テスト用: 物語を出さない</summary>
@@ -51,6 +57,8 @@ public class Story : MonoBehaviour
     int mask, endFrame = -1;
 
     bool Has(string scene) { foreach (var l in script.lines) if (l.scene == scene) return true; return false; }
+    // 相手が妖狐や小妖ではない場面
+    static bool Gentle(string s) => s.StartsWith("pro_") || s == "meet" || s == "thanks" || s.StartsWith("see_") || s.StartsWith("talk_") || s.StartsWith("after_");
     /// <summary>まだ話していない場面か</summary>
     public bool Pending(string scene) => !Off && !told.Contains(scene) && Has(scene);
 
@@ -73,14 +81,14 @@ public class Story : MonoBehaviour
         bool armed = player.Combat.Armed, still = player.Anim.State == PlayerAnimation.Locomotion, aloft = player.Anim.State == PlayerAnimation.Jump || player.Anim.State == PlayerAnimation.Land;
         if (armed) player.Combat.Sheathe(false);   // 抜いたままの刀が、顔の前を横切らないように
         if (still ? armed : !aloft) player.Anim.Play(PlayerAnimation.Locomotion, .2f);
-        black = scene == "wake" ? 1 : 0;
+        black = scene == "wake" || scene == "pro_open" ? 1 : 0;
         spot = player.transform.position;
         Aim();
         var d = foeAt - spot;
         d.y = 0;
-        facing = scene == "wake" || d.sqrMagnitude < .1f ? player.transform.forward : d.normalized;
+        facing = scene == "wake" || Gentle(scene) || d.sqrMagnitude < .1f ? player.transform.forward : d.normalized;
         turned = 0;
-        if ((scene == "unmask" || scene == "end") && d.magnitude < Apart)   // 妖狐の体が画面をふさがないよう、間合いをとる。壁があれば、その手前まで
+        if ((scene == "unmask" || scene == "fall") && d.magnitude < Apart)   // 妖狐の体が画面をふさがないよう、間合いをとる。壁があれば、その手前まで
         {
             player.Motor.Nudge(facing * (d.magnitude - Apart));
             spot = player.transform.position;
@@ -92,6 +100,12 @@ public class Story : MonoBehaviour
     // 話の相手の顔の位置と、そこから見て正面の向き
     void Aim()
     {
+        if (Gentle(Scene))
+        {
+            foeAt = spot + player.transform.forward * 6 + Vector3.up;
+            foeFrom = -player.transform.forward;
+            return;
+        }
         if (Scene == "koyo")
         {
             var k = Foe.Nearest(spot, 99, f => f is Koyo && f.Fighting);
@@ -116,8 +130,28 @@ public class Story : MonoBehaviour
             player.Motor.Warp((Mirrors[0] - f).sqrMagnitude > (Mirrors[1] - f).sqrMagnitude ? Mirrors[0] : Mirrors[1]);
             player.transform.rotation = Quaternion.LookRotation(facing = Vector3.right);
         }
-        Reflect(mirrored);
+        bool shore = lines[i].shot == (int)Shot.Shore;
+        if (shore)
+        {
+            folk.Bank();
+            spot = player.transform.position;
+            facing = player.transform.forward;
+        }
+        Reflect(mirrored || shore);
+        folk.Act(Scene, (Shot)lines[i].shot, lines[i].who, false);
     }
+
+    // 水辺の場面では、水の中の一人も同じように立つ。ただし笑わず、仲間ではなく水面を見ている。誰も気づかないので、台詞でもカメラでも知らせない
+    void LateUpdate()
+    {
+        if (!Talking || !twin.gameObject.activeSelf || lines[Index].shot != (int)Shot.Shore) return;
+        twin.SetPositionAndRotation(player.transform.position, player.transform.rotation);
+        gaze ??= twinBody.GetBoneTransform(HumanBodyBones.Head);
+        var to = player.View.cam.transform.position - twin.position;   // 水の側
+        float side = Mathf.Clamp(Vector3.SignedAngle(twin.forward, new Vector3(to.x, 0, to.z), Vector3.up), -70, 70);
+        gaze.rotation = Quaternion.AngleAxis(side, Vector3.up) * Quaternion.AngleAxis(16, twin.right) * gaze.rotation;
+    }
+    Transform gaze;
 
     void Finish()
     {
@@ -125,6 +159,7 @@ public class Story : MonoBehaviour
         endFrame = Time.frameCount;
         Reflect(false);
         hud.Fade = black = 0;
+        folk.Leave();
         player.View.Behind();
         var ended = Scene;
         var then = done;
@@ -141,6 +176,9 @@ public class Story : MonoBehaviour
         else if (player.Combat.Mirror.Count > 0 && Pending("tip_mirror")) Tip("tip_mirror");
         else if (player.Combat.Crest >= PlayerCombat.CrestMost && Pending("tip_ougi")) Tip("tip_ougi");
     }
+
+    /// <summary>戦いのない場面の案内。動きを止めずに出す。同じものを何度でも出せる</summary>
+    public void Note(string scene) { if (!Off) Tip(scene); }
 
     void Tip(string scene)
     {
@@ -227,7 +265,7 @@ public class Story : MonoBehaviour
     {
         float dt = Time.deltaTime;
         bool playing = player.Session.Playing || player.Controls.scripted;
-        bool rising = fox && fox.Emerging, calm = Talking && lines[Index].shot == (int)Shot.Double || rising && fox.Reflected;
+        bool rising = fox && fox.Emerging || bloom.Running, calm = Talking && lines[Index].shot is (int)Shot.Double or (int)Shot.Shore || fox && fox.Emerging && fox.Reflected;
         SakuraWorld.I.Still = Mathf.MoveTowards(SakuraWorld.I.Still, calm ? 1 : 0, dt * (calm ? .9f : 2));
         bars.alpha = Mathf.MoveTowards(bars.alpha, Talking || rising ? 1 : 0, dt * 2.5f);
         top.sizeDelta = bottom.sizeDelta = new Vector2(0, 62 * Mathf.SmoothStep(0, 1, bars.alpha));
@@ -243,6 +281,7 @@ public class Story : MonoBehaviour
         if (black < .5f) shown += dt * Speed;
         bool full = shown >= line.letters;
         if (line.who == 0 && !full && black < .5f) player.Face.Speak();
+        folk.Act(Scene, (Shot)line.shot, line.who, !full && black < .5f);
         group.alpha = Mathf.MoveTowards(group.alpha, black < .6f ? 1 : 0, dt * 6);
         Draw(line, full);
         Film((Shot)line.shot);
@@ -280,9 +319,9 @@ public class Story : MonoBehaviour
     void Draw(Line l, bool full)
     {
         float w = l.width * Scale, x = -w / 2, y = 128;
-        bool guide = l.who == 4;
-        Ground(w + 150, y, l.who < 3 ? 108 : 66);
-        Put(words, l, x, y, Scale, Mathf.Clamp01(shown / l.letters), guide ? new Color(1, .90f, .62f) : l.who == 3 ? new Color(.86f, .88f, 1) : Color.white);
+        bool guide = l.who == Guide;
+        Ground(w + 150, y, l.who < Voice ? 108 : 66);
+        Put(words, l, x, y, Scale, Mathf.Clamp01(shown / l.letters), guide ? new Color(1, .90f, .62f) : l.who == Voice ? new Color(.86f, .88f, 1) : Color.white);
         if (l.who < script.names.Length) Put(who, script.names[l.who], x, y + 42, .62f, 1, Tint[l.who]); else who.enabled = false;
         Put(hint, script.hint, 800 - script.hint.width * .42f - 40, 31, .42f, 1, new Color(1, 1, 1, .55f));
         next.enabled = full;
@@ -322,6 +361,19 @@ public class Story : MonoBehaviour
         var r = player.transform.right;
         float slow = Mathf.Min(time, 12);
         var eye = p + Vector3.up * 1.36f;
+        if (shot >= Shot.Tree && shot != Shot.Fallen)   // 第一章だけの構図
+        {
+            var (from, to_, wide) = folk.Frame(shot, slow);
+            View(from, to_, wide);
+            return;
+        }
+        if (shot >= Shot.Sister && shot != Shot.Fallen)   // 序章だけの構図
+        {
+            var (from, to_, wide) = prologue.Frame(shot, slow);
+            if ((to_ - from).magnitude > 4) to_ = from + (to_ - from).normalized * 1.3f;   // 遠くを写すとき、見る先の木や柱にカメラを引き寄せられないように
+            View(from, to_, wide);
+            return;
+        }
         switch (shot)
         {
             case Shot.Face: View(eye + f * (1.25f - slow * .012f) + r * .34f - Vector3.up * .03f, eye - Vector3.up * .05f - r * .02f, 34); break;
@@ -331,13 +383,20 @@ public class Story : MonoBehaviour
             case Shot.Foe:
                 var side = Vector3.Cross(Vector3.up, foeFrom);
                 if (Scene == "koyo") View(foeAt + foeFrom * (2.1f - slow * .03f) + side * .7f + Vector3.up * .02f, foeAt - Vector3.up * .12f, 40);
-                else View(foeAt + foeFrom * (6.6f - slow * .08f) + side * 2.0f - Vector3.up * (Scene == "end" ? -.5f : .7f), foeAt + Vector3.up * .35f, 42);
+                else View(foeAt + foeFrom * (6.6f - slow * .08f) + side * 2.0f - Vector3.up * .7f, foeAt + Vector3.up * .35f, 42);
                 break;
+            case Shot.Fallen: View(foeAt + foeFrom * (5.4f - slow * .07f) + Vector3.Cross(Vector3.up, foeFrom) * 1.9f + Vector3.up * .55f, foeAt + Vector3.up * .05f, 38); break;   // 倒れた妖狐の顔
             case Shot.Shoulder:
                 var to = foeAt - p;
                 to.y = 0;
                 to = to.sqrMagnitude < .1f ? f : to.normalized;
                 View(p - to * 2.5f + Vector3.Cross(Vector3.up, to) * 1.0f + Vector3.up * 1.75f, p + to * 4 + Vector3.up * 1.1f, 46);
+                break;
+            case Shot.Bird:
+                var way = p - atori.transform.position;
+                way.y = 0;
+                way = way.sqrMagnitude < .01f ? f : way.normalized;
+                View(atori.Eye + way * (.95f - slow * .02f) + Vector3.Cross(Vector3.up, way) * .42f + Vector3.up * .16f, atori.Eye - Vector3.up * .03f, 32);
                 break;
             case Shot.Double:
                 // 本人は横を向いたまま。水の中の一人だけが、見ている側へ振り向く
