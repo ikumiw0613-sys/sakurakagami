@@ -6,7 +6,7 @@ using UnityEngine;
 /// 純C#の ProgressState を持ち、水庭・戦い・物語・体力・剣戟・着せ替えとつなぐ。
 /// 3D モデルや UI は、この部品のイベントや State を購読するだけで後付けできる。
 /// </summary>
-[DefaultExecutionOrder(-50)]
+[DefaultExecutionOrder(120)]   // Garden(110) などの Start 完了後にセーブ状態をシーンへ復元する
 public class GameProgress : MonoBehaviour
 {
     public static GameProgress I { get; private set; }
@@ -37,7 +37,7 @@ public class GameProgress : MonoBehaviour
     void Start()
     {
         Subscribe();
-        ApplyToScene(restoreWorld: true, healDelta: false);
+        ApplyToScene(restoreWorld: true, healDelta: true);
     }
 
     void OnDestroy()
@@ -61,7 +61,7 @@ public class GameProgress : MonoBehaviour
         State = next ?? new ProgressState(new MemoryStore());
         State.StatsChanged += OnStatsChanged;
         if (load) State.Load();
-        if (subscribed) ApplyToScene(restoreWorld: load, healDelta: false);
+        if (subscribed) ApplyToScene(restoreWorld: load, healDelta: load);
     }
 
     /// <summary>自動テスト用: 実セーブを汚さず、メモリ上の初期状態で始め直す</summary>

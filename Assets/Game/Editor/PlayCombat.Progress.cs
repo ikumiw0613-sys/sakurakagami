@@ -27,7 +27,10 @@ public static partial class PlayCombat
         p.Combat.Health.TakeDamage(new Damage { amount = 25 });
         float hpBefore = p.Combat.Health.Current;
         garden.RestoreStage(Garden.Stage.Solved);   // 祠の手前まで進め、祠だけ正規に踏んで発火を見る
-        Check("RestoreStage で橋・灯籠・結び紐が演出なしで復元される", garden.Now == Garden.Stage.Solved && garden.Bridge.Done && garden.far[0].lit == 1 && !garden.cord.gameObject.activeSelf, $"{garden.Now} {garden.Bridge.Done} {garden.far[0].lit}");
+        Check("RestoreStage で橋・灯籠・結び紐とプレイヤー灯りが復元される",
+            garden.Now == Garden.Stage.Solved && garden.Bridge.Done && garden.far[0].lit == 1 && !garden.cord.gameObject.activeSelf &&
+            System.Array.IndexOf(p.Effects.lamps, garden.far[0].at) >= 0,
+            $"{garden.Now} {garden.Bridge.Done} {garden.far[0].lit}");
         p.Motor.Warp(garden.shrineFront + new Vector3(2.4f, .05f, 0));
         yield return 15;
         foreach (var x in Go(garden.shrineFront.x, garden.shrineFront.z)) yield return x;
@@ -110,17 +113,20 @@ public static partial class PlayCombat
         w.unlockIds = savedIds;
         Check("Wardrobe が解放状態に従って着替えを制御する", blocked && unlocked, $"blocked {blocked} unlocked {unlocked}");
 
-        // セーブ読み込みによる水庭・能力の再適用確認
+        // セーブ読み込みによる水庭・能力・最大体力の満タン復元確認
+        gp.UseMemoryStore(true);
+        p.Combat.Health.Restore();   // 100/100 に戻してから、古鏡の加護ありセーブを読み込む
         var reloaded = new ProgressState(store);
         gp.Bind(reloaded, load: true);
-        Check("保存データから再読込しても進行・能力が復元される",
+        Check("保存データから再読込しても進行・能力・満タン体力が復元される",
             gp.State.Wins == 1 && gp.State.HasFlag(ProgressCatalog.FlagGardenLit) &&
             gp.State.HasBlessing(ProgressCatalog.BlessingOldMirror) &&
             gp.State.HasBlessing(ProgressCatalog.BlessingFoxPromise) &&
             gp.State.HasBlessing(ProgressCatalog.BlessingMemoryBloom) &&
             Mathf.Abs(p.Combat.Health.max - 120) < .01f &&
+            Mathf.Abs(p.Combat.Health.Current - 120) < .01f &&
             Mathf.Abs(p.Combat.DamageScale - 1.10f) < .001f,
-            $"wins {gp.State.Wins} max {p.Combat.Health.max} dmg {p.Combat.DamageScale:F2}");
+            $"wins {gp.State.Wins} hp {p.Combat.Health.Current}/{p.Combat.Health.max} dmg {p.Combat.DamageScale:F2}");
     }
 
     static void UnitProgress()
