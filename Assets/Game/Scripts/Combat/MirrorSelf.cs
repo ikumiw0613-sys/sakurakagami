@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 水鏡: つぐみの直前の攻撃を覚えておき、見切ったときに鏡影として残す。鏡影は2体まで。
+/// G で一体の鏡影を置く。見切りからの斬撃再現は別途解放する。
 /// 入れ替わり(鏡転)は FlipAction が、ここの Swap を呼んで行う。
 /// </summary>
 public class MirrorSelf : MonoBehaviour
 {
     public MirrorImage[] images;
+    public bool ReplayUnlocked { get; set; }
+    CharacterController body;
 
     const float Memory = 2.0f, Most = .75f;
     static readonly Cut Plain = new Cut { state = "Iai", plane = -101, a0 = -100, a1 = 100, t0 = .045f, t1 = .135f, from = .05f, to = .15f, cancel = .4f, end = .62f, damage = 40, posture = 6, reach = 2.4f, angle = 85, lunge = 1.4f, stop = .05f, shake = 0, power = 1.1f };
@@ -33,12 +35,68 @@ public class MirrorSelf : MonoBehaviour
     /// <summary>歩ける物と壁の層。敵とつぐみは含まない</summary>
     public int Solid => ~((1 << gameObject.layer) | (1 << 2) | (1 << Cut.FoeLayer));
 
-    void Awake() => player = GetComponent<PlayerController>();
+    void Awake()
+    {
+        player = GetComponent<PlayerController>();
+        body = GetComponent<CharacterController>();
+    }
+
+    // 足元の床が消えていたり、壁がせり出していたら移動しない。
+    bool Standable(Vector3 at, out Vector3 floor)
+    {
+        floor = at;
+        if (!Physics.Raycast(at + Vector3.up * .28f, Vector3.down, out var hit, .65f, Solid, QueryTriggerInteraction.Ignore)
+            || hit.normal.y < Mathf.Cos(body.slopeLimit * Mathf.Deg2Rad)) return false;
+        floor.y = hit.point.y;
+        float r = body.radius;
+        return !Physics.CheckCapsule(floor + Vector3.up * (r + .12f),
+            floor + Vector3.up * (body.height - r), r * .92f, Solid, QueryTriggerInteraction.Ignore);
+    }
+
+    public void Anchor()
+    {
+        if (Still || player.Controls.Muted || player.Combat.Health.Dead || !player.Motor.OnGround || player.Motor.Path.HasValue
+            || player.Action is HurtAction || player.Action is DownAction || player.Action is FlipAction
+            || !Standable(transform.position, out var at)) return;
+        Clear(true);
+        images[0].Appear(at, transform.rotation, null, null, this, Solid);
+        SakuraWorld.Ripple(at, 1.6f);
+        CombatSound.Play("mirror", .7f);
+    }
+
+    public bool CanSwap(MirrorImage image)
+    {
+        return TryPositions(image, out _, out _);
+    }
+
+    bool TryPositions(MirrorImage image, out Vector3 mine, out Vector3 there)
+    {
+        mine = transform.position;
+        there = default;
+        if (!image || !image.Alive || Still || player.Combat.Health.Dead || player.Controls.Muted) return false;
+        there = image.transform.position;
+        if (!image.Anchored)
+        {
+            mine.y = Floor(mine, Solid);
+            return true;
+        }
+        if ((mine - there).sqrMagnitude <= .09f || !Standable(there, out there)) return false;
+        // 空中からの鏡転では、足元の床に鏡影を残す。奈落に置き去りにしない。
+        if (!Physics.Raycast(mine + Vector3.up * .28f, Vector3.down, out var hit, 8, Solid, QueryTriggerInteraction.Ignore)) return false;
+        return Standable(hit.point, out mine) && (mine - there).sqrMagnitude > .09f;
+    }
+
+    public void LeaveCombat()
+    {
+        past.Clear();
+        foreach (var image in images) if (!image.Anchored) image.Scatter();
+    }
 
     public void Tick(float dt) => clock += dt;
 
     public void Remember(in Cut c)
     {
+        if (!ReplayUnlocked) return;
         past.RemoveAll(p => clock - p.at > Memory);
         past.Add((clock, c));
     }
@@ -72,14 +130,14 @@ public class MirrorSelf : MonoBehaviour
     }
 
     /// <summary>つぐみと鏡影の場所を入れ替える</summary>
-    public void Swap(MirrorImage with)
+    public bool Swap(MirrorImage with)
     {
-        Vector3 mine = transform.position, there = with.transform.position;
-        mine.y = Floor(mine, Solid);
+        if (!TryPositions(with, out var mine, out var there)) return false;
         Burst(mine, there - mine);
         Burst(there, mine - there);
         with.Move(mine, transform.rotation);
         player.Motor.Warp(there + Vector3.up * .03f);
+        return true;
     }
 
     static void Burst(Vector3 at, Vector3 toward)

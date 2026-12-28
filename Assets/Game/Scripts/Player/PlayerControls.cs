@@ -9,8 +9,8 @@ public struct PlayerCommands
     public bool dash, slow, jump, wave;
     /// <summary>剣戟: 押した瞬間のもの(attack, guard, step, lockOn, sheathe)と、押し続けているか</summary>
     public bool attack, attackHeld, guard, guardHeld, step, lockOn, sheathe;
-    /// <summary>鏡転(F)、断妖(E)、奥義(Q)</summary>
-    public bool flip, finish, ultimate;
+    /// <summary>鏡影(G)、鏡転(F)、断妖(E)、奥義(Q)</summary>
+    public bool anchor, flip, finish, ultimate;
     /// <summary>選ばれている表情(-1 はなし)</summary>
     public int face;
 }
@@ -40,13 +40,13 @@ public class PlayerControls : MonoBehaviour
     {
         if (Muted)
         {
-            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.flip = script.finish = script.ultimate = false;
+            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.anchor = script.flip = script.finish = script.ultimate = false;
             return new PlayerCommands { face = mutedFace };
         }
         if (scripted)
         {
             var s = script;
-            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.flip = script.finish = script.ultimate = false;
+            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.anchor = script.flip = script.finish = script.ultimate = false;
             return s;
         }
         var c = new PlayerCommands();
@@ -56,7 +56,7 @@ public class PlayerControls : MonoBehaviour
             ReadMouse(ref c, Mouse.current);
             if (session.Settling) c.look = Vector2.zero;
             ReadPad(ref c, Gamepad.current, dt);
-            if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = c.flip = c.finish = c.ultimate = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
+            if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = c.anchor = c.flip = c.finish = c.ultimate = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
         }
         c.face = face;
         return c;
@@ -80,6 +80,7 @@ public class PlayerControls : MonoBehaviour
         c.guardHeld = k.kKey.isPressed;
         c.lockOn = k.tabKey.wasPressedThisFrame;
         c.sheathe = k.xKey.wasPressedThisFrame;
+        c.anchor = k.gKey.wasPressedThisFrame;
         c.flip = k.fKey.wasPressedThisFrame;
         c.finish = k.eKey.wasPressedThisFrame;
         c.ultimate = k.qKey.wasPressedThisFrame;
@@ -112,6 +113,7 @@ public class PlayerControls : MonoBehaviour
         c.guardHeld |= g.leftShoulder.isPressed;
         c.lockOn |= g.rightStickButton.wasPressedThisFrame;
         c.sheathe |= g.dpad.down.wasPressedThisFrame;
+        c.anchor |= g.dpad.up.wasPressedThisFrame;
         c.flip |= g.buttonEast.wasPressedThisFrame;
         c.finish |= g.buttonNorth.wasPressedThisFrame;
         c.ultimate |= g.leftTrigger.wasPressedThisFrame;

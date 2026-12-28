@@ -17,7 +17,7 @@ public class FlipAction : PlayerAction
     }
 
     /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
-    public bool Ready => mirror.Latest && Player.Combat.Since(last) >= Rest && Player.Allows(this);
+    public bool Ready => Player.Combat.Since(last) >= Rest && Player.Allows(this) && mirror.CanSwap(mirror.Latest);
     public override bool CanStart(in PlayerCommands c) => c.flip && Ready;
     public override bool Overrides(PlayerAction now) => !(now is HurtAction || now is DownAction || now is ExecuteAction || now is RendAction || now is OugiAction);
 
@@ -26,13 +26,14 @@ public class FlipAction : PlayerAction
         time = 0;
         var combat = Player.Combat;
         combat.UseFlip();
+        if (!mirror.Swap(mirror.Latest)) { time = Length; return; }
         last = combat.Clock;
-        mirror.Swap(mirror.Latest);
         Player.Motor.Settle();
-        if (!combat.Armed) combat.Draw(false);
+        bool battle = combat.Armed || Foe.AnyFighting;
+        if (battle && !combat.Armed) combat.Draw(false);
         combat.Protect(SafeTime);
-        combat.Worry();
-        if (combat.Foe && combat.Foe.Lockable)
+        if (battle) combat.Worry();
+        if (battle && combat.Foe && combat.Foe.Lockable)
         {
             var d = combat.Foe.LockPoint - transform.position;
             Player.Motor.Face(d, 999, 1);

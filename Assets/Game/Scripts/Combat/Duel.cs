@@ -159,7 +159,7 @@ public class Duel : MonoBehaviour
                 var gone = player.transform.position - pack.arena;
                 gone.y = 0;
                 away = gone.magnitude > leave ? away + Time.deltaTime : 0;
-                if (away > LeaveTime) { Go(Phase.Quiet); pack.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
+                if (away > LeaveTime) { Go(Phase.Quiet); pack.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.LeaveCombat(); }
                 break;
             case Phase.Fight:
                 if (fox.Unveiled && story.Tell("unmask")) return;
@@ -167,7 +167,7 @@ public class Duel : MonoBehaviour
                 var off = player.transform.position - fox.arena;
                 off.y = 0;
                 away = off.magnitude > leave ? away + Time.deltaTime : 0;
-                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.Clear(false); }
+                if (away > LeaveTime) { Go(Phase.Quiet); fox.Settle(); player.Combat.Health.Restore(); player.Combat.Mirror.LeaveCombat(); }
                 break;
             case Phase.Won:
                 if (before < 1.3f && time >= 1.3f) { CombatHud.Say(CombatHud.Word.Win); CombatSound.Play("win", .9f); }

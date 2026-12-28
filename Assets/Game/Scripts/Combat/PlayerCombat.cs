@@ -76,7 +76,12 @@ public class PlayerCombat : MonoBehaviour
         if (c.attack) attackAt = clock;
         if (c.step) stepAt = clock;
         if (c.guard) guardAt = clock;
-        if (c.flip) flipAt = clock;
+        if (c.anchor)
+        {
+            Mirror.Anchor();
+            UseFlip();
+        }
+        else if (c.flip && Mirror.Latest) flipAt = clock;
         if (c.finish) finishAt = clock;
         if (c.ultimate) ultimateAt = clock;
         if (c.attack || c.guardHeld) calmAt = clock + CalmTime;
@@ -295,7 +300,7 @@ public class PlayerCombat : MonoBehaviour
     {
         CombatTime.Slow(1.1f, .22f);
         Gain(1);
-        Mirror.Leave(dodge.From, transform.rotation);
+        if (Mirror.ReplayUnlocked) Mirror.Leave(dodge.From, transform.rotation);
         CombatFx.Petals(transform.position + Vector3.up, -transform.forward, 70, 4);
         CombatSound.Play("evade", .9f);
         counterUntil = clock + CounterTime + .3f;

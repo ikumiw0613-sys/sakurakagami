@@ -92,7 +92,7 @@ public static partial class PlayCombat
             yield return 6;
             Shot("koyo_" + got);
             Check("斬り込みを" + name, got == want && Mathf.Abs(100 - Hp - loss) < .1f, $"{got} 体力 {Hp:F1} {K[0].Now} 霊障 {K[0].Posture:F0}");
-            if (want == "Evade") Check("見切ると鏡影が残り、小妖を狙う", p.Combat.Mirror.Count == 1, $"{p.Combat.Mirror.Count}体");
+            if (want == "Evade") Check("初期状態の見切りで鏡影を自動生成しない", p.Combat.Mirror.Count == 0, $"{p.Combat.Mirror.Count}体");
             yield return 40;
         }
 
