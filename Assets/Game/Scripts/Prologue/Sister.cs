@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 妹のひわ。つぐみと並んで歩き、狭い道では後ろにつく。前を行く・持ち場に立つ・手を振る、もここで動かす。
+/// 妹のひわ(母も、同じ部品で立たせる)。つぐみと並んで歩き、狭い道では後ろにつく。前を行く・持ち場に立つ・手を振る、もここで動かす。
 /// 体には当たりを持たせない(道をふさがない)。見た目は body の下のモデルだけなので、本番のモデルへは SceneBuilder.Prologue.cs の HiwaModel を置けば替わる。
 /// </summary>
 [DefaultExecutionOrder(130)]   // つぐみが動き終わったあとに追う
@@ -16,14 +16,17 @@ public class Sister : MonoBehaviour
     [Header("モデルの背の高さ (つぐみを 1 として)")] public float tall = .77f;
 
     static readonly int MoveId = Animator.StringToHash("Move"), RateId = Animator.StringToHash("Rate");
-    const float Side = .95f, Behind = 1.15f, Far = 14;
+    const float Behind = 1.15f, Far = 14;
 
     public Mode Now { get; private set; } = Mode.Stay;
     public float Speed { get; private set; }
     public bool Waving => waves > 0 || waveTime > 0;
     /// <summary>歩いて向かった先に着いたか</summary>
     public bool Arrived => Now != Mode.Walk || Flat(goal - transform.position).magnitude < .3f;
-    public Vector3 Eye => transform.position + Vector3.up * (1.36f * tall);
+    public Vector3 Eye => transform.position + Vector3.up * ((pose == PlayerAnimation.Sit ? 1.36f - PlayerAnimation.SitDrop : 1.36f) * tall);
+    /// <summary>袖をつかんで、ぴったり横を歩く</summary>
+    public bool Close { get; set; }
+    float Side => Close ? .52f : .95f;
     /// <summary>並んで歩いているか(狭い道や石段では false)</summary>
     public bool Abreast { get; private set; }
     /// <summary>はぐれて、画面の外で追いつかせた回数</summary>
@@ -35,6 +38,7 @@ public class Sister : MonoBehaviour
     float side = 1, check, stuck, waveTime, pace;
     int waves;
     bool moving;
+    string pose = PlayerAnimation.Locomotion;
 
     static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
     static int Ground => 1;   // 地面・橋・石段・家。見えない壁(Unseen)は含めない
@@ -53,7 +57,7 @@ public class Sister : MonoBehaviour
     }
 
     public void Stay(Vector3? toward = null) { Now = Mode.Stay; look = toward; goal = transform.position; }
-    public void Follow() { if (Now != Mode.Follow) { Now = Mode.Follow; look = null; stuck = 0; } }
+    public void Follow() { if (pose != PlayerAnimation.Locomotion) Pose(PlayerAnimation.Locomotion); if (Now != Mode.Follow) { Now = Mode.Follow; look = null; stuck = 0; } }
 
     /// <summary>そこへ歩く(着いたら toward の方を見る)。毎フレーム呼んで、行き先を動かしてもよい</summary>
     public void Walk(Vector3 to, Vector3? toward = null, float fastest = 4.6f)
@@ -63,6 +67,18 @@ public class Sister : MonoBehaviour
         look = toward;
         pace = fastest;
     }
+
+    /// <summary>正座する・寝る。立つときは PlayerAnimation.Locomotion</summary>
+    public void Pose(string state)
+    {
+        pose = state;
+        waves = 0;
+        waveTime = 0;
+        animator.Play(state, 0, .3f);
+    }
+
+    /// <summary>振りかけた手を下ろす</summary>
+    public void Lower() { waves = 0; waveTime = Mathf.Min(waveTime, .01f); }
 
     /// <summary>大きく手を振る</summary>
     public void Wave(int times) { waves = times; waveTime = 0; }
@@ -156,7 +172,7 @@ public class Sister : MonoBehaviour
         float left = to.magnitude, gap = Flat(player.transform.position - transform.position).magnitude;
         if (Now == Mode.Stay) left = 0;
         moving = left > (moving ? .10f : .38f);
-        float most = Now == Mode.Walk ? pace : gap > 4 ? 6.2f : Mathf.Max(player.Speed + 1.0f, 1.8f), want = moving && !Waving ? Mathf.Clamp(left * 3.2f, .5f, most) : 0;
+        float most = Now == Mode.Walk ? pace : gap > 4 ? 6.2f : Mathf.Max(player.Speed + (Close ? 2.4f : 1.0f), 1.8f), want = moving && !Waving ? Mathf.Clamp(left * 3.2f, .5f, most) : 0;
         if (Now == Mode.Follow && !Abreast && moving && !Waving) want = Mathf.Max(want, Mathf.Clamp((gap - Behind) * 3.2f, 0, most));   // 後ろを歩くときは、目の前の足あとではなく、つぐみとの間で速さを決める
         Speed = Mathf.Lerp(Speed, want, 1 - Mathf.Exp(-(want > Speed ? 7 : 11) * dt));
         if (Speed < .03f) Speed = 0;

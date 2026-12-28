@@ -6,7 +6,8 @@ public static partial class MotionForge
 {
     static readonly (string state, string clip)[] States = {
         ("ArmedJump", "armed_jump"), ("ArmedLand", "armed_land"), ("Slash1", "slash1"), ("Slash2", "slash2"), ("Slash3", "slash3"), ("Slash4", "slash4"), ("Slash5", "slash5"), ("IaiStance", "iai_stance"), ("Iai", "iai"),
-        ("Draw", "draw"), ("Sheathe", "sheathe"), ("Step", "step"), ("StepBack", "step_back"), ("Guard", "guard"), ("GuardHit", "guard_hit"), ("Parry1", "parry1"), ("Parry2", "parry2"), ("Hurt", "hurt"), ("Down", "down"), ("Execute", "execute"), ("Climb", "armed_run") };
+        ("Draw", "draw"), ("Sheathe", "sheathe"), ("Step", "step"), ("StepBack", "step_back"), ("Guard", "guard"), ("GuardHit", "guard_hit"), ("Parry1", "parry1"), ("Parry2", "parry2"), ("Hurt", "hurt"), ("Down", "down"), ("Execute", "execute"), ("Climb", "armed_run"),
+        ("Sit", "sit"), ("Lie", "lie"), ("Reach", "reach") };
     static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
     static Vector4 F(float x, float z, float yaw, float lift = 0) => new Vector4(x, z, yaw, lift);
     static Quaternion B(Vector3 blade, Vector3 edge) => Quaternion.LookRotation(blade, edge);
@@ -76,5 +77,15 @@ public static partial class MotionForge
         yield return M("hurt", st.At(0), st.At(.06f).With(k => { k.hip = V(.02f, -.12f, -.12f); k.hipR = V(-14, 18, 5); k.spine = V(-10, 22, 8); k.head = V(16, -12, 0); k.hilt = 0; k.r = V(.30f, 1.05f, .10f); k.plane = -60; k.angle = 40; k.l = V(-.28f, 1.12f, .14f); k.fr = F(.11f, .22f, 12, .03f); k.toe = Vector2.zero; }), st.At(.24f).With(k => { k.hip = V(.01f, -.17f, -.08f); k.hipR = V(12, 12, 2); k.spine = V(18, 12, 4); k.head = V(12, -6, 0); k.hilt = 0; k.r = V(.24f, .98f, .16f); k.plane = -40; k.angle = 42; k.l = V(-.16f, 1.02f, .20f); }), st.At(.52f));
         var kn = st.At(0).With(k => { k.hip = V(0, -.585f, -.06f); k.hipR = V(10, 0, 0); k.spine = V(22, 0, 0); k.head = V(38, 0, 0); k.r = V(.10f, .72f, .34f); k.blade = B(V(-.05f, -1, .06f), V(0, .06f, 1)); k.hilt = .0f; k.l = V(-.10f, .66f, .24f); k.fl = F(-.07f, -.44f, -4, .02f); k.fr = F(.09f, -.44f, 4, .02f); k.toe = new Vector2(62, 62); k.elbowR = V(.8f, 0, -.2f); });
         yield return M("down", st.At(0), st.At(.12f).With(k => { k.hip = V(0, -.10f, -.10f); k.hipR = V(-12, 10, 0); k.spine = V(-12, 10, 0); k.head = V(-10, 0, 0); k.hilt = 0; k.r = V(.28f, 1.10f, .14f); k.plane = -60; k.angle = 20; k.l = V(-.28f, 1.05f, .08f); }), st.At(.42f).With(k => { k.hip = V(0, -.30f, -.02f); k.hipR = V(16, 0, 0); k.spine = V(18, 0, 0); k.head = V(20, 0, 0); k.hilt = 0; k.r = V(.16f, 1.00f, .32f); k.blade = kn.blade; k.l = V(-.18f, .90f, .22f); k.fl = F(-.08f, -.34f, -8, .03f); k.fr = F(.10f, .02f, 6); k.toe = new Vector2(56, 0); }), kn.At(.74f).With(k => { k.hip.y = -.60f; k.spine.x = 30; }), kn.At(1.0f), kn.At(1.6f).With(k => k.head = V(44, 0, 0)));
+        // 暮らしの動き(序章): 正座、仰向けに寝る、鏡へ手をのばす。手には何も持たない
+        Motion Bare(Motion m) { m.bare = true; return m; }
+        var flat = B(V(0, 0, 1), V(1, 0, 0));
+        var sit = new Key { hip = V(0, -.70f, -.10f), hipR = V(2, 0, 0), spine = V(3, 0, 0), head = V(6, 0, 0), hilt = 0, r = V(.09f, .37f, .06f), l = V(-.09f, .37f, .06f), blade = B(V(-.45f, -.35f, .80f), V(.1f, -.95f, -.28f)), elbowR = V(.9f, -.1f, -.6f), elbowL = V(-.9f, -.1f, -.6f), fl = F(-.07f, -.26f, 6, -.02f), fr = F(.07f, -.26f, -6, -.02f), toe = new Vector2(84, 84) };
+        yield return Bare(Loop("sit", sit.At(0), sit.At(1.7f).With(k => { k.spine.x += 1.4f; k.head.x -= 1; k.hip.y -= .004f; }), sit.At(3.6f)));
+        var lie = new Key { hip = V(0, -.80f, 0), hipR = V(-90, 0, 0), spine = V(0, 0, 0), head = V(-84, 0, 0), hilt = 0, r = V(.24f, .10f, -.02f), l = V(-.24f, .10f, -.02f), blade = flat, elbowR = V(1, .2f, 0), elbowL = V(-1, .2f, 0), fl = F(-.08f, 1.05f, -8, .02f), fr = F(.08f, 1.05f, 8, .02f), toe = new Vector2(-70, -70) };
+        yield return Bare(Loop("lie", lie.At(0), lie.At(1.9f).With(k => k.spine.x += 1.2f), lie.At(4.0f)));
+        var stand = new Key { hip = V(0, -.01f, 0), head = V(2, 0, 0), hilt = 0, r = V(.21f, .80f, .06f), l = V(-.21f, .80f, .06f), blade = B(V(0, -1, .1f), V(1, 0, 0)), fl = F(-.06f, 0, -8), fr = F(.07f, .02f, 8) };
+        var touch = stand.At(1.1f).With(k => { k.hip = V(0, -.02f, .05f); k.hipR = V(4, -8, 0); k.spine = V(5, -14, 0); k.head = V(2, 0, 0); k.r = V(.06f, 1.36f, .46f); k.blade = B(V(0, .95f, .3f), V(-1, 0, 0)); k.elbowR = V(.6f, -.8f, 0); k.toe = new Vector2(8, 0); });
+        yield return Bare(M("reach", stand.At(0), touch.At(1.0f), touch.At(4.0f).With(k => k.r.z += .02f)));
     }
 }

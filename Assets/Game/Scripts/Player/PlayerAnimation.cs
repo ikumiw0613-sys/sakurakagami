@@ -4,12 +4,17 @@ using UnityEngine;
 public class PlayerAnimation : MonoBehaviour
 {
     public const string Locomotion = "Move", Jump = "Jump", Land = "Land", Wave = "Wave";
+    /// <summary>暮らしの姿勢: 正座、仰向けに寝る、手をのばす。次に Play するまで続く</summary>
+    public const string Sit = "Sit", Lie = "Lie", Reach = "Reach";
+    /// <summary>正座したとき、顔が下がる高さ (m)</summary>
+    public const float SitDrop = .70f;
     /// <summary>歩き・走りの動きが足の滑らない速さ (m/s)</summary>
     public const float WalkClip = .97f, RunClip = 3.93f;
     static readonly int Move = Animator.StringToHash("Move"), Rate = Animator.StringToHash("Rate");
 
     public Animator animator;
     public string State { get; private set; } = Locomotion;
+    public bool Posed => State == Sit || State == Lie || State == Reach;
     public float StateTime { get; private set; }
     /// <summary>刀を抜いているか。立つ・歩く・跳ぶの動きが、刀を持ったものに替わる</summary>
     public bool Armed { get; set; }

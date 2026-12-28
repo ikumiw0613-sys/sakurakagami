@@ -31,7 +31,7 @@ public static partial class MotionForge
         public Key At(float time) { var k = (Key)MemberwiseClone(); k.t = time; k.arc = false; return k; }
         public Key With(Action<Key> f) { f(this); return this; }
     }
-    public class Motion { public string name; public bool loop; public List<Key> keys; public string over; public float Length => keys[keys.Count - 1].t; }
+    public class Motion { public string name; public bool loop, bare /* 何も持たない手 */; public List<Key> keys; public string over; public float Length => keys[keys.Count - 1].t; }
 
     // ---- 刀の取り付け(シーンの組み立てからも使う) ----
     public static readonly Vector3 SayaAt = new Vector3(-.150f, 1.035f, .085f), SayaDir = new Vector3(-.30f, -.30f, -.90f).normalized;
@@ -136,7 +136,7 @@ public static partial class MotionForge
         {
             float t = Mathf.Min(f / (float)Fps, len), hold = 0; if (over) b.Overlay(over, t, m.keys[0]); else { var (k, q) = Eval(m.keys, t); b.Pose(k, q); hold = Mathf.Clamp01(k.hilt + k.onSaya); }
             h.GetHumanPose(ref hp); for (int i = 0; i < n; i++) K[i][f] = hp.muscles[i];
-            for (int i = 0; i < n; i++) { var s = HumanTrait.MuscleName[i]; bool right = s.StartsWith("Right "), left = !over && s.StartsWith("Left "); if (!right && !left) continue; float g = right ? 1 : Mathf.Max(hold, .25f); if (s.Contains("Thumb")) { if (s.Contains("Stretched")) K[i][f] = Mathf.Lerp(0, -.75f, g); } else if (s.Contains("Stretched") && !s.Contains("Forearm") && !s.Contains("Leg")) K[i][f] = Mathf.Lerp(.55f, s.Contains(" 1 ") ? -.55f : -.85f, g); }
+            for (int i = 0; i < n; i++) { var s = HumanTrait.MuscleName[i]; bool right = s.StartsWith("Right "), left = !over && s.StartsWith("Left "); if (!right && !left) continue; float g = right && !m.bare ? 1 : Mathf.Max(hold, .25f); if (s.Contains("Thumb")) { if (s.Contains("Stretched")) K[i][f] = Mathf.Lerp(0, -.75f, g); } else if (s.Contains("Stretched") && !s.Contains("Forearm") && !s.Contains("Leg")) K[i][f] = Mathf.Lerp(.55f, s.Contains(" 1 ") ? -.55f : -.85f, g); }
             var r = hp.bodyRotation; if (f > 0 && Quaternion.Dot(last, r) < 0) r = new Quaternion(-r.x, -r.y, -r.z, -r.w); last = r; var p = hp.bodyPosition; var v = new[] { p.x, p.y, p.z, r.x, r.y, r.z, r.w }; for (int i = 0; i < 7; i++) K[n + i][f] = v[i];
         }
         var path = Dir + m.name + ".anim"; var a = AssetDatabase.LoadAssetAtPath<AnimationClip>(path); bool fresh = !a; if (fresh) a = new AnimationClip(); a.ClearCurves(); a.frameRate = Fps; a.name = m.name;
