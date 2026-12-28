@@ -19,6 +19,7 @@ public partial class FoxBoss : Foe
     public FoxFire firePrefab;
 
     const float Ground = -.09f, SweepStrike = .62f, SweepEnd = .82f, ChargeStart = 1.05f, ChargeSpeed = 24, FireStart = .85f, FireGap = .30f, BrokenTime = 5.2f, HopTime = .78f;
+    const float ReadyWait = 2.6f;   // やり直しで、画面が明けてから最初の技まで1.5秒ほど空ける
     const int FireCount = 5;
     int Fires => Second ? FireCount + 2 : FireCount;
 
@@ -99,7 +100,7 @@ public partial class FoxBoss : Foe
         transform.position = new Vector3(at.x, Ground, at.z);
         Turn(ToPlayer(), 999);
         Go(Act.Stalk);
-        think = 1.3f;
+        think = ReadyWait;
     }
 
     // ---- 当たり ----

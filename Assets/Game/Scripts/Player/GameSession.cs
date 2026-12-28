@@ -17,6 +17,11 @@ public class GameSession : MonoBehaviour
     public bool PointerLocked { get; private set; }
     public event Action<bool> PausedChanged;
 
+    /// <summary>始めた・再開した直後や、マウスが固定された直後か。ブラウザはこのとき、ボタンの位置からの大きな動きを届けることがあるので、視点に使わない</summary>
+    public bool Settling => Time.unscaledTime < settleUntil;
+
+    const float BeginSettle = .30f, LockSettle = .12f;
+    float settleUntil = -1;
     int beganFrame = -1;
     bool hidden;
 
@@ -26,6 +31,7 @@ public class GameSession : MonoBehaviour
         bool resumed = Paused;
         Playing = Started = true;
         beganFrame = Time.frameCount;
+        Settle(BeginSettle);
         Time.timeScale = 1;
         LockPointer(true);
         if (resumed) PausedChanged?.Invoke(false);
@@ -41,7 +47,13 @@ public class GameSession : MonoBehaviour
     }
 
     /// <summary>ブラウザがマウスを固定した・放したときに HTML から届く</summary>
-    public void SetLocked(int on) => PointerLocked = on != 0;
+    public void SetLocked(int on)
+    {
+        if (on != 0 && !PointerLocked) Settle(LockSettle);
+        PointerLocked = on != 0;
+    }
+
+    void Settle(float seconds) => settleUntil = Mathf.Max(settleUntil, Time.unscaledTime + seconds);
 
     // 止めたまま再生を終えても、時間とマウスを必ず元へ戻す
     void OnDisable()

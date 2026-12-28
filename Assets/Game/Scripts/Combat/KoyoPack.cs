@@ -38,10 +38,11 @@ public class KoyoPack : MonoBehaviour
         return best;
     }
 
-    public void Rouse()
+    /// <param name="first">最初に攻めてくるまでの秒数</param>
+    public void Rouse(float first = 1.6f)
     {
         Done = false;
-        gap = 1.6f;
+        gap = first;
         for (int i = 0; i < members.Length; i++) members[i].Appear(members[i].Home, i * .22f);
     }
 

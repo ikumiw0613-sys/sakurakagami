@@ -134,7 +134,8 @@ public class Story : MonoBehaviour
     public void Tips(bool fighting)
     {
         if (Off || !fighting || tipTime < TipTime) return;
-        if (player.Combat.Mirror.Count > 0 && Pending("tip_mirror")) Tip("tip_mirror");
+        if (player.Combat.Locked && Pending("tip_lock")) Tip("tip_lock");
+        else if (player.Combat.Mirror.Count > 0 && Pending("tip_mirror")) Tip("tip_mirror");
         else if (player.Combat.Crest >= PlayerCombat.CrestMost && Pending("tip_ougi")) Tip("tip_ougi");
     }
 
