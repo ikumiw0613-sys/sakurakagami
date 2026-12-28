@@ -11,5 +11,5 @@ make('fox', '白面の妖狐', 64, .30); make('danger', '危', 160, 0, 900); mak
 make('retry', 'クリックで、もう一度', 52, .12, 600); make('rematch', 'Enter で、もう一戦', 52, .10, 600)
 make('execute', '断妖', 120, .25, 900); make('ougi', '千本夜桜', 170, .28, 800); make('unmask', '白面解放', 170, .28, 900)
 make('key_execute', 'E  断妖', 72, .10); make('key_ougi', 'Q  奥義', 52, .10); make('key_flip', 'F  鏡転', 52, .10)
-make('key_touch', 'E  しらべる', 52, .10); make('prologue', '序章　鈴の音', 130, .22, 700)
+make('key_touch', 'E  しらべる', 52, .10); make('key_wave', 'R  手を振る', 52, .10); make('key_basin', 'E  のぞきこむ', 52, .10); make('prologue', '序章　桜の下の約束', 130, .22, 700)
 make('chapter', '第一章　桜の社', 130, .22, 700); make('fin', '第一章　完', 130, .26, 700)

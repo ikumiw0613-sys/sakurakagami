@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// </summary>
 public class Story : MonoBehaviour
 {
-    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird }
+    public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell }
     [Serializable] public class Strip { public int x, y, width; }
     [Serializable] public class Line : Strip { public string scene; public int who, face, shot, letters; }
     [Serializable] public class Script { public int rowHeight; public Strip[] names; public Strip hint; public Line[] lines; }
@@ -20,6 +20,7 @@ public class Story : MonoBehaviour
     public FoxBoss fox;
     public KoyoPack pack;
     public Atori atori;
+    public Prologue prologue;
     public PlanarReflection water;
     public Transform twin;             // 水の中にだけ映る、もう一人のつぐみ
     public Animator twinBody;
@@ -28,7 +29,8 @@ public class Story : MonoBehaviour
 
     const float Speed = 24, Scale = .80f, TipTime = 5, Apart = 7;   // 1秒に出す字数、字の大きさ、戦いの最中の案内を出す秒数
     static readonly Vector3[] Mirrors = { new Vector3(7.5f, .02f, -4.5f), new Vector3(8, .02f, 4) };   // 石畳が沈んでいて、全身が映る水面
-    static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f) };
+    static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f), new Color(1, .90f, .55f), new Color(1, .84f, .30f) };
+    const int Guide = 6, Voice = 5;   // 案内と地の文。名前を出さない
 
     public bool Talking { get; private set; }
     /// <summary>自動テスト用: 物語を出さない</summary>
@@ -78,7 +80,7 @@ public class Story : MonoBehaviour
         Aim();
         var d = foeAt - spot;
         d.y = 0;
-        facing = scene == "wake" || scene.StartsWith("pro_") && scene != "pro_atori" || d.sqrMagnitude < .1f ? player.transform.forward : d.normalized;
+        facing = scene == "wake" || scene.StartsWith("pro_") || d.sqrMagnitude < .1f ? player.transform.forward : d.normalized;
         turned = 0;
         if ((scene == "unmask" || scene == "end") && d.magnitude < Apart)   // 妖狐の体が画面をふさがないよう、間合いをとる。壁があれば、その手前まで
         {
@@ -94,7 +96,7 @@ public class Story : MonoBehaviour
     {
         if (Scene.StartsWith("pro_"))
         {
-            foeAt = Scene == "pro_atori" ? atori.Eye : spot + player.transform.forward * 6 + Vector3.up;
+            foeAt = spot + player.transform.forward * 6 + Vector3.up;
             foeFrom = -player.transform.forward;
             return;
         }
@@ -145,6 +147,9 @@ public class Story : MonoBehaviour
         else if (player.Combat.Mirror.Count > 0 && Pending("tip_mirror")) Tip("tip_mirror");
         else if (player.Combat.Crest >= PlayerCombat.CrestMost && Pending("tip_ougi")) Tip("tip_ougi");
     }
+
+    /// <summary>戦いのない場面の案内。動きを止めずに出す。同じものを何度でも出せる</summary>
+    public void Note(string scene) { if (!Off) Tip(scene); }
 
     void Tip(string scene)
     {
@@ -284,9 +289,9 @@ public class Story : MonoBehaviour
     void Draw(Line l, bool full)
     {
         float w = l.width * Scale, x = -w / 2, y = 128;
-        bool guide = l.who == 4;
-        Ground(w + 150, y, l.who < 3 ? 108 : 66);
-        Put(words, l, x, y, Scale, Mathf.Clamp01(shown / l.letters), guide ? new Color(1, .90f, .62f) : l.who == 3 ? new Color(.86f, .88f, 1) : Color.white);
+        bool guide = l.who == Guide;
+        Ground(w + 150, y, l.who < Voice ? 108 : 66);
+        Put(words, l, x, y, Scale, Mathf.Clamp01(shown / l.letters), guide ? new Color(1, .90f, .62f) : l.who == Voice ? new Color(.86f, .88f, 1) : Color.white);
         if (l.who < script.names.Length) Put(who, script.names[l.who], x, y + 42, .62f, 1, Tint[l.who]); else who.enabled = false;
         Put(hint, script.hint, 800 - script.hint.width * .42f - 40, 31, .42f, 1, new Color(1, 1, 1, .55f));
         next.enabled = full;
@@ -326,13 +331,17 @@ public class Story : MonoBehaviour
         var r = player.transform.right;
         float slow = Mathf.Min(time, 12);
         var eye = p + Vector3.up * 1.36f;
+        if (shot >= Shot.Sister)   // 序章だけの構図
+        {
+            var (from, to_, wide) = prologue.Frame(shot, slow);
+            if ((to_ - from).magnitude > 4) to_ = from + (to_ - from).normalized * 1.3f;   // 遠くを写すとき、見る先の木や柱にカメラを引き寄せられないように
+            View(from, to_, wide);
+            return;
+        }
         switch (shot)
         {
             case Shot.Face: View(eye + f * (1.25f - slow * .012f) + r * .34f - Vector3.up * .03f, eye - Vector3.up * .05f - r * .02f, 34); break;
             case Shot.Profile: View(eye + r * (2.0f - slow * .02f) + f * .9f - Vector3.up * .25f, eye - Vector3.up * .28f + f * .12f, 40); break;
-            case Shot.Water when Scene.StartsWith("pro_"):   // 水に映る狐火へ、少しずつ寄る
-                View(new Vector3(-1.2f + slow * .06f, 1.7f, 15.5f - slow * .06f), new Vector3(4.4f, -.5f, 9.2f), 40);
-                break;
             case Shot.Water: View(p + f * (2.2f + slow * .10f) + r * .5f + Vector3.up * .42f, p + f * 12 + r * 1.5f + Vector3.up * .35f, 46); break;   // 本人の目で、水面すれすれを見渡す
             case Shot.Torii: View(p - f * (2.6f + slow * .04f) - r * .75f + Vector3.up * 1.35f, p + f * 8 + Vector3.up * 1.5f, 46); break;
             case Shot.Foe:

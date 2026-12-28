@@ -1,74 +1,133 @@
-// 序章「鈴の音」の舞台: 第一章の社に、羽根・石・アトリ・夕暮れの空・通れない所の壁を足す
-using System; using System.Linq; using UnityEngine;
+// 序章の進行役・ひわ・アトリ・お守りと旅の荷を置く。舞台は SceneBuilder.Village.cs
+using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEngine; using UniVRM10;
 public static partial class SceneBuilder
 {
-    static void Opening(PlayerController pc, SakuraWorld world, Renderer rays)
-    {
-        Physics.SyncTransforms();
-        var o = new GameObject("Prologue").AddComponent<Prologue>();   // 起動画面(HTML)が、この名前で呼ぶ
-        var home = Node("序章").transform;
-        Vector3 On(float x, float z)   // 石段の坂や床の上
-        {
-            var hits = Physics.RaycastAll(new Vector3(x, 40, z), Vector3.down, 60).Where(h => h.collider is MeshCollider && h.collider.name is "ramp" or "walk" or "terrain").ToArray();
-            if (hits.Length == 0) throw new Exception($"序章: 足場がない ({x}, {z})");
-            return new Vector3(x, hits.Max(h => h.point.y), z);
-        }
-        // 羽根。淡い金の火をまとわせて、遠くからでも見えるようにする
-        var glow = Mat("feather_glow", "Fx", ("_Mode", 0f), ("_Color", C(1.5f, .72f, .12f)), ("_Core", C(1.9f, 1.5f, .8f)), ("_Speed", .5f));
-        var halo = Save(Cards(new[] { (new Vector3(0, -.22f, 0), new Vector2(.34f, .52f), .3f, 1f) }), "feather_glow");
-        halo.bounds = new Bounds(Vector3.zero, Vector3.one * 2);
-        Prologue.Feather Feather(float x, float z, string scene)
-        {
-            var f = Node("羽根", home).transform;
-            f.position = On(x, z) + Vector3.up * .95f;
-            Put("feather", f.position, 0, 1.5f, f, false);
-            var g = MeshObj("羽根の光", halo, glow);
-            g.transform.SetParent(f, false);
-            return new Prologue.Feather { at = f, scene = scene };
-        }
-        o.feathers = new[] { Feather(-3.0f, 65.2f, "pro_feather1"), Feather(-6.4f, 52.4f, "pro_feather2"), Feather(-2.4f, 45.0f, "pro_feather3") };
-        // 夕暮れのあいだだけある物: 石と、見えない壁
-        var only = o.walls = Node("序章の壁", home);
-        Transform Rock(string model, float x, float z, float height, float turn)
-        {
-            var b = Me(model).bounds;
-            float s = height / b.max.y;
-            var at = On(x, z);
-            Put(model, at, turn, s, only.transform).AddComponent<SphereCollider>().radius = Mathf.Min(b.extents.x, b.extents.z) * .9f;
-            var top = Node("とまる所", only.transform).transform;
-            top.position = at + Vector3.up * height;
-            return top;
-        }
-        o.stone = Rock("rock1", -1.4f, 40.0f, .75f, 40);
-        o.brink = new Vector3(-4, 0, 24.6f);
-        var rest = Rock("rock2", -4.6f, 21.6f, .6f, 110);
-        o.lookFrom = rest.position;
-        void Wall(Vector3 at, Vector3 size) { var w = Node("壁", only.transform); w.layer = Layers.Unseen; w.transform.position = at; Box(w, Vector3.zero, size); }
-        Wall(new Vector3(-8.3f, 4, 25), new Vector3(.5f, 10, 11));
-        Wall(new Vector3(.3f, 4, 25), new Vector3(.5f, 10, 11));
-        Wall(new Vector3(-4, 4, 20), new Vector3(11, 10, .5f));
-        Wall(new Vector3(-23.5f, 22, 63.9f), new Vector3(29, 14, .5f));   // 上の広場から、石段のほかへ降りないように
-        Wall(new Vector3(14.6f, 22, 63.9f), new Vector3(27, 14, .5f));
+    /// <summary>ひわのモデル。このファイルを置いて組み立て直せば、代役(黄に染めて縮めたつぐみ)と入れ替わる。VRM 1.0 の人型なら、背の高さは自由</summary>
+    const string HiwaModel = "Assets/Hiwa/hiwa.vrm";
 
+    static void Opening(PlayerController pc, SakuraWorld world, Village sato)
+    {
+        var o = new GameObject("Prologue").AddComponent<Prologue>();   // 起動画面(HTML)が、この名前で呼ぶ
         var (g_, bones, skin) = Skinned("atori", "アトリ", new Bounds(new Vector3(0, .5f, 0), Vector3.one * 2.6f));
         skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         g_.transform.position = pc.transform.position + new Vector3(-.6f, 1.4f, 0);
         var bird = o.atori = g_.AddComponent<Atori>();
         bird.bones = bones;
         bird.player = pc;
-
         var duel = UnityEngine.Object.FindFirstObjectByType<Duel>();
         duel.prologue = o;
         duel.story.atori = bird;
+        duel.story.prologue = o;
         bird.story = o.story = duel.story;
         o.player = pc;
         o.duel = duel;
         o.hud = duel.hud;
-        o.world = world;
+        o.village = sato;
         o.garden = UnityEngine.Object.FindFirstObjectByType<Garden>();
-        o.fires = world.fires.Select(f => f.GetComponent<Renderer>()).Append(duel.path).ToArray();
-        o.moonlit = new[] { rays };
-        o.begin = On(-4, 69) + Vector3.up * .08f;
-        o.dusk = Mat("dusk", "Sky", ("_Top", C(.10f, .12f, .36f)), ("_Mid", C(.52f, .30f, .50f)), ("_Low", C(1.05f, .52f, .30f)), ("_Glow", C(1.25f, .50f, .16f)), ("_CloudLit", C(1.15f, .62f, .46f)), ("_CloudDark", C(.40f, .24f, .42f)));
+        o.waveKey = Tex("ui_key_wave");
+        o.basinKey = Tex("ui_key_basin");
+        o.petal = Tex("petal");
+
+        // つぐみの着物: 専用のモデルがあればそれを、なければ和装を藍に染める
+        bool own = Outfits.Contains(KimonoModel);
+        o.kimono = own ? Outfits.Length - 1 : FirstOutfit;
+        o.dyes = own ? new Prologue.Dye[0] : Dyes("藍", (.30f, .37f, .68f), (.93f, .77f, .40f), false);
+        o.sister = Hiwa(pc, sato);
+
+        GameObject Prop(string model, Transform par, Vector3 at, Quaternion turn, float s) { var p = MeshObj(model, Me(model), null); p.GetComponent<MeshRenderer>().sharedMaterials = Day(model); p.transform.SetParent(par, true); p.transform.SetPositionAndRotation(at, turn); p.transform.localScale = Vector3.one * s; return p; }
+        o.charm = Prop("sato_omamori", sato.transform, sato.transform.position, Quaternion.identity, 1).transform;
+        var back = sato.spots.First(s => s.name == "back").at;
+        o.pack = Prop("sato_pack", sato.transform, back + new Vector3(-.2f, .02f, 1.75f), Quaternion.Euler(0, 160, 0), 1.25f).transform;
+        var chest = pc.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.UpperChest) ?? pc.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Chest);
+        var t = pc.transform;
+        var load = Prop("sato_pack", t, t.position, t.rotation, .72f);
+        load.transform.SetParent(chest, true);
+        load.transform.SetPositionAndRotation(chest.position - t.forward * .185f - t.up * .17f, t.rotation * Quaternion.Euler(0, 180, 0));
+        o.load = load.transform;
+        foreach (var x in load.GetComponentsInChildren<Transform>(true)) x.gameObject.layer = PlayerL;
+    }
+
+    static Sister Hiwa(PlayerController pc, Village sato)
+    {
+        var s = new GameObject("ひわ").AddComponent<Sister>();
+        s.transform.SetParent(sato.transform, false);
+        s.player = pc;
+        s.village = sato;
+        var moves = pc.GetComponent<Animator>().runtimeAnimatorController;
+        GameObject body;
+        float High(Animator a) => a.GetBoneTransform(HumanBodyBones.Head).position.y - a.transform.position.y;
+        if (File.Exists(HiwaModel))
+        {
+            body = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HiwaModel));
+            var a = body.GetComponent<Animator>();
+            a.runtimeAnimatorController = moves;
+            a.applyRootMotion = false;
+            s.tall = High(a) / High(pc.GetComponent<Animator>());
+        }
+        else
+        {
+            body = Double("代役", moves);
+            foreach (var r in Sets(body)[0].skins) UnityEngine.Object.DestroyImmediate(r.gameObject);
+            var dye = Dyes("黄", (1.0f, .84f, .44f), (.96f, .80f, .42f), true);
+            foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => dye.FirstOrDefault(d => d.from == m)?.to ?? m).ToArray();
+            body.transform.localScale = Vector3.one * s.tall;
+        }
+        body.name = "見た目";
+        body.transform.SetParent(s.transform, false);
+        body.transform.localPosition = Vector3.zero;
+        body.transform.localRotation = Quaternion.identity;
+        s.animator = body.GetComponent<Animator>();
+        s.animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+        foreach (var x in s.GetComponentsInChildren<Transform>(true)) x.gameObject.layer = PlayerL;   // カメラも足場の判定も、ひわを数えない
+        return s;
+    }
+
+    // 和装の布を染め直した材質。上の布と帯の色を替え、背の水鏡と光る飾りは消す。whole なら袴も同じ色に
+    static Prologue.Dye[] Dyes(string name, (float r, float g, float b) cloth, (float r, float g, float b) other, bool whole)
+    {
+        var look = AssetDatabase.LoadAssetAtPath<GameObject>(Outfits[1]);
+        var used = look.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Distinct().ToArray();
+        var list = new List<Prologue.Dye>();
+        foreach (var m in used)
+        {
+            if (m.name.StartsWith("vrm_glow") || m.name.StartsWith("vrm_petal")) { list.Add(new Prologue.Dye { from = m, to = Mat("none", "None") }); continue; }
+            if (!m.name.StartsWith("vrm_pattern")) continue;   // 着物の絵柄。小物の布(vrm_cloth)はそのまま
+            var src = (Texture2D)m.GetTexture("_MainTex");
+            int W = src.width, H = src.height;
+            var rt = RenderTexture.GetTemporary(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(src, rt);
+            RenderTexture.active = rt;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            RenderTexture.active = null;
+            RenderTexture.ReleaseTemporary(rt);
+            var px = t.GetPixels();
+            for (int i = 0; i < px.Length; i++)
+            {
+                float u = (i % W) / (float)W, v = 1 - (i / W) / (float)H;   // v は上から
+                var c = px[i];
+                float l = c.r * .3f + c.g * .5f + c.b * .2f;
+                Color Of((float r, float g, float b) k, float gain) => new Color(Mathf.Clamp01(k.r * gain), Mathf.Clamp01(k.g * gain), Mathf.Clamp01(k.b * gain), c.a);
+                bool navy = c.b > c.r + .12f && c.b < .62f;
+                if (u > .725f && u < .855f && v > .325f && v < .46f) px[i] = Of(cloth, .92f);                       // 背の水鏡
+                else if (v < .49f) px[i] = new Color(c.r * cloth.r, c.g * cloth.g, c.b * cloth.b, c.a);             // 上の布(柄は残る)
+                else if (v < .78f && u < .725f) { if (whole && navy) px[i] = Of(cloth, .74f + l * .9f); }           // 袴
+                else if (v < .93f && u < .67f && !whole && navy) px[i] = Of(other, .66f + l * 1.3f);                // 帯
+            }
+            t.SetPixels(px);
+            string file = G + "Textures/kimono_" + (whole ? "hiwa" : "tsugumi") + ".png";
+            byte[] png = t.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(t);
+            if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(png)) { File.WriteAllBytes(file, png); AssetDatabase.ImportAsset(file); }
+            var to = new Material(m) { name = "着物_" + name };
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(file);
+            to.SetTexture("_MainTex", tex);
+            if (to.HasProperty("_ShadeTex") && to.GetTexture("_ShadeTex")) to.SetTexture("_ShadeTex", tex);
+            string at = G + "Materials/kimono_" + (whole ? "hiwa" : "tsugumi") + ".mat";
+            AssetDatabase.DeleteAsset(at);
+            AssetDatabase.CreateAsset(to, at);
+            list.Add(new Prologue.Dye { from = m, to = to });
+        }
+        return list.ToArray();
     }
 }

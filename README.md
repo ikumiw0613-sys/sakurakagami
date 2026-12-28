@@ -2,9 +2,9 @@
 
 ブラウザで遊べる和風ファンタジー 3D アクション RPG。Unity 6(URP)で作り、WebGL で書き出します。
 
-いま遊べるのは、序章「鈴の音」と第一章「桜の社」です。
+いま遊べるのは、序章「桜の下の約束」と第一章「桜の社」です。
 
-序章は戦いのない短い章です。夕暮れの社で鈴の音をたどって石段を下り、小鳥のアトリを助けると、水に沈んで第一章へ続きます。起動画面の「始める章」で、第一章から始めることもできます。序章を終えると、次からは第一章が選ばれた状態で開きます(章の途中は保存しません)。
+序章は戦いのない章です。1855年の春、つぐみは妹のひわと灯野の里を歩き、一本桜の下で弁当を食べ、お守りをもらって、鳥居で別れます。社の手水鉢をのぞくと鏡世へ渡り、第一章へ続きます。起動画面の「始める章」で、第一章から始めることもできます。序章を終えると、次からは第一章が選ばれた状態で開きます(章の途中は保存しません)。
 
 第一章では、主人公のつぐみを動かして、大鳥居、水鏡の境内、石段、本殿の前を自由に歩けます。狐火の道へ進むと狐面の小妖が3体現れ、すべて倒すと、大鳥居の下の水鏡から妖狐が現れます。
 
@@ -18,7 +18,7 @@
 | 左クリック(J) | 斬る(5段)。長押しで居合の溜め、離して斬る |
 | 右クリック(K) | 防御。当たる直前(0.2秒以内)に押すと弾き、0.08秒以内なら完全弾き |
 | F | 鏡転。鏡影と自分の場所を入れ替える(空中や、斬っている途中でも) |
-| E(左クリックでも) | 序章では、光るもの・気になるものを調べる |
+| E(左クリックでも) | 序章では、手水鉢をのぞく、手を振る(R の代わり) |
 | E | 断妖。霊障が崩れた敵の近くで、とどめの大技を決める |
 | Q | 奥義「千本夜桜」。桜の紋が5枚たまると出せる |
 | Shift / C | 瞬歩、押し続けるとダッシュ / ゆっくり歩く |
@@ -28,11 +28,11 @@
 | マウス / ホイール | 視点 / カメラの距離 |
 | R | 手を振る |
 | 1〜5 / 0 | 表情 / 表情を戻す |
-| Esc | 設定(画質、視点の速さ) |
+| Esc | 設定(画質、マウスの固定、視点の速さ) |
 | クリック / Enter | 倒れたあとのやり直し / 勝ったあとの再戦 |
 | 会話中のクリック(Space、J) / Enter | 次の行へ / 場面ごと飛ばす |
 
-マウスを固定できない環境でも、マウスを動かせば見回せます。
+マウスを固定できない環境でも、マウスを動かせば見回せます。リモートデスクトップで視点が勝手に回るときは、起動画面の「マウスの固定」を「しない」にしてください(回り続ける動きを見つけると、自動でも切り替わります)。固定しないあいだは、画面の端にマウスを寄せると視点が回り続けます。
 
 つぐみの服は「桜の和装」と「旅の服」の2着です。起動画面の「衣装」か、遊んでいる途中の T キーで着替えます。和装の背中の水鏡は、桜の紋がたまるたびに花びらが1枚ずつ灯ります。服を増やすときは、骨組みの寸法が同じ VRM を `Assets/Tsugumi/` に置き、`SceneBuilder.Clothes.cs` の `Outfits` に足して、シーンを組み立て直します。
 
@@ -82,7 +82,10 @@
 | 直したいもの | 場所 | 反映 |
 | --- | --- | --- |
 | 建物、木、地形、妖狐と小妖の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox koyo:koyo`(引数なしで全部) |
-| 序章「鈴の音」とアトリ | 進行は `Assets/Game/Scripts/Prologue/`、置き場所と夕暮れの空は `SceneBuilder.Prologue.cs`、アトリの形は `Tools/blender/atori.py` | `bash Tools/models.sh atori:bird atori:feather` のあと `SceneBuilder` |
+| 序章の里の地形・道・川・配置 | 寸法は `Tools/blender/village_plan.py`(道・川・石段・歩ける範囲の定義)、形は `village.py`、光と材質は `SceneBuilder.Village.cs`、模様は `Tools/make_village_textures.py` | `bash Tools/models.sh village:ground village:layout` など(関数名を指定)のあと `SceneBuilder`。石段の寸法は `SceneBuilder.Village.cs` の `Flight` も直す |
+| 序章の進行、ひわ、アトリ | 進行は `Assets/Game/Scripts/Prologue/`(別れの構図は `Farewell.cs`)、置き場所は `SceneBuilder.Prologue.cs`、アトリの形は `Tools/blender/atori.py` | `bash Tools/models.sh atori:bird` のあと `SceneBuilder` |
+| ひわのモデル | `Assets/Hiwa/hiwa.vrm` を置く(VRM 1.0 の人型。背の高さは自由)。ないあいだは、黄に染めて縮めたつぐみが代役 | `SceneBuilder` |
+| つぐみの着物(序章) | `Assets/Tsugumi/tsugumi_kimono.vrm` を置く(骨組みはつぐみ本体と同じ)。ないあいだは、藍に染めた和装が代役 | `SceneBuilder` |
 | 西の水庭「忘れられた参道」 | 寸法は `Tools/blender/garden_plan.py`(橋・鳥居・祠・石道の唯一の定義)、形は `garden.py`、進行は `Assets/Game/Scripts/Garden/` | `bash Tools/models.sh garden:bridge garden:gate garden:stone garden:holy garden:door garden:hit garden:plan` のあと `SceneBuilder.Build`(橋の位置を変えたら `world:terrain world:paving` も) |
 | つぐみの剣戟の動き | `Assets/Game/Editor/MotionForge.Keys.cs` | `bash Tools/unity.sh MotionForge.Build`。見え方は `MotionSheet.Run` で `Shots/` に出ます |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
@@ -93,7 +96,7 @@
 | 動きとカメラ | `Assets/Game/Scripts/Player/` | そのまま |
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
-確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-prologue` で序章を通しで歩く(`-direct` なら羽根を拾わない)、`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-retry` でやり直しの猶予と設定画面、`-story` で物語の通し、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-prologue` で序章を通しで歩く(`-direct` なら、川に落ちる・先に社へ行く・引き返す・会話を飛ばすなどの寄り道)、`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-retry` でやり直しの猶予と設定画面、`-story` で物語の通し、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
@@ -128,7 +131,8 @@
 | `Koyo` / `KoyoPack` / `KoyoRig` | 小妖1体 / 攻める順番 / 体の動き |
 | `Duel` | 始まり、勝ち負け、やり直し、物語の場面を出す時 |
 | `Story` | 会話の進行、字幕、構図 |
-| `Prologue` / `Atori` | 序章の進行と、第一章への移り変わり / アトリの飛び方と仕草 |
+| `Prologue` / `Farewell` | 序章の進行と、第一章への移り変わり / 別れの構図の定数 |
+| `Village` / `Sister` / `Atori` | 里の出し入れと光(地形と、時代で変わる建物・草木は別) / ひわの付き添い / アトリの飛び方と仕草 |
 
 行動は `PlayerAction` を継承した部品をつぐみに付けて足します。見本は `Combat/SampleAttack.cs` です(テスト専用で、ゲームには入りません)。攻撃を受ける側は `IDamageable` を持ちます(簡単な的なら `Combat/Health.cs` を付けるだけ)。ポーズ中は `Time.timeScale` が 0 になるので、敵も `Time.deltaTime` で動かせば一緒に止まります。
 

@@ -27,6 +27,9 @@ public class Wardrobe : MonoBehaviour
     float gauge;
 
     public Vrm10Instance Now => looks[worn];
+    /// <summary>物語の都合で、着替えを止めているあいだ入れておく。その間に選ばれた服は Wish に残る</summary>
+    public bool Locked { get; set; }
+    public int Wish { get; private set; } = -1;
 
     void Awake()
     {
@@ -49,6 +52,8 @@ public class Wardrobe : MonoBehaviour
     public void SetOutfit(int n)
     {
         n = Mathf.Clamp(n, 0, looks.Length - 1);
+        if (Locked) { Wish = n; return; }
+        Wish = -1;
         bool changed = n != worn;
         worn = n;
         for (int i = 0; i < looks.Length; i++)

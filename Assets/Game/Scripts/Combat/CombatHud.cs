@@ -14,6 +14,8 @@ public class CombatHud : MonoBehaviour
     /// <summary>「調べる」の案内を出す場所(なければ null)</summary>
     public Vector3? PromptAt { get; set; }
     public Texture2D keyTouch;
+    /// <summary>「調べる」の代わりに出す案内(なければ null)</summary>
+    public Texture2D PromptKey { get; set; }
 
     static CombatHud I;
     static readonly Color Rose = new Color(1, .56f, .72f), Cyan = new Color(.45f, .85f, 1), Dark = new Color(.03f, .04f, .14f, .62f), Pale = new Color(1, .95f, .98f);
@@ -210,6 +212,8 @@ public class CombatHud : MonoBehaviour
         warn.color = new Color(1, .22f, .16f, pop);
 
         Arts(dt, locked);
+        var key = PromptKey ? PromptKey : keyTouch;
+        if (prompt.texture != key) Fit(prompt, key, 46);
         Place(prompt, PromptAt.HasValue && !Hidden, PromptAt ?? Vector3.zero, 0);
         wordTime += dt;
         float a = Mathf.Clamp01(wordTime * 9) * Mathf.Clamp01((wordLength - wordTime) * (wordLength > 2 ? 1.2f : 3));
@@ -239,7 +243,16 @@ public class CombatHud : MonoBehaviour
         }
     }
 
-    bool Spot(Vector3 at, out Vector2 on)
+    /// <summary>画面いっぱいの演出に使う絵を、暗転のすぐ上に置く</summary>
+    public RawImage Paint(Texture2D t)
+    {
+        var i = Picture("演出", root, t, new Vector2(.5f, .5f), Vector2.zero, 100, Color.clear);
+        i.transform.SetSiblingIndex(1);
+        return i;
+    }
+
+    /// <summary>世界の場所が、画面のどこに映るか</summary>
+    public bool Spot(Vector3 at, out Vector2 on)
     {
         on = Vector2.zero;
         var cam = player.View ? player.View.cam : null;

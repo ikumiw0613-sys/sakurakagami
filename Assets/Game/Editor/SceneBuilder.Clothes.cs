@@ -1,9 +1,11 @@
 // 着せ替えの服をシーンへ用意する
-using System; using System.Collections.Generic; using System.Linq; using UnityEditor; using UnityEngine; using UniVRM10;
+using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEngine; using UniVRM10;
 public static partial class SceneBuilder
 {
     /// <summary>服のモデル。先頭はつぐみ本体で、2つめからは骨組みの寸法が同じもの</summary>
-    static readonly string[] Outfits = { "Assets/Tsugumi/tsugumi.vrm", "Assets/Tsugumi/tsugumi_wasou.vrm" };
+    static readonly string[] Outfits = new[] { "Assets/Tsugumi/tsugumi.vrm", "Assets/Tsugumi/tsugumi_wasou.vrm", KimonoModel }.Where(File.Exists).ToArray();
+    /// <summary>序章の藍の着物。このファイルを置けば、藍に染めた和装(代役)の代わりに使う。骨組みはつぐみ本体と同じにする</summary>
+    const string KimonoModel = "Assets/Tsugumi/tsugumi_kimono.vrm";
     const int FirstOutfit = 1;   // 最初に着ている服
 
     static GameObject Dress(int i)

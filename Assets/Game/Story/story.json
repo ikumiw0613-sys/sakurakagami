@@ -3,265 +3,445 @@
  "names": [
   {
    "width": 126,
-   "x": 1154,
-   "y": 108
+   "x": 1256,
+   "y": 918
   },
   {
    "width": 88,
-   "x": 1030,
-   "y": 432
+   "x": 1444,
+   "y": 756
   },
   {
    "width": 202,
-   "x": 1066,
-   "y": 378
+   "x": 1297,
+   "y": 810
+  },
+  {
+   "width": 88,
+   "x": 1390,
+   "y": 972
+  },
+  {
+   "width": 126,
+   "x": 1390,
+   "y": 918
   }
  ],
  "hint": {
   "width": 623,
-  "x": 0,
-  "y": 1296
+  "x": 666,
+  "y": 810
  },
  "lines": [
   {
    "scene": "pro_open",
+   "who": 5,
+   "face": -1,
+   "shot": 11,
+   "width": 468,
+   "letters": 12,
+   "x": 514,
+   "y": 1620
+  },
+  {
+   "scene": "pro_open",
    "who": 3,
    "face": -1,
-   "shot": 2,
-   "width": 582,
-   "letters": 15,
-   "x": 666,
-   "y": 1026
-  },
-  {
-   "scene": "pro_open",
-   "who": 0,
-   "face": 2,
-   "shot": 1,
+   "shot": 9,
    "width": 544,
    "letters": 14,
-   "x": 704,
-   "y": 702
+   "x": 977,
+   "y": 216
+  },
+  {
+   "scene": "pro_open",
+   "who": 3,
+   "face": -1,
+   "shot": 10,
+   "width": 468,
+   "letters": 12,
+   "x": 990,
+   "y": 1620
   },
   {
    "scene": "pro_open",
    "who": 0,
-   "face": 4,
+   "face": 0,
    "shot": 1,
-   "width": 240,
-   "letters": 6,
-   "x": 818,
-   "y": 378
-  },
-  {
-   "scene": "pro_open",
-   "who": 0,
-   "face": -1,
-   "shot": 6,
-   "width": 582,
-   "letters": 15,
-   "x": 666,
-   "y": 1080
-  },
-  {
-   "scene": "pro_open",
-   "who": 4,
-   "face": -1,
-   "shot": 6,
-   "width": 1274,
-   "letters": 35,
-   "x": 0,
-   "y": 0
-  },
-  {
-   "scene": "pro_feather1",
-   "who": 0,
-   "face": -1,
-   "shot": 1,
-   "width": 658,
-   "letters": 17,
-   "x": 0,
-   "y": 1026
-  },
-  {
-   "scene": "pro_feather2",
-   "who": 0,
-   "face": -1,
-   "shot": 2,
-   "width": 696,
-   "letters": 18,
-   "x": 0,
-   "y": 702
-  },
-  {
-   "scene": "pro_feather2",
-   "who": 0,
-   "face": 1,
-   "shot": 1,
-   "width": 696,
-   "letters": 18,
-   "x": 0,
-   "y": 756
-  },
-  {
-   "scene": "pro_feather3",
-   "who": 0,
-   "face": 4,
-   "shot": 1,
-   "width": 734,
-   "letters": 19,
-   "x": 0,
-   "y": 594
-  },
-  {
-   "scene": "pro_atori",
-   "who": 0,
-   "face": 4,
-   "shot": 8,
-   "width": 696,
-   "letters": 18,
-   "x": 0,
-   "y": 810
-  },
-  {
-   "scene": "pro_atori",
-   "who": 0,
-   "face": 1,
-   "shot": 1,
-   "width": 696,
-   "letters": 18,
+   "width": 620,
+   "letters": 16,
    "x": 0,
    "y": 864
   },
   {
-   "scene": "pro_atori",
+   "scene": "note_home",
+   "who": 6,
+   "face": -1,
+   "shot": 0,
+   "width": 1172,
+   "letters": 32,
+   "x": 0,
+   "y": 54
+  },
+  {
+   "scene": "pro_river",
    "who": 3,
    "face": -1,
-   "shot": 8,
-   "width": 506,
-   "letters": 13,
-   "x": 742,
-   "y": 594
+   "shot": 12,
+   "width": 430,
+   "letters": 11,
+   "x": 1084,
+   "y": 162
   },
   {
-   "scene": "pro_atori",
+   "scene": "pro_river",
    "who": 0,
-   "face": 0,
-   "shot": 1,
+   "face": 1,
+   "shot": 10,
    "width": 696,
    "letters": 18,
-   "x": 0,
-   "y": 918
-  },
-  {
-   "scene": "pro_atori",
-   "who": 0,
-   "face": 0,
-   "shot": 8,
-   "width": 772,
-   "letters": 20,
-   "x": 0,
+   "x": 818,
    "y": 486
   },
   {
-   "scene": "pro_atori",
-   "who": 0,
+   "scene": "pro_river",
+   "who": 3,
    "face": -1,
-   "shot": 1,
+   "shot": 13,
+   "width": 544,
+   "letters": 14,
+   "x": 590,
+   "y": 1404
+  },
+  {
+   "scene": "note_cherry",
+   "who": 6,
+   "face": -1,
+   "shot": 0,
    "width": 658,
    "letters": 17,
-   "x": 0,
-   "y": 1080
-  },
-  {
-   "scene": "pro_water",
-   "who": 0,
-   "face": -1,
-   "shot": 3,
-   "width": 392,
-   "letters": 10,
    "x": 856,
-   "y": 216
+   "y": 270
   },
   {
-   "scene": "pro_water",
-   "who": 0,
-   "face": 4,
-   "shot": 1,
+   "scene": "pro_notyet",
+   "who": 3,
+   "face": -1,
+   "shot": 9,
    "width": 506,
    "letters": 13,
-   "x": 742,
-   "y": 648
+   "x": 0,
+   "y": 1566
   },
   {
-   "scene": "pro_water",
+   "scene": "pro_notyet",
    "who": 3,
    "face": -1,
-   "shot": 3,
-   "width": 582,
-   "letters": 15,
-   "x": 666,
-   "y": 1134
+   "shot": 14,
+   "width": 278,
+   "letters": 7,
+   "x": 1236,
+   "y": 0
   },
   {
-   "scene": "pro_water",
+   "scene": "pro_lunch",
    "who": 3,
    "face": -1,
-   "shot": 1,
-   "width": 810,
-   "letters": 21,
+   "shot": 14,
+   "width": 620,
+   "letters": 16,
+   "x": 628,
+   "y": 864
+  },
+  {
+   "scene": "pro_lunch",
+   "who": 0,
+   "face": 0,
+   "shot": 10,
+   "width": 392,
+   "letters": 10,
+   "x": 1142,
+   "y": 1404
+  },
+  {
+   "scene": "pro_lunch",
+   "who": 5,
+   "face": -1,
+   "shot": 15,
+   "width": 848,
+   "letters": 22,
    "x": 0,
    "y": 270
   },
   {
-   "scene": "wake",
+   "scene": "pro_lunch",
+   "who": 3,
+   "face": -1,
+   "shot": 16,
+   "width": 620,
+   "letters": 16,
+   "x": 0,
+   "y": 918
+  },
+  {
+   "scene": "pro_lunch",
+   "who": 3,
+   "face": -1,
+   "shot": 9,
+   "width": 506,
+   "letters": 13,
+   "x": 514,
+   "y": 1566
+  },
+  {
+   "scene": "pro_lunch",
    "who": 0,
-   "face": 2,
+   "face": 1,
    "shot": 1,
-   "width": 240,
-   "letters": 6,
+   "width": 354,
+   "letters": 9,
+   "x": 1180,
+   "y": 54
+  },
+  {
+   "scene": "note_back",
+   "who": 6,
+   "face": -1,
+   "shot": 0,
+   "width": 582,
+   "letters": 15,
+   "x": 0,
+   "y": 1296
+  },
+  {
+   "scene": "pro_charm",
+   "who": 5,
+   "face": -1,
+   "shot": 18,
+   "width": 620,
+   "letters": 16,
+   "x": 628,
+   "y": 918
+  },
+  {
+   "scene": "pro_charm",
+   "who": 3,
+   "face": -1,
+   "shot": 9,
+   "width": 772,
+   "letters": 20,
+   "x": 0,
+   "y": 594
+  },
+  {
+   "scene": "pro_charm",
+   "who": 5,
+   "face": -1,
+   "shot": 17,
+   "width": 1076,
+   "letters": 28,
+   "x": 0,
+   "y": 162
+  },
+  {
+   "scene": "pro_charm",
+   "who": 0,
+   "face": 4,
+   "shot": 1,
+   "width": 582,
+   "letters": 15,
+   "x": 590,
+   "y": 1296
+  },
+  {
+   "scene": "pro_charm",
+   "who": 3,
+   "face": -1,
+   "shot": 9,
+   "width": 734,
+   "letters": 19,
    "x": 782,
-   "y": 432
+   "y": 540
+  },
+  {
+   "scene": "pro_charm",
+   "who": 0,
+   "face": 0,
+   "shot": 10,
+   "width": 620,
+   "letters": 16,
+   "x": 0,
+   "y": 972
+  },
+  {
+   "scene": "note_torii",
+   "who": 6,
+   "face": -1,
+   "shot": 0,
+   "width": 772,
+   "letters": 20,
+   "x": 0,
+   "y": 648
+  },
+  {
+   "scene": "pro_gate",
+   "who": 3,
+   "face": -1,
+   "shot": 9,
+   "width": 506,
+   "letters": 13,
+   "x": 1028,
+   "y": 1566
+  },
+  {
+   "scene": "pro_gate",
+   "who": 0,
+   "face": 1,
+   "shot": 10,
+   "width": 658,
+   "letters": 17,
+   "x": 856,
+   "y": 324
+  },
+  {
+   "scene": "note_part",
+   "who": 6,
+   "face": -1,
+   "shot": 0,
+   "width": 544,
+   "letters": 14,
+   "x": 0,
+   "y": 1458
+  },
+  {
+   "scene": "pro_part",
+   "who": 0,
+   "face": 1,
+   "shot": 1,
+   "width": 126,
+   "letters": 3,
+   "x": 1256,
+   "y": 972
+  },
+  {
+   "scene": "pro_part",
+   "who": 0,
+   "face": 1,
+   "shot": 19,
+   "width": 620,
+   "letters": 16,
+   "x": 628,
+   "y": 972
+  },
+  {
+   "scene": "note_wave",
+   "who": 6,
+   "face": -1,
+   "shot": 0,
+   "width": 732,
+   "letters": 21,
+   "x": 0,
+   "y": 756
+  },
+  {
+   "scene": "pro_bye",
+   "who": 3,
+   "face": -1,
+   "shot": 9,
+   "width": 620,
+   "letters": 16,
+   "x": 0,
+   "y": 1026
+  },
+  {
+   "scene": "note_basin",
+   "who": 6,
+   "face": -1,
+   "shot": 0,
+   "width": 620,
+   "letters": 16,
+   "x": 628,
+   "y": 1026
+  },
+  {
+   "scene": "wake",
+   "who": 4,
+   "face": -1,
+   "shot": 8,
+   "width": 848,
+   "letters": 22,
+   "x": 0,
+   "y": 324
   },
   {
    "scene": "wake",
    "who": 0,
    "face": 4,
-   "shot": 3,
-   "width": 544,
-   "letters": 14,
-   "x": 704,
-   "y": 756
-  },
-  {
-   "scene": "wake",
-   "who": 0,
-   "face": 1,
    "shot": 1,
-   "width": 696,
-   "letters": 18,
-   "x": 0,
-   "y": 972
+   "width": 430,
+   "letters": 11,
+   "x": 1104,
+   "y": 1458
   },
   {
    "scene": "wake",
    "who": 0,
    "face": -1,
-   "shot": 2,
-   "width": 810,
-   "letters": 21,
+   "shot": 3,
+   "width": 620,
+   "letters": 16,
    "x": 0,
-   "y": 324
+   "y": 1080
+  },
+  {
+   "scene": "wake",
+   "who": 4,
+   "face": -1,
+   "shot": 8,
+   "width": 582,
+   "letters": 15,
+   "x": 0,
+   "y": 1350
+  },
+  {
+   "scene": "wake",
+   "who": 0,
+   "face": 4,
+   "shot": 1,
+   "width": 696,
+   "letters": 18,
+   "x": 740,
+   "y": 756
+  },
+  {
+   "scene": "wake",
+   "who": 4,
+   "face": -1,
+   "shot": 8,
+   "width": 848,
+   "letters": 22,
+   "x": 0,
+   "y": 378
   },
   {
    "scene": "wake",
    "who": 0,
    "face": -1,
    "shot": 4,
-   "width": 620,
-   "letters": 16,
-   "x": 631,
-   "y": 1296
+   "width": 354,
+   "letters": 9,
+   "x": 1154,
+   "y": 108
+  },
+  {
+   "scene": "wake",
+   "who": 4,
+   "face": -1,
+   "shot": 4,
+   "width": 582,
+   "letters": 15,
+   "x": 590,
+   "y": 1350
   },
   {
    "scene": "koyo",
@@ -270,8 +450,8 @@
    "shot": 5,
    "width": 430,
    "letters": 11,
-   "x": 818,
-   "y": 270
+   "x": 1104,
+   "y": 1512
   },
   {
    "scene": "koyo",
@@ -280,18 +460,18 @@
    "shot": 5,
    "width": 506,
    "letters": 13,
-   "x": 704,
-   "y": 918
+   "x": 0,
+   "y": 1620
   },
   {
    "scene": "koyo",
    "who": 0,
    "face": 4,
    "shot": 1,
-   "width": 430,
-   "letters": 11,
-   "x": 818,
-   "y": 324
+   "width": 544,
+   "letters": 14,
+   "x": 552,
+   "y": 1458
   },
   {
    "scene": "koyo",
@@ -300,28 +480,38 @@
    "shot": 5,
    "width": 620,
    "letters": 16,
-   "x": 0,
-   "y": 1350
+   "x": 628,
+   "y": 1080
   },
   {
    "scene": "koyo",
    "who": 4,
+   "face": -1,
+   "shot": 6,
+   "width": 734,
+   "letters": 19,
+   "x": 780,
+   "y": 594
+  },
+  {
+   "scene": "koyo",
+   "who": 6,
    "face": -1,
    "shot": 6,
    "width": 1228,
    "letters": 32,
    "x": 0,
-   "y": 54
+   "y": 0
   },
   {
    "scene": "koyo",
-   "who": 4,
+   "who": 6,
    "face": -1,
    "shot": 6,
    "width": 618,
    "letters": 17,
-   "x": 0,
-   "y": 1512
+   "x": 628,
+   "y": 1242
   },
   {
    "scene": "fox",
@@ -330,17 +520,17 @@
    "shot": 5,
    "width": 620,
    "letters": 16,
-   "x": 628,
-   "y": 1350
+   "x": 0,
+   "y": 1134
   },
   {
    "scene": "fox",
    "who": 0,
    "face": -1,
    "shot": 1,
-   "width": 658,
-   "letters": 17,
-   "x": 0,
+   "width": 620,
+   "letters": 16,
+   "x": 628,
    "y": 1134
   },
   {
@@ -350,8 +540,8 @@
    "shot": 5,
    "width": 582,
    "letters": 15,
-   "x": 666,
-   "y": 1188
+   "x": 0,
+   "y": 1404
   },
   {
    "scene": "fox",
@@ -361,7 +551,7 @@
    "width": 620,
    "letters": 16,
    "x": 0,
-   "y": 1404
+   "y": 1188
   },
   {
    "scene": "fox",
@@ -371,11 +561,11 @@
    "width": 620,
    "letters": 16,
    "x": 628,
-   "y": 1404
+   "y": 1188
   },
   {
    "scene": "fox",
-   "who": 4,
+   "who": 6,
    "face": -1,
    "shot": 6,
    "width": 1146,
@@ -390,8 +580,8 @@
    "shot": 5,
    "width": 544,
    "letters": 14,
-   "x": 704,
-   "y": 810
+   "x": 0,
+   "y": 1512
   },
   {
    "scene": "unmask",
@@ -400,8 +590,8 @@
    "shot": 1,
    "width": 278,
    "letters": 7,
-   "x": 977,
-   "y": 162
+   "x": 1256,
+   "y": 864
   },
   {
    "scene": "unmask",
@@ -410,8 +600,8 @@
    "shot": 5,
    "width": 658,
    "letters": 17,
-   "x": 0,
-   "y": 1188
+   "x": 856,
+   "y": 378
   },
   {
    "scene": "unmask",
@@ -420,8 +610,8 @@
    "shot": 1,
    "width": 658,
    "letters": 17,
-   "x": 0,
-   "y": 1242
+   "x": 856,
+   "y": 432
   },
   {
    "scene": "unmask",
@@ -431,7 +621,7 @@
    "width": 848,
    "letters": 22,
    "x": 0,
-   "y": 216
+   "y": 432
   },
   {
    "scene": "end",
@@ -440,18 +630,18 @@
    "shot": 5,
    "width": 544,
    "letters": 14,
-   "x": 704,
-   "y": 864
+   "x": 552,
+   "y": 1512
   },
   {
    "scene": "end",
    "who": 0,
    "face": -1,
    "shot": 1,
-   "width": 620,
-   "letters": 16,
+   "width": 658,
+   "letters": 17,
    "x": 0,
-   "y": 1458
+   "y": 810
   },
   {
    "scene": "end",
@@ -461,7 +651,7 @@
    "width": 810,
    "letters": 21,
    "x": 0,
-   "y": 378
+   "y": 486
   },
   {
    "scene": "end",
@@ -470,7 +660,7 @@
    "shot": 5,
    "width": 734,
    "letters": 19,
-   "x": 0,
+   "x": 780,
    "y": 648
   },
   {
@@ -480,38 +670,48 @@
    "shot": 1,
    "width": 620,
    "letters": 16,
-   "x": 628,
-   "y": 1458
+   "x": 0,
+   "y": 1242
+  },
+  {
+   "scene": "end",
+   "who": 4,
+   "face": -1,
+   "shot": 8,
+   "width": 734,
+   "letters": 19,
+   "x": 777,
+   "y": 702
   },
   {
    "scene": "tip_lock",
-   "who": 4,
+   "who": 6,
    "face": -1,
    "shot": 0,
    "width": 969,
    "letters": 27,
    "x": 0,
-   "y": 162
+   "y": 216
   },
   {
    "scene": "tip_mirror",
-   "who": 4,
+   "who": 6,
    "face": -1,
    "shot": 0,
    "width": 769,
    "letters": 21,
    "x": 0,
-   "y": 540
+   "y": 702
   },
   {
    "scene": "tip_ougi",
-   "who": 4,
+   "who": 6,
    "face": -1,
    "shot": 0,
    "width": 774,
    "letters": 21,
    "x": 0,
-   "y": 432
+   "y": 540
   }
  ]
 }

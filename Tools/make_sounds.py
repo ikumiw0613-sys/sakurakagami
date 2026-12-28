@@ -66,3 +66,11 @@ s = 3.2; t = T(s); save('garden_door', echo(add((band(noise(s), 70, 620) * (.55 
 # アトリの鈴。小さな鈴を二度振る(ここも最後に足す)
 t = T(1.1); tiny = lambda f: ring(t, [f, f * 1.48, f * 2.13, f * 2.87], [.34, .24, .14, .08], [1, .55, .35, .2]) * np.clip(t / .001, 0, 1)
 save('bell', echo(add((tiny(2093) * .7, 0), (tiny(2349) * .45, at(.02)), (tiny(2093) * .5, at(.17)), (tiny(2637) * .25, at(.19))), 1.3, .45), .5)
+
+# 序章の里: 流れ続ける川(つなぎ目なし)、橋板と土の足音、うぐいす、水に落ちる花びら(ここも最後に足す)
+s = 7.0; x = noise(s + 1); lo = 1 + .28 * np.interp(T(s + 1), np.arange(0, s + 1.4, .35), rng.normal(size=len(np.arange(0, s + 1.4, .35)))); x = (band(x, 260, 1500) + .55 * band(noise(s + 1), 1500, 5200) * np.clip(lo, .3, 2)) * np.clip(lo, .5, 1.6); n, m = int(SR * s), SR; q = np.linspace(0, 1, m); y = x[:n].copy(); y[:m] = y[:m] * np.sqrt(q) + x[n:n + m] * np.sqrt(1 - q); y = y / np.abs(y).max() * .6
+with wave.open(os.path.join(OUT, 'river.wav'), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype('<i2').tobytes())
+save('step_wood', add((thump(.16, 210, 120, .028), 0), (band(noise(.08), 300, 1500) * env(T(.08), .001, .012) * .5, 0)), .55); save('step_soil', add((band(noise(.12), 250, 2600) * env(T(.12), .006, .022), 0), (thump(.10, 120, 70, .02) * .5, 0)), .4)
+def chirp(s, f0, f1, k=1): t = T(s); f = f0 + (f1 - f0) * (t / s) ** k; return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.clip(t / .02, 0, 1) * np.clip((s - t) / .04, 0, 1)
+save('uguisu', echo(add((chirp(.85, 1780, 1800) * np.clip(T(.85) / .7, 0, 1), 0), (chirp(.10, 2500, 3900), at(.90)), (chirp(.14, 3700, 2500), at(1.02)), (chirp(.20, 3300, 2700, .6), at(1.18))), 1.4, .5, 6000), .22)
+save('petal_drop', echo(add((drop(740, .4), 0), (drop(1010, .3) * .3, at(.10)), (ring(T(1.6), [523.3, 1046.5], [.7, .4], [1, .4]) * np.clip(T(1.6) / .08, 0, 1) * .25, at(.05))), 1.6, .5), .5)

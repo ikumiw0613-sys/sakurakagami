@@ -66,12 +66,4 @@ def atori():
     k.lathe([(.002, -.056), (.026, -.050), (.047, -.030), (.056, -.004), (.060, -.002), (.060, .006), (.056, .008), (.046, .034), (.024, .050), (.010, .054), (.010, .066), (.002, .068)], 'gold', GOLD, (0, by, .478), 24, wfn=rigid('bell'), smooth=True)
     k.box((0, by + .040, .448), (.013, .020, .044), 'dark', INK * .4, bevel=.002, wfn=rigid('bell'))
     k.ao(.25, 14, floor=.45); k.save('atori', B)
-def feather():
-    k = Kit(); A, C = 22, 9; V = []
-    for i in range(A):
-        t = i / (A - 1); w = .040 * math.sin(min(1, t * 1.12) * math.pi) ** .7 * (1 - .25 * t) + .001
-        for j in range(C): u = j / (C - 1) * 2 - 1; V.append((u * w + .05 * t * t, .012 * (1 - abs(u)) + .03 * math.sin(t * 2.6), -.15 + .34 * t + abs(u) * -.018))
-    F = [(i * C + j, i * C + j + 1, (i + 1) * C + j + 1, (i + 1) * C + j) for i in range(A - 1) for j in range(C - 1)]
-    k.mesh(V, F, 'cloth', lambda v, n: lerp(PALE, INK, sstep(.10, .16, v[:, 2])[:, None]), solid=.003, smooth=True, var=.05); k.tube([(0, .008, -.21), (0, .014, -.10), (.012, .034, .04), (.045, .02, .17)], [.004, .004, .003, .001], 'paper', CREAM, seg=6); k.save('feather')
-reset()
-for a in sys.argv[sys.argv.index('--') + 1:]: {'bird': atori, 'feather': feather}[a]()
+for a in sys.argv[sys.argv.index('--') + 1:]: {'bird': atori}[a]()
