@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,10 +9,13 @@ if (!/^[0-9]+-[0-9]+$/.test(release) || !["--local", "--remote"].includes(mode))
 }
 const config = fileURLToPath(new URL("wrangler.json", import.meta.url));
 const dest = fileURLToPath(new URL("../../Builds/static-game/", import.meta.url));
+rmSync(dest, { recursive: true, force: true });
 mkdirSync(dest, { recursive: true });
+// Release-specific names: right after a deploy, a stale copy can never be served as the new release.
+const put = (name, data) => writeFileSync(resolve(dest, release + "." + name), data);
 const html = readFileSync(resolve(folder, "index.html"), "utf8");
 if (!html.includes("<head>")) throw new Error("Missing HTML head");
-writeFileSync(resolve(dest, "game.bin"), html.replace("<head>", `<head><base href="/v/${release}/">`));
+put("game.bin", html.replace("<head>", `<head><base href="/v/${release}/">`));
 const counts = {};
 const limit = 16 * 1024 * 1024;
 for (const file of ["web.loader.js", "web.data.unityweb", "web.framework.js.unityweb", "web.wasm.unityweb"]) {
@@ -20,7 +23,7 @@ for (const file of ["web.loader.js", "web.data.unityweb", "web.framework.js.unit
   counts[file] = Math.ceil(data.length / limit);
   if (!data.length) throw new Error("Empty " + file);
   for (let i = 0; i < counts[file]; i++) {
-    writeFileSync(resolve(dest, file + "." + i + ".bin"), data.subarray(i * limit, (i+1) * limit));
+    put(file + "." + i + ".bin", data.subarray(i * limit, (i+1) * limit));
   }
 }
 writeFileSync(new URL("../../Builds/parts.json", import.meta.url), JSON.stringify({ release, counts }));
