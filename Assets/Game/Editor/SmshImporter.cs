@@ -4,7 +4,7 @@ using System.IO; using System.Text; using UnityEditor; using UnityEditor.AssetIm
 public class SmshImporter : ScriptedImporter
 {
     // 遠くで自動的に簡素な形へ切り替える、動かない物。桜は花の札が崩れるので SceneBuilder.LodMesh で幹だけを減らす
-    static bool Coarse(string n) { foreach (var k in new[] { "shrine", "hokora", "lantern", "fence", "torii", "rock", "stairs", "mountains", "cedar", "boulder", "sato_house", "sato_bridge", "sato_stairs", "garden_stone", "garden_gate", "garden_holy" }) if (n.StartsWith(k)) return true; return false; }
+    static bool Coarse(string n) { foreach (var k in new[] { "shrine", "hokora", "lantern", "fence", "torii", "rock", "stairs", "mountains", "cedar", "boulder", "sato_house", "sato_bridge", "sato_stairs", "garden_stone", "garden_gate", "garden_holy", "mizu_gate", "mizu_cloister", "mizu_wheel", "mizu_bamboo0", "mizu_bamboo1", "mizu_tunnel" }) if (n.StartsWith(k)) return true; return false; }
     /// <summary>花の札(4頂点ずつ)の中心。桜の封で、札を中心へ縮めるのに使う</summary>
     public static Vector3[] Middles(System.Collections.Generic.IList<Vector3> p, int[] t)
     {
@@ -24,6 +24,6 @@ public class SmshImporter : ScriptedImporter
             m.boneWeights = w; info.bones = new string[nb]; info.parents = new int[nb]; info.heads = new Vector3[nb]; var bp = new Matrix4x4[nb]; for (int i = 0; i < nb; i++) { info.bones[i] = Str(); info.parents[i] = r.ReadInt32(); info.heads[i] = V3(); bp[i] = Matrix4x4.Translate(-info.heads[i]); } m.bindposes = bp;
         }
         m.subMeshCount = ns; info.materials = new string[ns]; for (int s = 0; s < ns; s++) { info.materials[s] = Str(); var t = new int[r.ReadInt32()]; for (int i = 0; i < t.Length; i++) t[i] = r.ReadInt32(); m.SetTriangles(t, s); if (info.materials[s] == "blossom") m.SetUVs(1, Middles(p, t)); }
-        m.RecalculateBounds(); MeshUtility.Optimize(m); if (Coarse(m.name)) MeshLodUtility.GenerateMeshLods(m, 5); bool read = m.name == "walk" || m.name == "garden_hit" || m.name == "garden_mound" || m.name == "terrain" || m.name == "sato_ground" || m.name == "step" || m.name.StartsWith("rock") || skin == 1; MeshUtility.SetMeshCompression(m, read ? ModelImporterMeshCompression.Off : ModelImporterMeshCompression.Medium); if (!read) m.UploadMeshData(true); ctx.AddObjectToAsset("mesh", m); ctx.SetMainObject(m); ctx.AddObjectToAsset("info", info);
+        m.RecalculateBounds(); MeshUtility.Optimize(m); if (Coarse(m.name)) MeshLodUtility.GenerateMeshLods(m, 5); bool read = m.name == "walk" || m.name == "garden_hit" || m.name == "garden_mound" || m.name == "terrain" || m.name == "sato_ground" || m.name == "step" || m.name.StartsWith("rock") || m.name.StartsWith("mizu_ground") || m.name.EndsWith("_walk") || m.name is "mizu_bounds" or "mizu_sink" or "mizu_steady" || skin == 1; MeshUtility.SetMeshCompression(m, read ? ModelImporterMeshCompression.Off : ModelImporterMeshCompression.Medium); if (!read) m.UploadMeshData(true); ctx.AddObjectToAsset("mesh", m); ctx.SetMainObject(m); ctx.AddObjectToAsset("info", info);
     }
 }

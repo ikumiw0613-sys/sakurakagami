@@ -72,7 +72,11 @@ const change = v => { store.set('o', v); wear(v) };
 $('o').onclick = e => { const v = e.target.dataset.o; if (v) change(v) }; addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && game && playing) change(1 - outfit) });
 wear(outfit);
 // 始める章: 0=序章 1=第一章。序章を終えると、次からは第一章を選んだ状態で開く。始めたあとは変えられない
-let chapter = Math.round(num('ch', 0, 0, 1)), begun = false;
+let chapter = Math.round(num('ch', 0, 0, 1)), begun = false, scene = 1;
+// 制作中の第二章: 住所の末尾に ?ch=2 を付けて開く。&dev=1 で確認用のキーが使える。保存した章は変えない
+const ask = new URLSearchParams(location.search), second = ask.get('ch') === '2', apply = () => { quality(q); wear(outfit); game.SendMessage('Tsugumi', 'SetSensitivity', sens) };
+const ready = () => { apply(); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' };
+window.onScene = n => { scene = n; if (n !== 2) return; const wait = () => { if (!game) return setTimeout(wait, 30); $('from').style.display = 'none'; if (ask.get('dev') === '1') game.SendMessage('Suikyo', 'SetDev', 1); ready() }; setTimeout(wait, 0) };
 const from = v => { chapter = +v; document.querySelectorAll('#n button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n == chapter)); game && game.SendMessage('Prologue', 'Choose', chapter) };
 $('n').onclick = e => { const v = e.target.dataset.n; if (v && !begun) from(v) }; window.onChapter = v => store.set('ch', v); from(chapter);
 const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
@@ -80,7 +84,7 @@ const unlock = () => { if (document.pointerLockElement) document.exitPointerLock
 let held = Math.round(num('hold', 1, 0, 1)); const hold = v => { held = +v; store.set('hold', held); document.querySelectorAll('#h button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h == held)) };
 $('h').onclick = e => { const v = e.target.dataset.h; if (v) hold(v) }; hold(held);
 const lock = async () => { if (!held) return; try { await $('c').requestPointerLock(); if (!playing) return unlock(); } catch { } };   // 固定できない環境でも、マウスを動かせば見回せる
-function start() { if (!game) return; if (!begun) { begun = true; from(chapter); $('from').style.display = 'none' } playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
+function start() { if (!game) return; if (!begun) { begun = true; if (scene === 1) from(chapter); $('from').style.display = 'none' } playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
 function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
 // リモートデスクトップなどでは、固定したマウスを画面の中央へ戻せず、中央からのずれが「動き」として届き続けて視点が回る。
 // かけ離れた動きや、同じ大きな動きの繰り返しは Unity に渡さない。続くようなら、マウスを固定しない遊び方へ切り替える
@@ -118,7 +122,7 @@ if (!document.createElement('canvas').getContext('webgl2')) fail('このブラ�
 else {
   const s = document.createElement('script'); s.src = 'Build/{{{ LOADER_FILENAME }}}'; s.onerror = () => fail('ゲームの読み込みに失敗しました。ページを再読み込みしてください。');
   s.onload = () => createUnityInstance($('c'), { dataUrl: 'Build/{{{ DATA_FILENAME }}}', frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}', codeUrl: 'Build/{{{ CODE_FILENAME }}}', streamingAssetsUrl: 'StreamingAssets', companyName: '{{{ COMPANY_NAME }}}', productName: '{{{ PRODUCT_NAME }}}', productVersion: '{{{ PRODUCT_VERSION }}}', matchWebGLToCanvasSize: true, devicePixelRatio: Math.min(devicePixelRatio, 1.5) }, p => { $('bar').style.width = p * 100 + '%' })
-    .then(g => { game = g; window.game = g; quality(q); wear(outfit); g.SendMessage('Tsugumi', 'SetSensitivity', sens); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' }).catch(e => fail('起動に失敗しました: ' + e));
+    .then(g => { game = g; window.game = g; if (second) g.SendMessage('Prologue', 'Choose', 2); else ready() }).catch(e => fail('起動に失敗しました: ' + e));
   document.body.appendChild(s);
 }
 </script>

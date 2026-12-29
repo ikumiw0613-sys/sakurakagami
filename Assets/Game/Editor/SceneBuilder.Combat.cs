@@ -6,29 +6,8 @@ public static partial class SceneBuilder
 
     static void Combat(PlayerController pc, Animator an, GameObject fox, Material flame, SakuraWorld world, Renderer path, PlanarReflection water)
     {
-        // つぐみ
-        var pl = pc.gameObject;
-        var (hand, saya) = MotionForge.Sockets(an);
-        var sword = pl.AddComponent<Sword>();
-        sword.hand = hand;
-        sword.saya = saya;
-        SwordPart("saya", saya).name = "saya";
-        sword.blade = SwordPart("katana", saya);
-        sword.blade.name = "katana";
-        var trail = Mat("trail", "Fx", ("_Mode", 6f), ("_Dst", 10f), ("_Color", C(1.0f, .75f, 1.1f)), ("_Core", C(1.6f, 1.5f, 1.7f)));
-        pl.AddComponent<Health>().max = 100;
-        pl.AddComponent<PlayerCombat>();
-        var ghost = Mat("ghost", "Ghost", ("_Color", C(.16f, .55f, 1.05f)), ("_Rim", C(.9f, 1.9f, 2.8f)), ("_Petal", C(2.2f, .9f, 1.5f)), ("_Body", .52f));
-        var mirror = pl.AddComponent<MirrorSelf>();
-        mirror.images = Enumerable.Range(0, 2).Select(i => Image(ghost, an.runtimeAnimatorController, i)).ToArray();
-        // 並び順が、同じ瞬間に始められるときの優先順
-        foreach (var t in new[] { typeof(DownAction), typeof(HurtAction), typeof(OugiAction), typeof(ExecuteAction), typeof(RendAction), typeof(FlipAction), typeof(DodgeAction), typeof(GuardAction), typeof(IaiAction), typeof(SlashAction), typeof(SheatheAction) }) pl.AddComponent(t);
-
-        var ougi = pl.GetComponent<OugiAction>();
-        ougi.model = mirror.images[0];
-        ougi.ghost = ghost;
-        var plate = new Mesh { vertices = new[] { new Vector3(-1, 0, -1), new Vector3(1, 0, -1), new Vector3(1, 0, 1), new Vector3(-1, 0, 1) }, triangles = new[] { 0, 2, 1, 0, 3, 2 }, bounds = new Bounds(Vector3.zero, Vector3.one * 200) };
-        ougi.disc = MeshObj("水鏡", Save(plate, "mirror_disc"), Mat("mirror", "Mirror"), NoReflect).GetComponent<Renderer>();
+        var trail = Arms(pc, an);
+        var mirror = pc.GetComponent<MirrorSelf>();
 
         // 妖狐
         fox.layer = FoeL;
@@ -36,14 +15,7 @@ public static partial class SceneBuilder
         var boss = fox.AddComponent<FoxBoss>();
         boss.player = pc;
         boss.skin = fox.GetComponentInChildren<SkinnedMeshRenderer>();
-        var ball = MeshObj("foxfire_shot", Save(Cards(new[] { (new Vector3(0, -.45f, 0), new Vector2(1.5f, 1.8f), .37f, 1f) }), "foxfire_shot"), flame);
-        ball.GetComponent<MeshFilter>().sharedMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4);
-        ball.layer = FoeL;
-        var hit = ball.AddComponent<SphereCollider>();
-        hit.isTrigger = true;
-        hit.radius = .65f;
-        boss.firePrefab = ball.AddComponent<FoxFire>();
-        ball.SetActive(false);
+        boss.firePrefab = Shot(flame);
         // 妖狐と幹は、つぐみを隠すときに透ける。ほかの物と共用の材質は、妖狐用に写しを作る
         Material Veiled(Material m) { m.EnableKeyword("_VEIL"); EditorUtility.SetDirty(m); return m; }
         Veiled(mats["bark"]);
@@ -75,26 +47,7 @@ public static partial class SceneBuilder
         // 小妖: 狐火の道の上に、近づくまで隠れている
         var pack = new GameObject("KoyoPack").AddComponent<KoyoPack>();
         pack.player = pc;
-        Koyo Masked(Vector3 at, string name)
-        {
-            var (g, bones, skin) = Skinned("koyo", name, new Bounds(new Vector3(0, .9f, 0), new Vector3(3.2f, 2.8f, 3.2f)));
-            g.transform.position = at;
-            g.layer = FoeL;
-            var c = g.AddComponent<CapsuleCollider>();
-            c.isTrigger = true;
-            c.center = new Vector3(0, .85f, 0);
-            c.radius = .34f;
-            c.height = 1.7f;
-            g.AddComponent<KoyoRig>().bones = bones;
-            var k = g.AddComponent<Koyo>();
-            k.player = pc;
-            k.skin = skin;
-            k.body = c;
-            k.mask = mats["koyo_mask"];
-            k.bare = boss.bare;
-            k.firePrefab = boss.firePrefab;
-            return k;
-        }
+        Koyo Masked(Vector3 at, string name) => Imp(pc, at, name, boss.bare, boss.firePrefab);
         pack.members = new[] { new Vector3(2.4f, 0, 3.0f), new Vector3(6.2f, 0, 5.8f), new Vector3(3.4f, 0, 8.6f) }.Select((at, i) => Masked(at, "小妖" + (i + 1))).ToArray();
         // 境内の外れの、一体だけの小妖。境内のどこまでも追ってくる
         var stray = new GameObject("Stray").AddComponent<KoyoPack>();
@@ -104,39 +57,14 @@ public static partial class SceneBuilder
         stray.beside = 4;
         stray.members = new[] { Masked(new Vector3(21.5f, 0, -18.5f), "外れの小妖") };
 
-        // エフェクト
-        var fx = new GameObject("CombatFx").AddComponent<CombatFx>();
-        var spark = Mat("spark", "Fx", ("_Mode", 7f), ("_Color", C(3.2f, 3.2f, 3.2f)));
-        var trails = fx.gameObject.AddComponent<Trails>();
-        trails.material = trail;
-        trails.view = eye;
-        fx.spark = Particles("spark", fx.transform, spark, 900, .9f, .10f, .045f);
-        fx.drop = Particles("drop", fx.transform, spark, 700, 1.1f, 0, .030f);
-        fx.ember = Particles("ember", fx.transform, Mat("ember", "Fx", ("_Mode", 7f), ("_Color", C(1.1f, 1.1f, 1.1f))), 600, -.05f, 0, 0);
-        fx.glow = Particles("glow", fx.transform, Mat("flare", "Fx", ("_Mode", 8f), ("_Color", C(1.7f, 1.7f, 1.7f))), 40, 0, 0, 0);
-        fx.petal = Particles("petal", fx.transform, Mat("petal_burst", "Petals", ("_MainTex", Tex("petal")), ("_Float", 2f)), 900, .10f, .22f, 0);
-
-        // 音
-        var sound = new GameObject("CombatSound").AddComponent<CombatSound>();
-        sound.clips = AssetDatabase.FindAssets("t:AudioClip", new[] { G + "Audio" }).Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
-        if (sound.clips.Length < 20) throw new Exception("効果音が足りません。python Tools/make_sounds.py");
+        Effects(eye, trail);
+        Sounds();
 
         // 画面表示と進行
-        var hud = new GameObject("CombatHud").AddComponent<CombatHud>();
-        hud.player = pc;
+        var hud = Hud(pc);
         hud.fox = boss;
         hud.pack = pack;
         hud.stray = stray;
-        hud.petal = Tex("petal");
-        hud.foxName = Tex("ui_fox");
-        hud.danger = Tex("ui_danger");
-        hud.retry = Tex("ui_retry");
-        hud.rematch = Tex("ui_rematch");
-        hud.keyFlip = Tex("ui_key_flip");
-        hud.keyExecute = Tex("ui_key_execute");
-        hud.keyOugi = Tex("ui_key_ougi");
-        hud.keyTouch = Tex("ui_key_touch");
-        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin", "prologue", "gift" }.Select(n => Tex("ui_" + n)).ToArray();
         var duel = new GameObject("Duel").AddComponent<Duel>();
         duel.player = pc;
         duel.fox = boss;
@@ -167,6 +95,109 @@ public static partial class SceneBuilder
         story.twin = twin.transform;
         story.twinBody = twin.GetComponent<Animator>();
         duel.story = story;
+    }
+
+    // ---- どの章のシーンでも使う組み立て ----
+    /// <summary>つぐみの刀、体力、鏡影、剣戟の行動。刀の軌跡の材質を返す</summary>
+    static Material Arms(PlayerController pc, Animator an)
+    {
+        var pl = pc.gameObject;
+        var (hand, saya) = MotionForge.Sockets(an);
+        var sword = pl.AddComponent<Sword>();
+        sword.hand = hand;
+        sword.saya = saya;
+        SwordPart("saya", saya).name = "saya";
+        sword.blade = SwordPart("katana", saya);
+        sword.blade.name = "katana";
+        var trail = Mat("trail", "Fx", ("_Mode", 6f), ("_Dst", 10f), ("_Color", C(1.0f, .75f, 1.1f)), ("_Core", C(1.6f, 1.5f, 1.7f)));
+        pl.AddComponent<Health>().max = 100;
+        pl.AddComponent<PlayerCombat>();
+        var ghost = Mat("ghost", "Ghost", ("_Color", C(.16f, .55f, 1.05f)), ("_Rim", C(.9f, 1.9f, 2.8f)), ("_Petal", C(2.2f, .9f, 1.5f)), ("_Body", .52f));
+        var mirror = pl.AddComponent<MirrorSelf>();
+        mirror.images = Enumerable.Range(0, 2).Select(i => Image(ghost, an.runtimeAnimatorController, i)).ToArray();
+        // 並び順が、同じ瞬間に始められるときの優先順
+        foreach (var t in new[] { typeof(DownAction), typeof(HurtAction), typeof(OugiAction), typeof(ExecuteAction), typeof(RendAction), typeof(FlipAction), typeof(DodgeAction), typeof(GuardAction), typeof(IaiAction), typeof(SlashAction), typeof(SheatheAction) }) pl.AddComponent(t);
+
+        var ougi = pl.GetComponent<OugiAction>();
+        ougi.model = mirror.images[0];
+        ougi.ghost = ghost;
+        var plate = new Mesh { vertices = new[] { new Vector3(-1, 0, -1), new Vector3(1, 0, -1), new Vector3(1, 0, 1), new Vector3(-1, 0, 1) }, triangles = new[] { 0, 2, 1, 0, 3, 2 }, bounds = new Bounds(Vector3.zero, Vector3.one * 200) };
+        ougi.disc = MeshObj("水鏡", Save(plate, "mirror_disc"), Mat("mirror", "Mirror"), NoReflect).GetComponent<Renderer>();
+        return trail;
+    }
+
+    /// <summary>狐火の弾のひな型</summary>
+    static FoxFire Shot(Material flame)
+    {
+        var ball = MeshObj("foxfire_shot", Save(Cards(new[] { (new Vector3(0, -.45f, 0), new Vector2(1.5f, 1.8f), .37f, 1f) }), "foxfire_shot"), flame);
+        ball.GetComponent<MeshFilter>().sharedMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4);
+        ball.layer = FoeL;
+        var hit = ball.AddComponent<SphereCollider>();
+        hit.isTrigger = true;
+        hit.radius = .65f;
+        var fire = ball.AddComponent<FoxFire>();
+        ball.SetActive(false);
+        return fire;
+    }
+
+    /// <summary>小妖</summary>
+    static Koyo Imp(PlayerController pc, Vector3 at, string name, Material bare, FoxFire fire)
+    {
+        var (g, bones, skin) = Skinned("koyo", name, new Bounds(new Vector3(0, .9f, 0), new Vector3(3.2f, 2.8f, 3.2f)));
+        g.transform.position = at;
+        g.layer = FoeL;
+        var c = g.AddComponent<CapsuleCollider>();
+        c.isTrigger = true;
+        c.center = new Vector3(0, .85f, 0);
+        c.radius = .34f;
+        c.height = 1.7f;
+        g.AddComponent<KoyoRig>().bones = bones;
+        var k = g.AddComponent<Koyo>();
+        k.player = pc;
+        k.skin = skin;
+        k.body = c;
+        k.mask = mats["koyo_mask"];
+        k.bare = bare;
+        k.firePrefab = fire;
+        return k;
+    }
+
+    static void Effects(PlayerCamera eye, Material trail)
+    {
+        var fx = new GameObject("CombatFx").AddComponent<CombatFx>();
+        var spark = Mat("spark", "Fx", ("_Mode", 7f), ("_Color", C(3.2f, 3.2f, 3.2f)));
+        var trails = fx.gameObject.AddComponent<Trails>();
+        trails.material = trail;
+        trails.view = eye;
+        fx.spark = Particles("spark", fx.transform, spark, 900, .9f, .10f, .045f);
+        fx.drop = Particles("drop", fx.transform, spark, 700, 1.1f, 0, .030f);
+        fx.ember = Particles("ember", fx.transform, Mat("ember", "Fx", ("_Mode", 7f), ("_Color", C(1.1f, 1.1f, 1.1f))), 600, -.05f, 0, 0);
+        fx.glow = Particles("glow", fx.transform, Mat("flare", "Fx", ("_Mode", 8f), ("_Color", C(1.7f, 1.7f, 1.7f))), 40, 0, 0, 0);
+        fx.petal = Particles("petal", fx.transform, Mat("petal_burst", "Petals", ("_MainTex", Tex("petal")), ("_Float", 2f)), 900, .10f, .22f, 0);
+    }
+
+    static void Sounds()
+    {
+        var sound = new GameObject("CombatSound").AddComponent<CombatSound>();
+        sound.clips = AssetDatabase.FindAssets("t:AudioClip", new[] { G + "Audio" }).Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
+        if (sound.clips.Length < 20) throw new Exception("効果音が足りません。python Tools/make_sounds.py");
+    }
+
+    static CombatHud Hud(PlayerController pc)
+    {
+        var hud = new GameObject("CombatHud").AddComponent<CombatHud>();
+        hud.player = pc;
+        hud.petal = Tex("petal");
+        hud.foxName = Tex("ui_fox");
+        hud.danger = Tex("ui_danger");
+        hud.retry = Tex("ui_retry");
+        hud.rematch = Tex("ui_rematch");
+        hud.keyFlip = Tex("ui_key_flip");
+        hud.keyExecute = Tex("ui_key_execute");
+        hud.keyOugi = Tex("ui_key_ougi");
+        hud.keyTouch = Tex("ui_key_touch");
+        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin", "prologue", "gift", "chapter2" }.Select(n => Tex("ui_" + n)).ToArray();
+        return hud;
     }
 
     // .smsh の骨と皮を組み立てる

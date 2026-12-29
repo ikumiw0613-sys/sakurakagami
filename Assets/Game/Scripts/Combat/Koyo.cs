@@ -111,7 +111,7 @@ public class Koyo : Foe
     {
         Appear(at, 0);
         transform.localScale = Vector3.one;
-        at.y = 0;
+        at.y = pack.arena.y;
         transform.position = at;
     }
 
@@ -265,7 +265,7 @@ public class Koyo : Foe
         }
         var p = -ToPlayer();
         float near = .85f - p.magnitude;
-        if (near > 0 && player.transform.position.y < 1.4f && !held) push += (p.sqrMagnitude < .001f ? -transform.forward : p.normalized) * near * 14;
+        if (near > 0 && player.transform.position.y - pack.arena.y < 1.4f && !held) push += (p.sqrMagnitude < .001f ? -transform.forward : p.normalized) * near * 14;
         return push;
     }
 
@@ -278,7 +278,7 @@ public class Koyo : Foe
         p += d;
         var off = Flat(p - pack.arena);
         if (off.magnitude > pack.arenaRadius) p = pack.arena + off.normalized * pack.arenaRadius;
-        p.y = 0;
+        p.y = pack.arena.y;
         transform.position = p;
     }
 
@@ -321,7 +321,7 @@ public class Koyo : Foe
         rig.lean = new Vector3(18 - 8 * swing, 0, 0);
         rig.right = Vector3.Lerp(new Vector3(.40f, 1.0f, .18f), new Vector3(-.10f, .95f, .50f), swing);
         rig.blade = new Vector3(.3f - swing, .5f, .8f);
-        if (time > 1.5f && far < 1.6f && player.transform.position.y < 1.3f)
+        if (time > 1.5f && far < 1.6f && player.transform.position.y - pack.arena.y < 1.3f)
         {
             time = 0;
             CombatSound.Play("claw", .6f);
@@ -367,7 +367,7 @@ public class Koyo : Foe
         }
         if (!struck && time > Strike && time < StrikeEnd)
         {
-            bool faces = Vector3.Angle(transform.forward, d) < 75, low = player.transform.position.y < 1.3f;
+            bool faces = Vector3.Angle(transform.forward, d) < 75, low = player.transform.position.y - pack.arena.y < 1.3f;
             if (faces && low && far < Reach)
             {
                 struck = true;

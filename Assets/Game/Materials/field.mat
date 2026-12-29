@@ -36,9 +36,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _Dried: 0
     m_Colors:
     - _Earth: {r: 0.29999998, g: 0.23999995, b: 0.16999996, a: 1}
+    - _Mud: {r: 0.62, g: 0.52, b: 0.39999998, a: 1}
     - _Shade: {r: 0.6, g: 0.7, b: 0.95, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 /// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
 public class CombatHud : MonoBehaviour
 {
-    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue, Gift }
+    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue, Gift, Suikyo }
     public PlayerController player;
     public FoxBoss fox;
     public KoyoPack pack, stray;
@@ -75,9 +75,10 @@ public class CombatHud : MonoBehaviour
         posture = MakeBar("霊障", new Vector2(.5f, 1), new Vector2(0, -95), 560, 5, Cyan, true);
         Picture("花", life.group.transform, petal, new Vector2(0, .5f), new Vector2(-20, 0), 34, Pale);
         Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
-        heads = new Koyo[pack.members.Length + stray.members.Length];
-        pack.members.CopyTo(heads, 0);
-        stray.members.CopyTo(heads, pack.members.Length);
+        var all = new System.Collections.Generic.List<Koyo>();   // 妖狐や外れの小妖のいない章もある
+        if (pack) all.AddRange(pack.members);
+        if (stray) all.AddRange(stray.members);
+        heads = all.ToArray();
         fill = MakeBar("押し続けた割合", new Vector2(.5f, .5f), Vector2.zero, 220, 6, Cyan, false);
         fill.back.pivot = new Vector2(.5f, .5f);
         small = new (Bar, Bar)[heads.Length];
@@ -189,11 +190,21 @@ public class CombatHud : MonoBehaviour
         if (!I) return;
         I.current = w;
         I.wordTime = 0;
-        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue || w == Word.Gift;
+        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue || w == Word.Gift || w == Word.Suikyo;
         bool grand = w == Word.Ougi || w == Word.Unmask;
         I.wordLength = card ? 4 : big ? 4.5f : grand ? 2.0f : 1.0f;
         Fit(I.word, I.words[(int)w], big ? 190 : w == Word.Gift ? 92 : card ? 128 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
         I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : card ? 60 : grand ? -250 : -205);
+    }
+
+    /// <summary>場所の名前を、画面の上のほうに出す</summary>
+    public static void Place(Texture2D name)
+    {
+        if (!I || !name) return;
+        I.wordTime = 0;
+        I.wordLength = 3.2f;
+        Fit(I.word, name, 74);
+        I.word.rectTransform.anchoredPosition = new Vector2(0, 250);
     }
 
     void LateUpdate()
@@ -201,23 +212,23 @@ public class CombatHud : MonoBehaviour
         float dt = Time.deltaTime;
         frontGroup.alpha = player.Session && player.Session.Paused ? 0 : 1;   // 設定の画面と重ねない
         var hp = player.Combat ? player.Combat.Health : null;
-        bool fighting = fox.Fighting && !Hidden, any = Foe.AnyFighting && !Hidden;
+        bool fighting = fox && fox.Fighting && !Hidden, any = Foe.AnyFighting && !Hidden;
         foeShow = Mathf.MoveTowards(foeShow, fighting ? 1 : 0, dt * (fighting ? 1.2f : Hidden ? 4 : .5f));
         lifeShow = Mathf.MoveTowards(lifeShow, any || !Hidden && (hp && hp.Current < hp.max || player.Anim && player.Anim.Armed) ? 1 : 0, dt * (Hidden ? 4 : 2));
         foe.group.alpha = posture.group.alpha = foeShow;
         life.group.alpha = lifeShow;
         if (hp) Set(life, hp.Current / hp.max, dt, false);
-        Set(foe, fox.Health / fox.maxHealth, dt, false);
-        Set(posture, fox.Posture / fox.maxPosture, dt * 3, true);
-        posture.image.color = Color.Lerp(new Color(1, .75f, .3f), Cyan, Mathf.InverseLerp(.15f, .5f, fox.Posture / fox.maxPosture));
+        if (fox) Set(foe, fox.Health / fox.maxHealth, dt, false);
+        if (fox) Set(posture, fox.Posture / fox.maxPosture, dt * 3, true);
+        if (fox) posture.image.color = Color.Lerp(new Color(1, .75f, .3f), Cyan, Mathf.InverseLerp(.15f, .5f, fox.Posture / fox.maxPosture));
 
         bool locked = player.Combat && player.Combat.Locked && !Hidden;
         Place(mark, locked, locked ? player.Combat.Foe.LockPoint : Vector3.zero, 0);
         Heads(dt);
         mark.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 60);
-        bool alarm = fox.Danger && fox.ActTime > .1f;
+        bool alarm = fox && fox.Danger && fox.ActTime > .1f;
         Place(warn, alarm, player.transform.position + Vector3.up * 1.62f, 96);
-        float pop = Mathf.Clamp01((fox.ActTime - .1f) * 7);
+        float pop = fox ? Mathf.Clamp01((fox.ActTime - .1f) * 7) : 0;
         warn.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1, pop);
         warn.color = new Color(1, .22f, .16f, pop);
 

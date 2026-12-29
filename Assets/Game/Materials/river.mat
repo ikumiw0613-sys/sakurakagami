@@ -31,11 +31,13 @@ Material:
     m_Floats:
     - _Absorb: 1.5
     - _Foam: 0.8
+    - _Own: 0
     - _Refl: 0.72
     - _Wave: 0.3
     m_Colors:
     - _Deep: {r: 0.045, g: 0.17, b: 0.27, a: 1}
     - _Flow: {r: 0.85, g: 0, b: 1509.5, a: -1.2}
+    - _OwnSky: {r: 0.5, g: 0.65, b: 0.8, a: 1}
     - _Shallow: {r: 0.5, g: 0.82, b: 0.88, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

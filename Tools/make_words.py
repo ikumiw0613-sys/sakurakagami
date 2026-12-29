@@ -14,3 +14,6 @@ make('key_execute', 'E  断妖', 72, .10); make('key_ougi', 'Q  奥義', 52, .10
 make('key_touch', 'E  しらべる', 52, .10); make('key_wave', 'R  手を振る', 52, .10); make('key_mirror', 'E  鏡に触れる', 52, .10); make('key_bell', 'E  鈴を見上げる', 52, .10); make('prologue', '序章　桜の下の約束', 130, .22, 700)
 make('chapter', '第一章　桜の社', 130, .22, 700); make('fin', '第一章　完', 130, .26, 700)
 make('key_herb', 'E  薬草を摘む', 52, .10); make('key_light', 'E  火を灯す', 52, .10); make('key_pick', 'E  拾う', 52, .10); make('key_give', 'E  渡す', 52, .10); make('key_quell', 'E 長押し  鏡を鎮める', 52, .10); make('gift', '新能力獲得　鏡影の任意設置', 110, .16, 700)
+make('chapter2', '第二章　水鏡の迷宮', 130, .22, 700)
+for n, t in (('pull', 'E  縄を引く'), ('lever', 'E  橋を下ろす'), ('unbar', 'E  戸を開ける'), ('pier', 'E  桟橋を下ろす'), ('sluice', 'E  堰を開く(仮)'), ('boat', 'E  舟に乗る'), ('calm', 'E  鏡鎮め(仮)')): make('key_' + n, t, 52, .10)
+for n, t in (('sando', '忘れられた参道'), ('hill', '見晴らしの丘'), ('village', '河童の集落'), ('bed', '干上がった川'), ('intake', '取水口'), ('marsh', '蓮華の湿地'), ('cloister', '水没回廊'), ('shrine', '逆さの社'), ('under', '地下水路'), ('gate', '大水門前'), ('pool', '大蛇の淵'), ('terrace', '棚田'), ('grove', '竹林の獣道'), ('ruin', '廃村')): make('place_' + n, t, 72, .24, 600)

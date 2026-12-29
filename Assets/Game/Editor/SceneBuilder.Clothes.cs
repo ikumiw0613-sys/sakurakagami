@@ -129,7 +129,8 @@ public static partial class SceneBuilder
     static void Fit(Wardrobe w)
     {
         w.images = w.GetComponent<MirrorSelf>().images;
-        w.twin = Sets(UnityEngine.Object.FindFirstObjectByType<Story>().twin.gameObject, Outfits.Length);
+        var story = UnityEngine.Object.FindFirstObjectByType<Story>();   // 水の中のつぐみは、物語のあるシーンにだけいる
+        w.twin = story ? Sets(story.twin.gameObject, Outfits.Length) : new Wardrobe.SkinSet[0];
         foreach (var s in w.images.SelectMany(m => m.outfits).Concat(w.twin)) if (s.skins.Length != 2) throw new Exception("分身の服がそろっていません: " + s.skins.Length);
         Debug.Log("SAKURA 服 " + Outfits.Length);
     }

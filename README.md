@@ -87,6 +87,20 @@
 - **Unity で**: 6000.3.31f1 で開き、`Assets/Game/Scenes/Sakura.unity` を再生し、Game 画面をクリックすると始まります(Esc で止まります)。
 - **ブラウザで**: `bash Tools/unity.sh WebBuild.Run -buildTarget WebGL` で `Builds/web` に書き出し、`python Tools/serve.py` のあと http://localhost:8123 を開きます。Unity の Web Build Support が必要です。
 
+### 第二章のマップ(制作中)
+
+第二章「水鏡の迷宮」は、地形と仕掛けだけを先に作った確認用のマップです。本編とは別のシーンで、第一章からはまだつながっていません。セーブにも触れません。
+
+- **Unity で**: `Assets/Game/Scenes/Suikyo.unity` を開いて再生します。
+- **ブラウザで**: 住所の末尾に `?ch=2` を付けて開きます。確認用のキーも使うときは `?ch=2&dev=1` です。
+
+| 確認用のキー | はたらき |
+| --- | --- |
+| [ と ] | 前・次の場所へ移る(全14か所) |
+| O | 渇水と通水後を切り替える |
+
+このキーは、Unity の中では最初から使えます。通常の進め方では、大蛇の淵の堰を E で開けると通水します。
+
 `Tools/unity.sh` を使うときは、このプロジェクトを開いている Unity を先に閉じてください。
 
 ## 物語を制作する
@@ -108,6 +122,7 @@
 | 母のモデル | 元の姿の GLB(この中にはない)。`Tools/blender/haha.py` が骨・まばたき・口・揺れものを足して `Assets/Haha/haha.vrm` にする。つぐみの変換と共通の道具は `mesh_tools.py` | `blender -b --python-exit-code 1 -P Tools/blender/haha.py -- 元の姿.glb Assets/Haha/haha.vrm` のあと `SceneBuilder.Build` |
 | つぐみの着物(序章) | `Assets/Tsugumi/tsugumi_kimono.vrm` を置く(骨組みはつぐみ本体と同じ)。ないあいだは、藍に染めた和装が代役 | `SceneBuilder` |
 | 西の水庭「忘れられた参道」 | 寸法は `Tools/blender/garden_plan.py`(橋・鳥居・祠・石道の唯一の定義)、形は `garden.py`、進行は `Assets/Game/Scripts/Garden/` | `bash Tools/models.sh garden:bridge garden:gate garden:stone garden:holy garden:door garden:hit garden:plan` のあと `SceneBuilder.Build`(橋の位置を変えたら `world:terrain world:paving` も) |
+| 第二章のマップ | 寸法は `Tools/blender/suikyo_plan.py`(道・水辺・足場・歩ける範囲の唯一の定義)、形と配置は `suikyo.py`、光と材質と仕掛けの置き場所は `SceneBuilder.Suikyo.cs`、進行は `Assets/Game/Scripts/Chapter2/` | `bash Tools/models.sh suikyo:ground suikyo:bounds suikyo:layout` など(関数名を指定)のあと `SceneBuilder.BuildSuikyo` |
 | つぐみの剣戟の動き | 通常攻撃の5段は `Assets/Game/Editor/MotionForge.Slash.cs`、ほかは `MotionForge.Keys.cs`、組み立ては `MotionForge.cs` | `bash Tools/unity.sh MotionForge.Build`。姿勢は `MotionSheet.Run`、本編での見え方は `PlayCombat.Run -shots -film back,side,backhit,sidehit -out 名前` で `Shots/` に出ます。2回の撮影は `Tools/blender/film.py` で左右に並べた動画にできます |
 | つぐみの体と和装 | 体の寸法は `Tools/blender/tsugumi_body.py`、和装は元の姿の GLB から `tsugumi_model.py` と `tsugumi_parts.py`(元の GLB はこのリポジトリに入れていません) | `blender -b --python-exit-code 1 -P Tools/blender/tsugumi_model.py -- 元の姿.glb Assets/Tsugumi/tsugumi.vrm Assets/Tsugumi/tsugumi_sakura.vrm` のあと `MotionForge.Build`、`SceneBuilder.Build` |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
@@ -120,6 +135,8 @@
 | 起動画面 | `Assets/WebGLTemplates/Sakura/index.html` | 書き出し直す |
 
 確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-prologue` で序章を通しで歩く(`-direct` なら、川に落ちる・先に社へ行く・引き返す・会話を飛ばすなどの寄り道)、`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-retry` でやり直しの猶予と設定画面、`-story` で第一章の会話の通し(前半。`-late` なら妖狐から旅立ちまで、`-skip` なら、すべて飛ばし、途中で負け、もう一戦まで)、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
+
+第二章は `SuikyoTest.Run -parts door,west,battle,marsh,hall,under,side,flood` で、道をたどって所要時間を測り、進めなくならないかを確かめます(ほかに `cliff` は崖を登れないか、`fuzz` はでたらめな歩き)。`door` は最初に置くか、単独で流してください。撮影は `SuikyoShots.Run` です。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 
