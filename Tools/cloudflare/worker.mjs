@@ -27,7 +27,7 @@ export default {
     if (name.endsWith(".unityweb")) headers.set("Content-Encoding", "gzip");
     if (head) return new Response(null, { headers, encodeBody: "manual" });
     const part = async i => {
-      const path = index ? name : name + "." + i + ".bin";
+      const path = game.release + "." + (index ? name : name + "." + i + ".bin");
       const response = await env.ASSETS.fetch(new URL("/" + path, request.url).href);
       if (!response.ok) throw new Error("Missing static file " + path);
       return response.body;
