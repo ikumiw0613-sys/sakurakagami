@@ -129,7 +129,7 @@ def wheel():
     k.ao(1.6, 12, ground=base); k.save('mizu_frame')
 
 # ---- 水没回廊: 見通し台の東の低い入り江に建つ、上下二段の回廊 ----------------------------------
-LOWER, UPPER, DECK = .95, 5.4, 2.82
+LOWER, UPPER, DECK, LEDGE = .95, 5.4, 2.82, 3.3
 def cloister():
     k, w = Kit(), Walk(); random.seed(6); x0, x1, y0, y1 = CLOISTER
     def floor(ax, bx, ay, by, z, stone):
@@ -171,7 +171,7 @@ def cloister():
     for x in np.linspace(94.3, 110.9, 7): post(x, -1.0, .3, 4.1); (post(x, 2.8, .3, 4.1) if x < 107.5 else None)
     for y in np.linspace(4.6, 15.2, 5): post(111.6, y, .3, 4.1); (post(107.9, y, .3, 4.1) if y < 10.6 else None)
     for x in (104.2, 107.8): post(x, 15.2, .3, 4.1)
-    for a in ((94.3, -1.0, 111.5, -1.0), (94.3, 2.8, 107.8, 2.8), (111.6, -1, 111.6, 15.2), (107.9, 2.8, 107.9, 11.5), (111.5, 15.2, 103.8, 15.2)): rail(*a, LOWER)
+    for a in ((94.3, -1.0, 111.5, -1.0), (94.3, 2.8, 94.5, 2.8), (96.5, 2.8, 107.8, 2.8), (107.8, 11.5, 103.8, 11.5), (111.6, -1, 111.6, 15.2), (107.9, 2.8, 107.9, 11.5), (111.5, 15.2, 103.8, 15.2)): rail(*a, LOWER)
     roof(93.6, 111.6, -1.0, 2.8, 4.2, True); roof(107.9, 111.6, 3.4, 15.2, 4.2, False)
     # 上段へ上る石段(東から西へ)と、上段の回廊
     n = 19
@@ -180,8 +180,14 @@ def cloister():
     for y in (11.55, 15.2): [log(k, (103.6, y, LOWER + q), (97.2, y, UPPER + q), .06, RED * .8, 7, n=2) for q in (.5, .95)]
     floor(92.6, 97.3, 11.4, 15.3, UPPER, False); floor(92.8, 97.0, 4.0, 11.4, UPPER, False)
     for x, y in ((93, 15.0), (96.9, 15.0), (96.9, 11.6), (93, 11.6), (96.8, 7.8), (93, 7.8), (96.8, 4.2), (93, 4.2)): post(x, y, .3, 8.3, .19)
-    rail(92.8, 15.2, 97.2, 15.2, UPPER); rail(97.0, 4.1, 97.0, 11.5, UPPER); rail(92.9, 4.1, 97.0, 4.1, UPPER); rail(92.7, 7.6, 92.7, 11.6, UPPER)
+    rail(92.8, 15.2, 97.2, 15.2, UPPER); rail(97.0, 4.1, 97.0, 7.95, UPPER); rail(97.0, 10.75, 97.0, 11.5, UPPER); rail(92.9, 4.1, 97.0, 4.1, UPPER); rail(92.7, 7.6, 92.7, 11.6, UPPER)
     roof(92.9, 97.0, 4.2, 15.0, 8.4, False)
+    # 中庭: 上段から、途中の棚を経て飛び降りる小島。てこがあり、下段の回廊からは入れない(戸は小島の側からだけ開く)
+    floor(97.1, 99.1, 8.0, 10.7, LEDGE, False); [post(99.0, y, .3, LEDGE - .1, .14) for y in (8.1, 10.6)]; rail(97.2, 7.95, 99.1, 7.95, LEDGE); rail(97.2, 10.75, 99.1, 10.75, LEDGE)
+    floor(98.6, 104.2, 4.2, 10.8, LOWER, True); floor(94.6, 98.6, 4.4, 6.2, LOWER, True); floor(94.6, 96.4, 2.7, 4.4, LOWER, True)
+    for a in ((98.6, 4.2, 104.2, 4.2), (104.2, 4.2, 104.2, 10.8), (104.2, 10.8, 98.6, 10.8), (98.6, 6.3, 98.6, 10.8), (94.5, 2.8, 94.5, 6.3), (94.5, 6.3, 98.6, 6.3), (96.5, 2.8, 96.5, 4.3), (96.5, 4.3, 98.6, 4.3)): rail(*a, LOWER)
+    # てこから跳ね橋へ渡した綱。上段から見て、つながりが分かるように
+    log(k, (103.6, 9.6, .5), (103.6, 9.6, 3.6), .10, LOG * .8, 9); rope_ = [(103.2, 8.6, 1.6), (103.6, 9.6, 3.5), (96.9, 11.6, 7.6), (93.0, 11.6, 7.5), (92.8, 12.3, 5.6)]; k.tube(rope_, .028, 'plain', hexc('#C9B27A'), seg=6)
     k.ao(1.8, 12, ground=.6); k.save('mizu_cloister'); w.save('mizu_cloister_walk')
     k = Kit()                                                # 跳ね橋(原点が蝶番、+x へ延びる)
     L = 5.6
@@ -235,6 +241,7 @@ def tunnel():
     for (x0, x1, y0, y1), g, end in zip(HOLES, (3.0, 3.6), (1, 0)):
         for x in (x0 - .28, x1 + .28): rock(k, (x, (y0 + y1) / 2, g + .22), (.6, y1 - y0 + .9, .95), noise=.05, dens=.8); w.box(x - .3, x + .3, y0 - .3, y1 + .3, g - .5, g + 2.2)
         yy = y1 + .3 if end else y0 - .3; rock(k, ((x0 + x1) / 2, yy, g + .22), (x1 - x0 + 1.5, .7, .95), noise=.05, dens=.8); w.box(x0 - .5, x1 + .5, yy - .35, yy + .35, g - .4, g + 2.2)
+        out = .28 if end else -.28; rock(k, ((x0 + x1) / 2, yy + out, g - 1.05), (x1 - x0 + 1.6, .5, 2.2), noise=.03, dens=.5, col=dark); [rock(k, (x, (y0 + y1) / 2 + out * 2, g - 2.4), (.4, y1 - y0 + 1.0, 4.9), noise=.03, dens=.4, col=dark) for x in (x0 - .42, x1 + .42)]      # 縁石の下と壁の継ぎ目から、空が透けないように
     for a, b, n in ((TUNNEL[0], TUNNEL[1], 42), (TUNNEL[-1], TUNNEL[-2], 44)):
         for i in range(n): t = (i + .5) / n; p = lerp(np.array(a, float), np.array(b, float), t); k.box((p[0], p[1], p[2] - .13), (W * 2, abs(b[1] - a[1]) / n + .02, .26), 'stair2', dark, .02)
     k.ao(2.2, 10); k.save('mizu_tunnel'); w.save('mizu_tunnel_walk')

@@ -125,19 +125,22 @@ public static partial class SceneBuilder
         }
         water.rafts = rafts.ToArray(); water.raftDry = dryAt.ToArray(); water.raftWet = wetAt.ToArray(); water.raftDryTurn = dryTurn.ToArray(); water.raftWetTurn = wetTurn.ToArray();
 
-        // 水没回廊: てこを引くと、跳ね橋と戻りの梯子段が下りる
-        const float Upper = 5.4f, Deck = 2.82f;
+        // 水没回廊: 中庭の小島(下段)のてこで、上段の跳ね橋が下りる。小島へは上段から飛び降りるだけで、上段へは鏡転で戻る。
+        // 鏡影がなければ、小島の側からだけ開く戸を出て、下段の回廊をひと回りして石段を上る
+        const float Upper = 5.4f, Deck = 2.82f, Lower = .95f; var leverAt = new Vector3(103.2f, Lower, 8.6f);   // 上段に立ったまま、床のふち越しに見える所
         Swing Hinge(string n, string model, Vector3 at, Quaternion rest, Vector3 raised, float seconds, params Hook[] by) { var g = Add(model, at); g.name = n; g.transform.rotation = rest; var s = g.AddComponent<Swing>(); s.raised = raised; s.seconds = seconds; s.hooks = by; return s; }
-        Add("mizu_lever", new Vector3(94.4f, Upper, 13.2f), 90); var pull = Hang("てこ", "lever", new Vector3(94.4f, Upper, 13.2f), null, 2.0f, 1.5f);
+        Add("mizu_lever", leverAt, 90); var pull = Hang("てこ", "lever", leverAt, null, 2.0f, 1.5f);
         var bridge = Hinge("跳ね橋", "mizu_draw", new Vector3(92.7f, Upper, 13.35f), Quaternion.Euler(0, 180, 0) * Quaternion.Euler(0, 0, 8.4f), new Vector3(0, 0, 70), 1.7f, pull);
         Box(bridge.gameObject, new Vector3(2.8f, -.12f, 0), new Vector3(5.7f, .24f, 2.3f)); foreach (int s in new[] { -1, 1 }) Box(bridge.gameObject, new Vector3(2.7f, .8f, s * 1.2f), new Vector3(5.6f, 1.7f, .14f));
         bridge.bar = Wall("跳ね橋の前", new Vector3(90.2f, 6.9f, 13.35f), 0, new Vector3(4.8f, 3.6f, 4.4f)).GetComponent<Collider>();
-        var ladder = Hinge("戻りの梯子段", "mizu_ladder", new Vector3(92.8f, Upper, 5.85f), Quaternion.identity, new Vector3(0, 0, -66), 1.7f); bridge.also = ladder; ladder.hooks = new Hook[0];
+        var ladder = Hinge("戻りの梯子段", "mizu_ladder", new Vector3(92.8f, Upper, 5.85f), Quaternion.identity, new Vector3(0, 0, -66), 1.7f, Hang("梯子段の留め", "ladder", new Vector3(94.2f, Upper, 5.85f), null, 1.9f, 1.3f)); ladder.after = bridge;
         { float run = 3.4f, drop = Upper - Deck; var ramp = Node("梯子段の当たり", ladder.transform); ramp.transform.localPosition = new Vector3(-run / 2, -drop / 2 - .1f, 0); ramp.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(drop, run) * Mathf.Rad2Deg); Box(ramp, Vector3.zero, new Vector3(Mathf.Sqrt(run * run + drop * drop) + .2f, .2f, 1.7f)); foreach (int s in new[] { -1, 1 }) Box(ramp, new Vector3(0, .9f, s * .92f), new Vector3(4.2f, 1.8f, .12f)); }
-        ladder.bar = Wall("梯子段の前", new Vector3(92.6f, 6.6f, 5.85f), 0, new Vector3(.4f, 3, 3.6f)).GetComponent<Collider>();
+        ladder.bar = Wall("梯子段の前", new Vector3(91.6f, 5.6f, 5.75f), 0, new Vector3(2.3f, 5.4f, 3.3f)).GetComponent<Collider>();
         Wall("上段の端", new Vector3(92.6f, 6.4f, 4.55f), 0, new Vector3(.2f, 2, .9f)); Wall("上段の端", new Vector3(92.6f, 6.4f, 7.2f), 0, new Vector3(.2f, 2, .9f));
         foreach (int s in new[] { -1, 1 }) Wall("橋のわき", new Vector3(92.6f, 6.4f, 13.35f + s * 1.6f), 0, new Vector3(.3f, 2, .7f));
-        var rod = Add("mizu_handle", new Vector3(94.4f, Upper + .75f, 13.2f), 90); var tilt = rod.AddComponent<Swing>(); tilt.raised = new Vector3(0, 0, 70); rod.transform.rotation = Quaternion.Euler(0, 90, -35); tilt.seconds = .5f; tilt.hooks = new Hook[0]; ladder.also = tilt;
+        var rod = Add("mizu_handle", leverAt + Vector3.up * .75f, 90); var tilt = rod.AddComponent<Swing>(); tilt.raised = new Vector3(0, 0, 70); rod.transform.rotation = Quaternion.Euler(0, 90, -35); tilt.seconds = .5f; tilt.hooks = new Hook[0]; bridge.also = tilt;
+        { var hinge = Node("中庭の戸"); hinge.transform.position = new Vector3(94.6f, Lower, 2.8f); hinge.transform.rotation = Quaternion.Euler(0, -95, 0); var g = Add("mizu_bamboo_gate", Vector3.zero, 0, .5f, hinge.transform); g.transform.localPosition = new Vector3(.92f, 0, 0); g.transform.localRotation = Quaternion.identity;
+          var s = hinge.AddComponent<Swing>(); s.raised = new Vector3(0, 95, 0); s.seconds = .9f; s.hooks = new[] { Hang("中庭の戸の閂", "unbar", new Vector3(95.5f, Lower, 2.9f), null, 1.9f, 1.3f, Vector3.forward) }; s.bar = Wall("中庭の戸の当たり", new Vector3(95.5f, 2.6f, 2.8f), 0, new Vector3(2.1f, 3.6f, .3f)).GetComponent<Collider>(); }
 
         // 竹林の獣道の戸: 獣道の側からだけ開く
         { var at = new Vector3(93, 4.15f, -12); float yaw = 138; var turn = Quaternion.Euler(0, yaw, 0); var hinge = Node("竹の戸"); hinge.transform.SetPositionAndRotation(at + turn * new Vector3(-1.85f, 0, 0), turn * Quaternion.Euler(0, 100, 0)); var g = Add("mizu_bamboo_gate", Vector3.zero, 0, 1, hinge.transform); g.transform.localPosition = new Vector3(1.85f, 0, 0); g.transform.localRotation = Quaternion.identity;
@@ -170,8 +173,9 @@ public static partial class SceneBuilder
         var ferries = new[] { Boat("里の舟", new[] { new Vector2(-69.6f, 29), new Vector2(-60, 27), new Vector2(-34, 14), new Vector2(-12, 6), new Vector2(-2.4f, 7) }, new Vector2(-72.6f, 29), new Vector2(2.6f, 9.6f)), Boat("東岸の舟", new[] { new Vector2(18.8f, 13.4f), new Vector2(34, 14), new Vector2(52, 18), new Vector2(63.6f, 21) }, new Vector2(13.0f, 13), new Vector2(69.6f, 21.5f)) };
         foreach (var f in ferries) { f.transform.position = f.way[0]; var d = f.way[1] - f.way[0]; d.y = 0; f.transform.rotation = Quaternion.LookRotation(d); }
 
-        // 堰と、鏡鎮め(仮)
-        var sluice = Hang("堰", "sluice", new Vector3(71.2f, 8.1f, 80.0f), null, 2.6f, 1.4f); var calm = Hang("鏡鎮め", "calm", new Vector3(69, 7.98f, 92), null, 2.6f, 1.2f);
+        // 堰と、里の宴(仮)と、湖心の社での鏡鎮め(仮)
+        var sluice = Hang("堰", "sluice", new Vector3(71.2f, 8.1f, 80.0f), null, 2.6f, 1.4f); Vector3 On3(float x, float z) => new Vector3(x, Ground(x, z), z); var feast = Hang("宴", "feast", On3(-110.5f, 27.5f), null, 2.6f, 1.2f); var calm = Hang("鏡鎮め", "calm", On3(4.0f, 15.2f), null, 2.2f, 1.2f);
+        Add("mizu_slab", On3(4.0f, 15.2f) + Vector3.up * .06f, 35, 1.1f); foreach (int k in new[] { -1, 1 }) Add("lantern", On3(4.0f + k * 1.3f, 15.2f + k * .9f), 0, .5f, props);
 
         // ---- 音と霧 ----
         AudioSource Sound(string n, string clip, Vector3 at, float near, float far, float volume) { var a = Node(n).AddComponent<AudioSource>(); a.transform.position = at; a.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(G + "Audio/" + clip + ".wav"); a.loop = true; a.playOnAwake = true; a.spatialBlend = 1; a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = near; a.maxDistance = far; a.volume = volume; return a; }
@@ -182,7 +186,7 @@ public static partial class SceneBuilder
         var mist = MeshObj("suikyo_mist", Save(Cards(fog), "suikyo_mist"), Mat("suikyo_mist", "Fx", ("_Mode", 3f), ("_Dst", 10f), ("_Color", C(1, 1, 1, .50f)), ("_Speed", 1f)), NoReflect); mist.GetComponent<MeshFilter>().sharedMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 600);
 
         // ---- 進行 ----
-        var ch = new GameObject("Suikyo").AddComponent<Suikyo>(); ch.player = pc; ch.hud = hud; ch.world = world; ch.water = water; ch.pack = pack; ch.ferries = ferries; ch.sluice = sluice; ch.calm = calm; ch.hooks = hooks.ToArray(); ch.lamps = lampsAt.Select(p => p + Vector3.up * .8f).ToArray();
+        var ch = new GameObject("Suikyo").AddComponent<Suikyo>(); ch.player = pc; ch.hud = hud; ch.world = world; ch.water = water; ch.pack = pack; ch.ferries = ferries; ch.sluice = sluice; ch.feast = feast; ch.calm = calm; ch.afloat = new[] { bridge, ladder }; ch.hooks = hooks.ToArray(); ch.lamps = lampsAt.Select(p => p + Vector3.up * .8f).ToArray();
         Suikyo.Place Spot(string n, Vector3 at, float r) => new Suikyo.Place { name = n, at = at, radius = r, title = Tex("ui_place_" + n) };
         ch.places = new[] { Spot("sando", start, 8), Spot("hill", At("p02"), 8), Spot("village", At("p03"), 13), Spot("bed", At("p04"), 9), Spot("intake", At("intake"), 5), Spot("marsh", At("p05"), 6), Spot("cloister", At("p06") + Vector3.up * .06f, 6), Spot("shrine", At("p07"), 6), Spot("under", new Vector3(26.8f, -6.6f, 51), 9), Spot("gate", At("p09"), 12), Spot("pool", At("p10"), 11), Spot("terrace", At("a"), 8), Spot("grove", At("b"), 8), Spot("ruin", At("c"), 12) };
         ch.day = new SakuraWorld.Mood { fogAway = C(.58f, .72f, .88f), fogToward = C(.94f, .90f, .82f), sky = C(.52f, .60f, .74f), ground = C(.38f, .37f, .31f), fill = C(.10f, .10f, .09f), sun = C(1f, .91f, .76f), density = .0010f, low = .9f, height = .06f, start = 24 };

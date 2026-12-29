@@ -16,7 +16,8 @@ public class Suikyo : MonoBehaviour
     public SakuraWorld world;
     public SuikyoWater water;
     public Hook[] hooks;
-    public Hook sluice, calm;
+    public Hook sluice, feast, calm;
+    [Tooltip("通水で水かさが上がると、てこを引いていなくても下りる物(回廊の橋と梯子段)。水が下段を沈めたあとに、行き来できなくならないようにする")] public Swing[] afloat;
     public Ferry[] ferries;
     [Tooltip("仮の戦い。取水口に近づくと始まる")] public KoyoPack pack;
     public Place[] places;
@@ -42,10 +43,13 @@ public class Suikyo : MonoBehaviour
 
     /// <summary>深みから引き上げた回数(確認用)</summary>
     public int Rescues { get; private set; }
+    /// <summary>通水から章の終わりまで。必ずこの順に1つずつ進む</summary>
+    public enum Step { Drought, Flooded, Feasted, Calmed, Finished }
+    public Step Stage { get; private set; }
     /// <summary>鏡鎮め(仮)を済ませたか。水位は変わらない</summary>
-    public bool Calmed { get; private set; }
-    /// <summary>通水後の盆地を、見晴らしの丘から見届けたか</summary>
-    public bool Finished { get; private set; }
+    public bool Calmed => Stage >= Step.Calmed;
+    /// <summary>鏡を鎮めたあとの盆地を、見晴らしの丘から見届けたか</summary>
+    public bool Finished => Stage == Step.Finished;
     public bool Rescuing => rescue != 0;
     public Place Here => last;
     /// <summary>いま案内を出している仕掛け</summary>
@@ -71,8 +75,11 @@ public class Suikyo : MonoBehaviour
         water.Filled += Submerge;
         sluice.Ready = () => !water.Flooded && !water.Running;
         sluice.Used += () => { water.Open(); CombatSound.Play("garden_door", .9f); };
-        calm.Ready = () => water.Flooded && !Calmed;
-        calm.Used += () => { Calmed = true; SakuraWorld.Ripple(calm.transform.position, 2.4f); CombatSound.Play("mirror", .9f); };
+        water.Drained += () => { Stage = Step.Drought; party = 0; hud.Fade = 0; };   // 確認用に渇水へ戻したら、通水のあとの出来事もやり直し
+        feast.Ready = () => water.Flooded && Stage == Step.Flooded;
+        feast.Used += () => party = Feast;
+        calm.Ready = () => water.Flooded && Stage == Step.Feasted;
+        calm.Used += () => { Stage = Step.Calmed; SakuraWorld.Ripple(calm.transform.position, 2.4f); CombatSound.Play("mirror", .9f); };
         Air(true);
         SkScene(2);
         player.Motor.Slippery = c => c.name.StartsWith("mizu_ground");   // 滑るのは土の崖だけ。石や木の角では踏ん張れる
@@ -93,7 +100,8 @@ public class Suikyo : MonoBehaviour
         bool playing = player.Session.Playing || player.Controls.scripted;
         Air(false);
         if (!playing) { hud.PromptAt = null; return; }
-        if (rescue == 0 && !Riding) { Show(); Touch(); Brawl(); Footing(); }
+        if (party > 0) Banquet();
+        else if (rescue == 0 && !Riding) { Show(); Touch(); Brawl(); Footing(); }
         else if (rescue == 0) hud.PromptAt = null;
         Rescue();
         Arrive();
@@ -107,7 +115,7 @@ public class Suikyo : MonoBehaviour
     {
         near = null;
         float best = 99;
-        if (!water.Running && !Foe.AnyFighting)
+        if (!water.Running && !Foe.AnyFighting && player.Motor.OnGround)   // 飛び降りる途中の空中からは使えない
             foreach (var h in hooks)
             {
                 float d = h.Within(player.transform.position);
@@ -116,6 +124,19 @@ public class Suikyo : MonoBehaviour
         hud.PromptKey = near ? near.key : null;
         hud.PromptAt = near ? near.transform.position + Vector3.up * near.rise : (Vector3?)null;
         if (near && player.Controls.Touched) near.Use();
+    }
+
+    // 里の宴(仮)。暗くして、明けるだけ。会話と演出は、ここに入れる
+    const float Feast = 2.4f;
+    float party;
+    void Banquet()
+    {
+        near = null;
+        hud.PromptAt = null;
+        player.Controls.Mute(-1);
+        party -= Time.deltaTime;
+        hud.Fade = party <= 0 ? 0 : Mathf.Clamp01(Mathf.Min(Feast - party, party) / .5f);
+        if (party <= 0) Stage = Step.Feasted;
     }
 
     // 通水のあいだは、水の行方をカメラで追う。Enter か E で飛ばせる
@@ -200,6 +221,8 @@ public class Suikyo : MonoBehaviour
     void Submerge()
     {
         foreach (var i in player.Combat.Mirror.images) if (i.Alive && water.Surface(i.transform.position) - i.transform.position.y > .5f) i.Scatter();
+        foreach (var s in afloat) s.Go();
+        if (Stage < Step.Flooded) Stage = Step.Flooded;
         safe = Dry(safe);
         shot = -1;
     }
@@ -246,16 +269,18 @@ public class Suikyo : MonoBehaviour
     }
 
     // ---- 場所 ----
+    static bool In(Place q, Vector3 p) => Mathf.Abs(p.y - q.at.y) <= 4 && new Vector2(p.x - q.at.x, p.z - q.at.z).magnitude <= q.radius;
+
     void Arrive()
     {
         var p = player.transform.position;
         foreach (var q in places)
         {
-            if (q == last || Mathf.Abs(p.y - q.at.y) > 4 || new Vector2(p.x - q.at.x, p.z - q.at.z).magnitude > q.radius) continue;
+            if (q == last || !In(q, p)) continue;
             last = q;
             if (!water.Running) CombatHud.Place(q.title);
-            if (q.name == "hill" && water.Flooded) Finished = true;
         }
+        if (Stage == Step.Calmed && In(Find("hill"), p)) Stage = Step.Finished;
     }
 
     // 地下へ下りるほど、日の光を消して、灯りだけにする
@@ -277,7 +302,7 @@ public class Suikyo : MonoBehaviour
     void Keys()
     {
         var k = Keyboard.current;
-        if (k == null) return;
+        if (k == null || Riding || rescue != 0 || party > 0) return;
         int step = (k.rightBracketKey.wasPressedThisFrame ? 1 : 0) - (k.leftBracketKey.wasPressedThisFrame ? 1 : 0);
         if (step != 0) { jump = (jump + step + places.Length) % places.Length; Visit(places[jump].name); }
         if (k.oKey.wasPressedThisFrame) water.Set(!water.Flooded);
@@ -286,7 +311,7 @@ public class Suikyo : MonoBehaviour
     /// <summary>確認用: 名前の場所へ移る</summary>
     public void Visit(string name)
     {
-        if (Riding || rescue != 0) return;
+        if (Riding || rescue != 0 || party > 0) return;
         for (int i = 0; i < places.Length; i++) if (places[i].name == name) jump = i;
         Stand(Dry(Find(name).at), player.View.yaw);
         safe = player.transform.position;

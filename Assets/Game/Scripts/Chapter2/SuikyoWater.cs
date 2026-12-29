@@ -45,6 +45,8 @@ public class SuikyoWater : MonoBehaviour
     /// <summary>水車の回る勢い 0〜1</summary>
     public float Turning { get; private set; }
     public event Action Filled;
+    /// <summary>通水後から渇水へ戻した(確認用のキーだけ)</summary>
+    public event Action Drained;
 
     void Awake()
     {
@@ -66,12 +68,13 @@ public class SuikyoWater : MonoBehaviour
     /// <summary>途中を飛ばして、渇水(false)か通水後(true)にする。確認用と、見せ場を飛ばすとき</summary>
     public void Set(bool wet)
     {
-        bool fresh = wet && !Flooded;
+        bool fresh = wet && !Flooded, back = !wet && (Flooded || running);
         running = false;
         Flooded = wet;
         time = wet ? Length : 0;
         Pose();
         if (fresh) Filled?.Invoke();
+        if (back) Drained?.Invoke();
     }
 
     static float Ease(Vector2 span, float t) { t = Mathf.InverseLerp(span.x, span.y, t); return t * t * (3 - 2 * t); }

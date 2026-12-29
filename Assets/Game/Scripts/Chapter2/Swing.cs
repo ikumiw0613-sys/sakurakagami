@@ -8,6 +8,7 @@ public class Swing : MonoBehaviour
     public Hook[] hooks;
     [Tooltip("一緒に動く物")] public Swing also;
     [Tooltip("動く途中や上がっているあいだ、通れないようにふさぐ壁")] public Collider bar;
+    [Tooltip("これが動き終わるまで使えない")] public Swing after;
     Quaternion rest;
     float t;
 
@@ -17,7 +18,7 @@ public class Swing : MonoBehaviour
     void Awake()
     {
         rest = transform.localRotation;
-        foreach (var h in hooks) { h.Ready = () => !Moved; h.Used += Go; }
+        foreach (var h in hooks) { h.Ready = () => !Moved && (!after || after.Done); h.Used += Go; }
         Pose();
     }
 
