@@ -16,6 +16,9 @@ public class Shutter : MonoBehaviour
 
     /// <summary>戸を抜けたか(抜けた側から閂を外すと、開いたままになる)</summary>
     public bool Unbarred { get; private set; }
+    /// <summary>縄を引いた回数</summary>
+    public int Pulls { get; private set; }
+    public bool Moving => time < rise + stay + fall;
     public bool Passable => open * height >= Clear;
     /// <summary>縄を引いてから、くぐれなくなるまでの秒数</summary>
     public float Window => rise + stay + fall * (1 - Clear / height);
@@ -25,7 +28,7 @@ public class Shutter : MonoBehaviour
         closed = board.localPosition;
         ropeAt = rope.localPosition;
         pull.Ready = () => time > rise + stay + fall + .2f && !Unbarred;
-        pull.Used += () => { time = 0; CombatSound.Play("garden_wood", .8f); };
+        pull.Used += () => { time = 0; Pulls++; CombatSound.Play("garden_wood", .8f); };
         unbar.Ready = () => !Unbarred;
         unbar.Used += () => { Unbarred = true; CombatSound.Play("garden_door", .8f); };
     }

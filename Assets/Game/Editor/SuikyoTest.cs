@@ -59,7 +59,7 @@ public static class SuikyoTest
             if (i > 0) { p = null; ch = null; SceneManager.LoadScene("Suikyo"); yield return 30; }   // 前の部分で開けた戸や橋、水位、倒した敵を持ち越さない
             p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Suikyo>(); p.Controls.scripted = true; yield return 30;
             Check("始まり", p.Motor.OnGround && Mathf.Abs(P.y - 9.2f) < .2f && ch.Stage == Suikyo.Step.Drought && !ch.water.Flooded && Swings.All(q => !q.Moved), $"{P}");
-            yield return Do(parts[i] switch { "door" => Door(), "west" => West(), "battle" => Battle(), "marsh" => Marsh(), "hall" => Hall(), "hallretry" => HallRetry(), "halljump" => HallJump(), "under" => Under(), "side" => Side(), "flood" => Flood(), "order" => Order(), "whole" => Whole(), "fuzz" => Fuzz(), "cliff" => Cliff(), _ => throw new Exception(parts[i]) });
+            yield return Do(parts[i] switch { "door" => Door(), "west" => West(), "battle" => Battle(), "marsh" => Marsh(), "hall" => Hall(), "hallretry" => HallRetry(), "halljump" => HallJump(), "under" => Under(), "side" => Side(), "flood" => Flood(), "order" => Order(), "whole" => Whole(), "guide" => Lead(), "fuzz" => Fuzz(), "cliff" => Cliff(), _ => throw new Exception(parts[i]) });
         }
     }
     static Swing[] Swings => UnityEngine.Object.FindObjectsByType<Swing>(FindObjectsSortMode.None);
@@ -195,6 +195,24 @@ public static class SuikyoTest
         ch.water.Set(true); yield return 10; yield return Do(Go("village")); yield return 20; yield return Do(Walk(new[] { V(-109.6f, 26.5f) }, 1, .6f)); yield return Do(Press(ch.feast, "宴")); yield return 30; ch.water.Set(false); yield return 60; Check("宴の途中で渇水へ戻しても、暗いまま止まらない", ch.hud.Fade == 0 && ch.Stage == Suikyo.Step.Drought, $"暗さ {ch.hud.Fade:F2}"); var from = P; yield return Do(Walk(new[] { At("village") })); Check("そのあとも歩ける", walked, why);
     }
 
+    // ---- 案内: 目的、行き先への灯り、仕掛けの前のひとこと ----
+    static Guide G => UnityEngine.Object.FindFirstObjectByType<Guide>();
+    static void Aim(string want) => Check($"目的は「{want}」", G.Now == want && ch.hud.Goal == G.goals.First(q => q.name == want).text && ch.hud.Goal, $"{G.Now}");
+    static IEnumerator<int> Wait(Func<bool> until, float most) { float t = clock; while (!until() && clock - t < most) yield return 1; }
+    static IEnumerator<int> Lead()
+    {
+        var g = G; var sh = UnityEngine.Object.FindFirstObjectByType<Shutter>(); Check("文の画像がそろっている", g.goals.All(q => q.text) && g.tips.All(q => q.text), "");
+        foreach (var q in g.goals.Where(q => q.way.Length > 1)) { float gap = 0, deep = 0; for (int i = 0; i + 1 < q.way.Length; i++) gap = Mathf.Max(gap, (q.way[i + 1] - q.way[i]).magnitude); foreach (var w in q.way) if (Physics.Raycast(w + Vector3.up * 1.2f, Vector3.down, out var h, 30, 1, QueryTriggerInteraction.Ignore)) deep = Mathf.Max(deep, h.distance - 1.2f); Check($"灯りの道 {q.name} がつながっている", gap < 32, $"最大の間 {gap:F1}m 足もとまで最大 {deep:F1}m"); }
+        yield return 10; Aim("sando"); Check("はじめは灯りを出さない", !g.Lit, ""); yield return Do(Wait(() => g.Lit, 20)); Check("進まずにいると灯りが出る", g.Lit, ""); yield return 90; var near = g.lights.Where(l => l.localScale.x > .3f).ToArray(); Check("灯りは行き先の側の、近くにある", near.Length >= 2 && near.All(l => l.position.z > P.z && (l.position - P).magnitude < 22 && l.position.y - P.y > .3f && l.position.y - P.y < 5), $"{near.Length}個 " + string.Join(" ", near.Select(l => l.position)));
+        yield return Do(Walk(new[] { V(-6, -104), DoorS }, 1, .5f)); yield return 20; Aim("shutter"); Check("進むと灯りが消える", !g.Lit, ""); Check("戸の前で、縄のことを伝える", g.Telling == "door" && ch.hud.Tip, $"{g.Telling}");
+        yield return Do(Walk(new[] { V(-6.2f, -104), V(-7.5f, -109) }.Concat(Path("under")))); yield return Do(Press(sh.pull, "縄")); yield return Do(Wait(() => g.Telling == "door_keys", 12)); Check("戸が下りてしまったら、鏡影の使い方をキーつきで伝える", g.Telling == "door_keys", $"{g.Telling}"); yield return Do(Wait(() => g.Telling == null, 12)); Check("ひとことは、しばらくすると消える", g.Telling == null && !ch.hud.Tip, "");
+        // 回廊
+        yield return Do(Go("cloister")); yield return 20; Aim("bridge"); yield return Do(Walk(Up)); yield return 30; Check("上段で、戻れないことを伝える", g.Telling == "deck", $"{g.Telling}"); yield return Do(Walk(Drop)); yield return 150; Check("鏡影なしで下りたら、戻る道を伝える", g.Telling == "court_lost", $"{g.Telling}"); yield return Do(Work("てこ", "跳ね橋")); yield return 5; Aim("shrine"); yield return Do(Wait(() => g.Lit, 20)); yield return 60; Check("回廊でも、歩いて戻る道に灯りが出る", g.Lit && g.lights.Where(l => l.localScale.x > .3f).All(l => l.position.y < 3), "");
+        // 目的を飛ばしても、行き先が合う
+        yield return Do(Go("shrine")); yield return 20; Aim("gate"); yield return Do(Go("hill")); yield return 20; Aim("gate"); yield return Do(Go("pool")); yield return Do(Go("gate")); yield return 20; Aim("sluice");
+        ch.water.Set(true); yield return 10; Aim("feast"); ch.water.Set(false); yield return 10; Aim("sluice");
+    }
+
     // ---- 通しプレイ: 参道から丘での結びまで。ワープも、水位や進行の書き換えも使わない ----
     static IEnumerator<int> Fight()
     {
@@ -205,17 +223,17 @@ public static class SuikyoTest
     static IEnumerable<Vector2> Bank => new[] { V(-108, 16), V(-108, 6), V(-108, -6), V(-106, -22) }.Concat(Path("bank", true)).Append(V(-18, -75)).Append(At("hill"));
     static IEnumerator<int> Whole()
     {
-        float start = clock; int moved = p.Motor.Jumps, rescued = ch.Rescues; void Leg(string n) { Debug.Log($"SAKURA 通し {clock - start:F0}秒 {n} {P}"); Check(n + "まで、決まった移動だけで来た", p.Motor.Jumps == moved && ch.Rescues == rescued, $"位置の跳び {p.Motor.Jumps - moved} 引き上げ {ch.Rescues - rescued}"); }
+        float start = clock; int moved = p.Motor.Jumps, rescued = ch.Rescues; void Leg(string n, string aim) { Aim(aim); Debug.Log($"SAKURA 通し {clock - start:F0}秒 {n} {P}"); Check(n + "まで、決まった移動だけで来た", p.Motor.Jumps == moved && ch.Rescues == rescued, $"位置の跳び {p.Motor.Jumps - moved} 引き上げ {ch.Rescues - rescued}"); }
         var sh = UnityEngine.Object.FindFirstObjectByType<Shutter>(); var toRope = new[] { V(-6.2f, -104), V(-7.5f, -109) }.Concat(Path("under")).ToArray();
         yield return Do(Route("参道の入り口から板戸", new[] { V(-6, -110), V(-6, -104), DoorS }, 2, .5f)); yield return 20; p.Controls.script.anchor = true; yield return 40; yield return Do(Route("板戸から縄", toRope)); yield return Do(Press(sh.pull, "縄")); yield return 24; p.Controls.script.flip = true; yield return 20; moved++; yield return Do(Walk(new[] { DoorN }, 1)); Check("板戸を抜ける", walked, why);
-        yield return Do(Route("板戸から見晴らしの丘", new[] { V(-3.6f, -87), V(-3.3f, -79), At("hill") })); Leg("見晴らしの丘");
-        yield return Do(Route("丘から河童の集落", Path("west").Append(V(-108, 6)).Append(V(-108, 16)).Append(At("village")))); Leg("河童の集落"); yield return Do(Route("集落から干上がった川", Path("down", false, 0, 2))); Leg("干上がった川"); yield return Do(Route("川から取水口", Path("intake"), 2, .9f)); yield return Do(Fight()); Leg("取水口");
-        yield return Do(Route("取水口から蓮華の湿地", Path("intake", true).Concat(Path("bed")).Append(At("marsh")), 2, .9f)); Leg("蓮華の湿地"); var hop = Hops(); yield return Do(Route("湿地を渡って水没回廊", hop.Append(V(77, -7)).Append(At("cloister")), 1, .55f, true)); Leg("水没回廊");
-        yield return Do(Solve(false)); moved++; Leg("見通し台"); yield return Do(Route("見通し台から湖心の社", Path("shore").Concat(Path("causeway")).Append(At("shrine")))); Leg("湖心の社"); yield return Do(Route("湖心から地下水路を抜けて大水門前", Deep.Append(At("gate")))); Leg("大水門前"); yield return Do(Route("大水門前から大蛇の淵", Path("gate", false, 3))); Leg("大蛇の淵");
-        yield return Do(Walk(new[] { V(68, 84), V(70.8f, 80.4f) }, 1, .4f)); yield return Do(Press(ch.sluice, "堰")); float t = clock; for (int i = 0; i < 1500 && !ch.water.Flooded; i++) yield return 1; yield return 20; Check("通水が済む", ch.water.Flooded && ch.Stage == Suikyo.Step.Flooded, ""); Time_("通水の見せ場", clock - t); Leg("通水");
-        yield return Do(Route("通水後: 淵から桟橋", new[] { V(68, 84) }.Concat(Path("gate", true)).Concat(Path("pier", true)).Append(V(-62.7f, 67.8f)))); yield return Do(Work("桟橋の縄", "下ろす桟橋")); yield return Do(Route("通水後: 桟橋から集落", new[] { V(-66, 65.6f), V(-74, 60.5f) }.Concat(Path("home", true)).Append(At("village")))); Leg("通水後の集落"); yield return Do(Banquet());
-        yield return Do(Route("集落から舟着き", new[] { V(-103, 24) }.Concat(Path("dock")).Append(V(-73, 29)), 2, .6f)); yield return Do(Boat("里の舟1", "里の舟で湖心へ")); moved++; Leg("舟で湖心の社"); yield return Do(Quell()); yield return Do(Walk(new[] { V(2.6f, 10) }, 1, .6f)); yield return Do(Boat("里の舟2", "湖心から里の舟着きへ")); moved++; Leg("里の舟着き");
-        yield return Do(Route("舟着きから集落の橋", Path("dock", true).Append(V(-101, 27)).Append(V(-107, 20)))); Check("丘へ着くまでは終わらない", !ch.Finished, ""); yield return Do(Route("集落から見晴らしの丘(高い土手)", Bank)); yield return 20; Leg("見晴らしの丘(結び)"); Check("第二章の完了", ch.Finished, ""); Time_("通しプレイの合計", clock - start);
+        yield return Do(Route("板戸から見晴らしの丘", new[] { V(-3.6f, -87), V(-3.3f, -79), At("hill") })); Leg("見晴らしの丘", "village");
+        yield return Do(Route("丘から河童の集落", Path("west").Append(V(-108, 6)).Append(V(-108, 16)).Append(At("village")))); Leg("河童の集落", "bed"); yield return Do(Route("集落から干上がった川", Path("down", false, 0, 2))); Leg("干上がった川", "intake"); yield return Do(Route("川から取水口", Path("intake"), 2, .9f)); yield return Do(Fight()); Leg("取水口", "marsh");
+        yield return Do(Route("取水口から蓮華の湿地", Path("intake", true).Concat(Path("bed")).Append(At("marsh")), 2, .9f)); Leg("蓮華の湿地", "cloister"); var hop = Hops(); yield return Do(Route("湿地を渡って水没回廊", hop.Append(V(77, -7)).Append(At("cloister")), 1, .55f, true)); Leg("水没回廊", "bridge");
+        yield return Do(Solve(false)); moved++; Leg("見通し台", "shrine"); yield return Do(Route("見通し台から湖心の社", Path("shore").Concat(Path("causeway")).Append(At("shrine")))); Leg("湖心の社", "gate"); yield return Do(Route("湖心から地下水路を抜けて大水門前", Deep.Append(At("gate")))); Leg("大水門前", "sluice"); yield return Do(Route("大水門前から大蛇の淵", Path("gate", false, 3))); Leg("大蛇の淵", "sluice");
+        yield return Do(Walk(new[] { V(68, 84), V(70.8f, 80.4f) }, 1, .4f)); yield return Do(Press(ch.sluice, "堰")); float t = clock; for (int i = 0; i < 1500 && !ch.water.Flooded; i++) yield return 1; yield return 20; Check("通水が済む", ch.water.Flooded && ch.Stage == Suikyo.Step.Flooded, ""); Time_("通水の見せ場", clock - t); Leg("通水", "feast");
+        yield return Do(Route("通水後: 淵から桟橋", new[] { V(68, 84) }.Concat(Path("gate", true)).Concat(Path("pier", true)).Append(V(-62.7f, 67.8f)))); yield return Do(Work("桟橋の縄", "下ろす桟橋")); yield return Do(Route("通水後: 桟橋から集落", new[] { V(-66, 65.6f), V(-74, 60.5f) }.Concat(Path("home", true)).Append(At("village")))); Leg("通水後の集落", "feast"); yield return Do(Banquet());
+        yield return Do(Route("集落から舟着き", new[] { V(-103, 24) }.Concat(Path("dock")).Append(V(-73, 29)), 2, .6f)); yield return Do(Boat("里の舟1", "里の舟で湖心へ")); moved++; Leg("舟で湖心の社", "calm"); yield return Do(Quell()); yield return Do(Walk(new[] { V(2.6f, 10) }, 1, .6f)); yield return Do(Boat("里の舟2", "湖心から里の舟着きへ")); moved++; Leg("里の舟着き", "back");
+        yield return Do(Route("舟着きから集落の橋", Path("dock", true).Append(V(-101, 27)).Append(V(-107, 20)))); Check("丘へ着くまでは終わらない", !ch.Finished, ""); yield return Do(Route("集落から見晴らしの丘(高い土手)", Bank)); yield return 20; Leg("見晴らしの丘(結び)", "end"); Check("第二章の完了", ch.Finished, ""); Time_("通しプレイの合計", clock - start);
     }
     // 崖の下で跳び続けても、登れてしまわないか
     static IEnumerator<int> Cliff()

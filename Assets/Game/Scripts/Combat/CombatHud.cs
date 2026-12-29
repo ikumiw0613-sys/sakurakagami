@@ -29,6 +29,9 @@ public class CombatHud : MonoBehaviour
     class Bar { public CanvasGroup group; public RectTransform fill, trail, back; public Image image; public float shown = 1; }
     Bar life, foe, posture, flipWorldBar;
     (Bar life, Bar posture)[] small;   // 小妖の頭の上
+    RawImage goal, goalMark, tip;
+    Image tipBand;
+    float goalTime, tipShow;
     RawImage prompt, mark, warn, word, hint, flip, flipLabel, finish, ougi;
     CanvasGroup flipHud;
     Image flipRing, flipReadyIcon, flipWaitIcon, flipBarImage;
@@ -47,6 +50,10 @@ public class CombatHud : MonoBehaviour
     /// <summary>暗転の濃さ(0〜1)</summary>
     public float Fade { get; set; }
     public Texture2D Hint { get; set; }
+    /// <summary>左上に出し続ける、いまの目的</summary>
+    public Texture2D Goal { get; set; }
+    /// <summary>下に出す、仕掛けの前のひとこと</summary>
+    public Texture2D Tip { get; set; }
     /// <summary>会話のあいだ、戦いの表示を消しておく</summary>
     public bool Hidden { get; set; }
 
@@ -93,6 +100,16 @@ public class CombatHud : MonoBehaviour
         warn = Picture("危", front, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
         word = Picture("言葉", front, words[0], new Vector2(.5f, .5f), new Vector2(0, -150), 60, Pale);
         hint = Picture("案内", front, retry, new Vector2(.5f, .5f), new Vector2(0, -190), 30, Pale);
+        goalMark = Picture("目的の印", front, petal, new Vector2(0, 1), new Vector2(52, -56), 26, Rose);
+        goal = Picture("目的", front, retry, new Vector2(0, 1), new Vector2(66, -56), 42, Pale);
+        goal.rectTransform.pivot = new Vector2(0, .5f);
+        tipBand = Box("ひとことの帯", front, Dark);   // 明るい地面に重なっても読めるように
+        tipBand.rectTransform.anchorMin = tipBand.rectTransform.anchorMax = new Vector2(.5f, 0);
+        tipBand.rectTransform.anchoredPosition = new Vector2(0, 150);
+        tip = Picture("ひとこと", front, retry, new Vector2(.5f, 0), new Vector2(0, 150), 44, Pale);
+        goal.enabled = goalMark.enabled = tip.enabled = tipBand.enabled = false;
+        Shade(goal);
+        Shade(tip);
         for (int i = 0; i < crest.Length; i++)
         {
             var at = new Vector2(16 + i * 34, 34);
@@ -357,6 +374,31 @@ public class CombatHud : MonoBehaviour
         if (Hint && hint.texture != Hint) Fit(hint, Hint, 30);
         hint.color = new Color(Pale.r, Pale.g, Pale.b, .65f + .35f * Mathf.Sin(Time.time * 3));
         fade.color = new Color(.02f, .02f, .07f, Fade);
+        Lead(dt);
+    }
+
+    // 目的は、変わったときだけ少し大きく出して、あとは静かに残す。ひとことは、ふわっと出して消す
+    void Lead(float dt)
+    {
+        bool on = Goal && !Hidden && Fade < .5f;
+        goal.enabled = goalMark.enabled = on;
+        if (on)
+        {
+            if (goal.texture != Goal) { Fit(goal, Goal, 42); goalTime = 0; }
+            goalTime += dt;
+            float fresh = Mathf.Clamp01(4 - goalTime), a = Mathf.Clamp01(goalTime * 2) * Mathf.Lerp(.82f, 1, fresh);
+            goal.color = new Color(Pale.r, Pale.g, Pale.b, a);
+            goal.rectTransform.localScale = Vector3.one * Mathf.Lerp(1, 1.18f, Mathf.SmoothStep(0, 1, fresh));
+            goalMark.color = new Color(Rose.r, Rose.g, Rose.b, a);
+            goalMark.rectTransform.localRotation = Quaternion.Euler(0, 0, fresh * 180);
+        }
+        bool say = Tip && !Hidden && Fade < .5f;
+        if (say && tip.texture != Tip) { Fit(tip, Tip, 44); tipShow = 0; }
+        tipBand.rectTransform.sizeDelta = tip.rectTransform.sizeDelta + new Vector2(36, 14);
+        tipShow = Mathf.MoveTowards(tipShow, say ? 1 : 0, dt * 3);
+        tip.enabled = tipBand.enabled = tipShow > 0;
+        tipBand.color = new Color(Dark.r, Dark.g, Dark.b, .5f * tipShow);
+        tip.color = new Color(Pale.r, Pale.g, Pale.b, tipShow);
     }
 
     // 小妖の体力と霊障は、それぞれの頭の上に出す

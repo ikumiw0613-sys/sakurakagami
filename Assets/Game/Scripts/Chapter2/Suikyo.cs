@@ -51,6 +51,8 @@ public class Suikyo : MonoBehaviour
     /// <summary>鏡を鎮めたあとの盆地を、見晴らしの丘から見届けたか</summary>
     public bool Finished => Stage == Step.Finished;
     public bool Rescuing => rescue != 0;
+    /// <summary>舟や宴で、自分では動けないとき</summary>
+    public bool Away => Riding || party > 0;
     public Place Here => last;
     /// <summary>いま案内を出している仕掛け</summary>
     public Hook Near => near;
@@ -289,7 +291,7 @@ public class Suikyo : MonoBehaviour
         float want = Mathf.InverseLerp(1.2f, -3.2f, player.View.cam ? Mathf.Max(player.transform.position.y, -4) : 5);
         under = now ? want : Mathf.MoveTowards(under, want, Time.deltaTime * 1.6f);
         Color L(Color a, Color b) => Color.Lerp(a, b, under);
-        mood.fogAway = L(day.fogAway, cave.fogAway); mood.fogToward = L(day.fogToward, cave.fogToward); mood.sky = L(day.sky, cave.sky); mood.ground = L(day.ground, cave.ground); mood.fill = L(day.fill, cave.fill); mood.sun = L(day.sun, cave.sun); mood.fire = cave.fire;
+        mood.fogAway = L(day.fogAway, cave.fogAway); mood.fogToward = L(day.fogToward, cave.fogToward); mood.sky = L(day.sky, cave.sky); mood.ground = L(day.ground, cave.ground); mood.fill = L(day.fill, cave.fill); mood.sun = L(day.sun, cave.sun); mood.fire = cave.fire; mood.people = Mathf.Lerp(1, cave.people, under);
         mood.density = Mathf.Lerp(day.density, cave.density, under); mood.low = Mathf.Lerp(day.low, cave.low, under); mood.height = Mathf.Lerp(day.height, cave.height, under); mood.start = Mathf.Lerp(day.start, cave.start, under);
         for (int i = 0; i < 8; i++) glow[i] = i < lamps.Length ? new Vector4(lamps[i].x, lamps[i].y, lamps[i].z, 2.6f) : Vector4.zero;
         mood.glow = glow;

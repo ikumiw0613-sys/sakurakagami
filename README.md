@@ -101,6 +101,8 @@
 
 このキーは、Unity の中では最初から使えます。通常の進め方では、大蛇の淵の堰を E で開けると通水します。そのあと、河童の集落で宴(仮)に加わり、舟で湖心の社へ渡って鏡を鎮め、見晴らしの丘へ戻ると終わりです。渇水へ戻すと、この流れも通水前からやり直しになります。
 
+左上に、いまの目的が出ます。しばらく先へ進めずにいると、桜色の灯りが行き先のほうへ流れます。板戸や回廊の前では、解き方の手がかりが下に出ます(どの文も仮のものです)。
+
 `Tools/unity.sh` を使うときは、このプロジェクトを開いている Unity を先に閉じてください。
 
 ## 物語を制作する
@@ -136,7 +138,7 @@
 
 確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-prologue` で序章を通しで歩く(`-direct` なら、川に落ちる・先に社へ行く・引き返す・会話を飛ばすなどの寄り道)、`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-retry` でやり直しの猶予と設定画面、`-story` で第一章の会話の通し(前半。`-late` なら妖狐から旅立ちまで、`-skip` なら、すべて飛ばし、途中で負け、もう一戦まで)、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
-第二章は `SuikyoTest.Run -parts door,west,battle,marsh,hall,under,side,flood` で、道をたどって所要時間を測り、進めなくならないかを確かめます(ほかに `whole` はワープを使わない通しプレイ、`order` は進行の順番、`hallretry` と `halljump` は回廊のやり直しと抜け道の確認、`cliff` は崖を登れないか、`fuzz` はでたらめな歩き)。部分ごとにシーンを読み直すので、単独でも、まとめても同じ結果になります。撮影は `SuikyoShots.Run` です。
+第二章は `SuikyoTest.Run -parts door,west,battle,marsh,hall,under,side,flood` で、道をたどって所要時間を測り、進めなくならないかを確かめます(ほかに `whole` はワープを使わない通しプレイ、`order` は進行の順番、`guide` は目的と灯りの案内、`hallretry` と `halljump` は回廊のやり直しと抜け道の確認、`cliff` は崖を登れないか、`fuzz` はでたらめな歩き)。部分ごとにシーンを読み直すので、単独でも、まとめても同じ結果になります。撮影は `SuikyoShots.Run` です。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 

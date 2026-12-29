@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 using Random = UnityEngine.Random;
 public static partial class SceneBuilder
 {
-    [Serializable] class SuikyoPlan { public Item[] items, points; public float[] stones, steady, tunnel; }
+    [Serializable] class SuikyoPlan { public Item[] items, points; public Road[] paths; public float[] stones, steady, tunnel; }
 
     [MenuItem("桜鏡/第二章のシーンを作り直す")]
     public static void BuildSuikyo()
@@ -190,8 +190,10 @@ public static partial class SceneBuilder
         Suikyo.Place Spot(string n, Vector3 at, float r) => new Suikyo.Place { name = n, at = at, radius = r, title = Tex("ui_place_" + n) };
         ch.places = new[] { Spot("sando", start, 8), Spot("hill", At("p02"), 8), Spot("village", At("p03"), 13), Spot("bed", At("p04"), 9), Spot("intake", At("intake"), 5), Spot("marsh", At("p05"), 6), Spot("cloister", At("p06") + Vector3.up * .06f, 6), Spot("shrine", At("p07"), 6), Spot("under", new Vector3(26.8f, -6.6f, 51), 9), Spot("gate", At("p09"), 12), Spot("pool", At("p10"), 11), Spot("terrace", At("a"), 8), Spot("grove", At("b"), 8), Spot("ruin", At("c"), 12) };
         ch.day = new SakuraWorld.Mood { fogAway = C(.58f, .72f, .88f), fogToward = C(.94f, .90f, .82f), sky = C(.52f, .60f, .74f), ground = C(.38f, .37f, .31f), fill = C(.10f, .10f, .09f), sun = C(1f, .91f, .76f), density = .0010f, low = .9f, height = .06f, start = 24 };
-        ch.cave = new SakuraWorld.Mood { fogAway = C(.010f, .018f, .030f), fogToward = C(.010f, .018f, .030f), sky = C(.16f, .20f, .28f), ground = C(.09f, .10f, .12f), fill = C(.05f, .06f, .08f), sun = Color.black, fire = C(1.0f, .50f, .20f), density = .020f, low = 0, height = .05f, start = 6 };
+        ch.cave = new SakuraWorld.Mood { fogAway = C(.010f, .018f, .030f), fogToward = C(.010f, .018f, .030f), sky = C(.16f, .20f, .28f), ground = C(.09f, .10f, .12f), fill = C(.05f, .06f, .08f), sun = Color.black, fire = C(1.0f, .50f, .20f), density = .020f, low = 0, height = .05f, start = 6, people = 3.2f };
         ch.shotAt = new[] { new Vector3(60, 14, 74), new Vector3(66, 14, 40), new Vector3(-3, 24, -66), new Vector3(-80, 7.5f, -8) }; ch.shotLook = new[] { new Vector3(75, 6, 79), new Vector3(66, 3, 64), new Vector3(0, 0, 14), new Vector3(-93, 4, 8) }; ch.shotFrom = new[] { 0f, 2.6f, 5.6f, 12.2f };
+
+        Lead(ch, shutter, bridge, plan, At, Ground);
 
         var vol = new GameObject("Post").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = DayPost();
         var qg = new GameObject("Quality").AddComponent<Quality>(); qg.reflection = refl; qg.scatter = scat; qg.others = new Scatter[0]; qg.cam = cam; qg.mirror = mirror; qg.highOnly = new[] { mist }; qg.player = pc; cam.farClipPlane = mirror.farClipPlane = 900;
