@@ -83,7 +83,7 @@ public static partial class SceneBuilder
         foreach (var x in load.GetComponentsInChildren<Transform>(true)) x.gameObject.layer = PlayerL;
     }
 
-    /// <summary>母のモデル。このファイルを置いて組み立て直せば、代役(藤鼠に染め、髪を濃くしたつぐみ)と入れ替わる</summary>
+    /// <summary>母のモデル。Tools/blender/haha.py で作る。このファイルがなければ、代役(藤鼠に染め、髪を濃くしたつぐみ)が立つ</summary>
     const string HahaModel = "Assets/Haha/haha.vrm";
 
     // 座る・寝ると頭が大きく動く。目や口だけの網が、画面の外と見なされて消えないように、描く範囲を広げる
@@ -94,7 +94,7 @@ public static partial class SceneBuilder
 
     static Sister Haha(PlayerController pc, Village sato)
     {
-        var s = Person("母", pc, sato, HahaModel, 1.05f, Dyes("藤鼠", (.52f, .46f, .60f), (.34f, .30f, .42f), true, "haha"));
+        var s = Person("母", pc, sato, HahaModel, 1.05f, File.Exists(HahaModel) ? null : Dyes("藤鼠", (.52f, .46f, .60f), (.34f, .30f, .42f), true, "haha"));
         if (File.Exists(HahaModel)) return s;
         foreach (var r in s.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m =>
         {

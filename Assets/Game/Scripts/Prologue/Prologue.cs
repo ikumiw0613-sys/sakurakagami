@@ -689,7 +689,7 @@ public class Prologue : MonoBehaviour
             case Story.Shot.Above: return (picnic.transform.position + new Vector3(-.2f, .42f, .1f), village.World(new Vector3(23.4f + t * .03f, 8.6f, 21.6f)), 58);   // 寝転んで見上げた枝
             case Story.Shot.Room: { var h = village.hearth.transform.position; return (h + new Vector3(-.35f + t * .02f, 1.62f, -2.75f), h + new Vector3(0, .52f, .4f), 46); }
             case Story.Shot.Hearth: { var h = village.hearth.transform.position; return (h + new Vector3(1.75f, 1.0f, 1.25f - t * .01f), h + new Vector3(-1.1f, .58f, -.05f), 38); }
-            case Story.Shot.Mother: { var m = mother.Eye; var mf = Quaternion.Euler(0, village.Time == Village.Hour.Night ? 34 : -24, 0) * mother.transform.forward; return (m + mf * (1.34f - t * .012f) + Vector3.up * .04f, m - Vector3.up * .06f, 36); }
+            case Story.Shot.Mother: { var m = mother.Eye; var mf = Quaternion.Euler(0, village.Time == Village.Hour.Night ? -34 : -24, 0) * mother.transform.forward; return (m + mf * (1.34f - t * .012f) + Vector3.up * .04f, m - Vector3.up * .06f, 36); }
             case Story.Shot.Bed: { var h = village.bed.transform.position; return (h + new Vector3(.95f - t * .01f, 1.45f, -.55f), h + new Vector3(.12f, .16f, .74f), 40); }
             case Story.Shot.Asleep: { var h = village.bed.transform.position; return (h + new Vector3(-.30f, .98f - t * .008f, .12f), h + new Vector3(-.62f, .18f, .80f), 36); }
             case Story.Shot.Hush: return (o + new Vector3(-8.4f, 3.7f, -29.6f + t * .10f), o + new Vector3(1.5f, 2.4f, 0), 50);

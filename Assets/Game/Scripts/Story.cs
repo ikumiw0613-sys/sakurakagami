@@ -297,6 +297,7 @@ public class Story : MonoBehaviour
         bool full = shown >= line.letters;
         if (line.who == 0 && !full && black < .5f) player.Face.Speak();
         if (line.who == Hiwa && !full && black < .5f) prologue.sister.Speak();
+        if (line.who == Mother && !full && black < .5f) prologue.mother.Speak();
         folk.Act(Scene, (Shot)line.shot, line.who, !full && black < .5f);
         group.alpha = Mathf.MoveTowards(group.alpha, black < .6f ? 1 : 0, dt * 6);
         Draw(line, full);
