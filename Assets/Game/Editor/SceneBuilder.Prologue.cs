@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEngine; using UniVRM10;
 public static partial class SceneBuilder
 {
-    /// <summary>ひわのモデル。このファイルを置いて組み立て直せば、代役(黄に染めて縮めたつぐみ)と入れ替わる。VRM 1.0 の人型なら、背の高さは自由</summary>
+    /// <summary>ひわのモデル。Tools/blender/hiwa.py で作る。このファイルがなければ、代役(黄に染めて縮めたつぐみ)が立つ</summary>
     const string HiwaModel = "Assets/Hiwa/hiwa.vrm";
 
     static void Opening(PlayerController pc, SakuraWorld world, Village sato)
@@ -110,7 +110,41 @@ public static partial class SceneBuilder
         return s;
     }
 
-    static Sister Hiwa(PlayerController pc, Village sato) => Person("ひわ", pc, sato, HiwaModel, .77f, Dyes("黄", (1.0f, .84f, .44f), (.96f, .80f, .42f), true, "hiwa"));
+    // VRM の中の画像は、圧縮されず、影用にもう1枚ずつ増える。隣に同じ名前の PNG があれば、圧縮したその1枚を日向と影の両方に使う
+    static void Lighten(GameObject body, string model)
+    {
+        var made = new Dictionary<Material, Material>();
+        string home = Path.GetDirectoryName(model).Replace('\\', '/') + "/";
+        Material Light(Material m)
+        {
+            if (!m || made.TryGetValue(m, out var done)) return m ? made[m] : m;
+            string name = m.GetTexture("_MainTex") ? m.GetTexture("_MainTex").name : "";   // 使い回した画像には、後ろに番号が付く
+            string png = Directory.GetFiles(home, "*.png").Select(f => f.Replace('\\', '/')).FirstOrDefault(f => name.StartsWith(Path.GetFileNameWithoutExtension(f)));
+            if (png == null) return made[m] = m;
+            var im = (TextureImporter)AssetImporter.GetAtPath(png);
+            if (im.textureCompression != TextureImporterCompression.CompressedHQ || im.maxTextureSize != 2048)
+            {
+                im.maxTextureSize = 2048;
+                im.textureCompression = TextureImporterCompression.CompressedHQ;
+                im.alphaSource = TextureImporterAlphaSource.None;
+                im.wrapMode = TextureWrapMode.Clamp;
+                im.anisoLevel = 4;
+                im.SaveAndReimport();
+            }
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(png);
+            var copy = new Material(m) { name = m.name + "_light" };
+            copy.SetTexture("_MainTex", t);
+            copy.SetTexture("_ShadeTex", t);
+            string at = home + copy.name + ".mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(at) is Material old) { EditorUtility.CopySerialized(copy, old); copy = old; }
+            else AssetDatabase.CreateAsset(copy, at);
+            return made[m] = copy;
+        }
+        foreach (var r in body.GetComponentsInChildren<Renderer>(true)) r.sharedMaterials = r.sharedMaterials.Select(Light).ToArray();
+        if (made.Values.Any(m => m && m.mainTexture && AssetDatabase.GetAssetPath(m.mainTexture) == model)) throw new Exception(model + " の中の画像が残っています");
+    }
+
+    static Sister Hiwa(PlayerController pc, Village sato) => Person("ひわ", pc, sato, HiwaModel, .77f, File.Exists(HiwaModel) ? null : Dyes("黄", (1.0f, .84f, .44f), (.96f, .80f, .42f), true, "hiwa"));
 
     static Sister Person(string name, PlayerController pc, Village sato, string model, float tall, Prologue.Dye[] dye)
     {
@@ -124,11 +158,19 @@ public static partial class SceneBuilder
         float High(Animator a) => a.GetBoneTransform(HumanBodyBones.Head).position.y - a.transform.position.y;
         if (File.Exists(model))
         {
-            body = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(model));
+            body = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(model) ?? throw new Exception(model + " を読めません"));
             var a = body.GetComponent<Animator>();
             a.runtimeAnimatorController = moves;
             a.applyRootMotion = false;
             s.tall = High(a) / High(pc.GetComponent<Animator>());
+            s.vrm = body.GetComponent<Vrm10Instance>();
+            Lighten(body, model);
+            // 頭身がつぐみと違うので、正座したときの頭の高さは、仮に座らせて測る
+            var trial = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(model));
+            moves.animationClips.First(c => c.name == "sit").SampleAnimation(trial, .3f);
+            s.sitEye = High(trial.GetComponent<Animator>());
+            UnityEngine.Object.DestroyImmediate(trial);
+            Debug.Log($"SAKURA {name}の背 {s.tall:F2} 正座の目 {s.sitEye:F2} (代役なら {(1.36f - PlayerAnimation.SitDrop) * s.tall:F2})");
         }
         else
         {

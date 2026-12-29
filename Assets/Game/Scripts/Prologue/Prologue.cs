@@ -261,6 +261,7 @@ public class Prologue : MonoBehaviour
         if (!Running) return;
         if (scene == "pro_open" && line == 3) sister.Wave(2);
         if (scene == "pro_open" && line == 5) { var p = player.transform.position; sister.Place(p + player.transform.forward * 1.25f + player.transform.right * .3f, p); }
+        if (scene == "pro_sleep" && line == 6) sister.Asleep = true;   // 寝息が聞こえはじめる
         if (scene == "pro_sleep" && line is 7 or 8) CombatSound.Play("bell", line == 7 ? .14f : .2f);
         if (scene == "pro_night" && line == 1) { ring = BellGap; Ring(.2f); }
         if (scene != "pro_bell") return;

@@ -104,7 +104,7 @@
 | 建物、木、地形、妖狐と小妖の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox koyo:koyo`(引数なしで全部) |
 | 序章の里の地形・道・川・配置 | 寸法は `Tools/blender/village_plan.py`(道・川・石段・歩ける範囲の定義)、形は `village.py`、光と材質は `SceneBuilder.Village.cs`、模様は `Tools/make_village_textures.py` | `bash Tools/models.sh village:ground village:layout` など(関数名を指定)のあと `SceneBuilder`。石段の寸法は `SceneBuilder.Village.cs` の `Flight` も直す |
 | 序章の進行、ひわ、アトリ | 進行は `Assets/Game/Scripts/Prologue/`(別れの構図は `Farewell.cs`)、置き場所は `SceneBuilder.Prologue.cs`、アトリの形は `Tools/blender/atori.py` | `bash Tools/models.sh atori:bird` のあと `SceneBuilder` |
-| ひわのモデル | `Assets/Hiwa/hiwa.vrm` を置く(VRM 1.0 の人型。背の高さは自由)。ないあいだは、黄に染めて縮めたつぐみが代役 | `SceneBuilder` |
+| ひわのモデル | 形は別に作った `inaho.blend`(この中にはない)。`Tools/blender/hiwa.py` が骨・表情・色をまとめて `Assets/Hiwa/hiwa.vrm` にする(VRM 1.0 の人型なら差し替えられる) | `hiwa.py` → `SceneBuilder` |
 | つぐみの着物(序章) | `Assets/Tsugumi/tsugumi_kimono.vrm` を置く(骨組みはつぐみ本体と同じ)。ないあいだは、藍に染めた和装が代役 | `SceneBuilder` |
 | 西の水庭「忘れられた参道」 | 寸法は `Tools/blender/garden_plan.py`(橋・鳥居・祠・石道の唯一の定義)、形は `garden.py`、進行は `Assets/Game/Scripts/Garden/` | `bash Tools/models.sh garden:bridge garden:gate garden:stone garden:holy garden:door garden:hit garden:plan` のあと `SceneBuilder.Build`(橋の位置を変えたら `world:terrain world:paving` も) |
 | つぐみの剣戟の動き | 通常攻撃の5段は `Assets/Game/Editor/MotionForge.Slash.cs`、ほかは `MotionForge.Keys.cs`、組み立ては `MotionForge.cs` | `bash Tools/unity.sh MotionForge.Build`。姿勢は `MotionSheet.Run`、本編での見え方は `PlayCombat.Run -shots -film back,side,backhit,sidehit -out 名前` で `Shots/` に出ます。2回の撮影は `Tools/blender/film.py` で左右に並べた動画にできます |
@@ -163,4 +163,4 @@
 
 ## 公開する前に
 
-つぐみのモデル(VRM)は、作者名と利用条件が仮の設定のままです。公開する前に決めてください。
+つぐみとひわのモデル(VRM)は、作者名と利用条件が仮の設定のままです。公開する前に決めてください。
