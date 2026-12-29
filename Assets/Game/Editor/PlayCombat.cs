@@ -27,7 +27,7 @@ public static partial class PlayCombat
         EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
-        run = Has("-mirror") ? MirrorBasics() : Has("-prologue") ? Opening() : Has("-progress") ? Progress() : Has("-gardenhint") ? Hint() : Has("-gardenlook") ? Look() : Has("-gardenstep") ? Close() : Has("-gardenwalk") ? Round() : Has("-garden") ? Stroll() : Has("-retry") ? Retry() : Has("-clothes") ? Clothes() : Has("-story") ? Has("-skip") ? Hurry() : Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
+        run = Has("-film") ? Film() : Has("-mirror") ? MirrorBasics() : Has("-prologue") ? Opening() : Has("-progress") ? Progress() : Has("-gardenhint") ? Hint() : Has("-gardenlook") ? Look() : Has("-gardenstep") ? Close() : Has("-gardenwalk") ? Round() : Has("-garden") ? Stroll() : Has("-retry") ? Retry() : Has("-clothes") ? Clothes() : Has("-story") ? Has("-skip") ? Hurry() : Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
@@ -37,7 +37,7 @@ public static partial class PlayCombat
     static void Tick()
     {
         if (!EditorApplication.isPlaying) return;
-        Time.captureFramerate = 60;
+        Time.captureFramerate = filmRate;
         if (Time.frameCount == last) return;
         last = Time.frameCount;
         if (--wait > 0) return;
@@ -312,7 +312,7 @@ public static partial class PlayCombat
     {
         yield return 60;
         Find();
-        Time.captureFramerate = 60;
+        Time.captureFramerate = filmRate;
         yield return 5;
         foreach (var (name, jitter, miss, greed) in new[] { ("初めて", .13f, .45f, .55f), ("慣れた", .07f, .15f, .75f), ("上手", .035f, .04f, .9f) })
         {

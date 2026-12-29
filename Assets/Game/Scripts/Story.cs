@@ -420,6 +420,7 @@ public class Story : MonoBehaviour
                 way.y = 0;
                 way = way.sqrMagnitude < .01f ? f : way.normalized;
                 if (player.State == PlayerAnimation.Lie) { View(atori.Eye + way * .55f + Vector3.Cross(Vector3.up, way) * .85f + Vector3.up * .38f, atori.Eye, 34); break; }   // 寝ているつぐみの袖ごしにならない所
+                if (player.State == PlayerAnimation.Sit) { View(atori.Eye + way * (.66f - slow * .02f) + Vector3.Cross(Vector3.up, way) * .74f + Vector3.up * .16f, atori.Eye - Vector3.up * .03f, 32); break; }   // 座ったつぐみの長い袖も同じ
                 View(atori.Eye + way * (.95f - slow * .02f) + Vector3.Cross(Vector3.up, way) * .42f + Vector3.up * .16f, atori.Eye - Vector3.up * .03f, 32);
                 break;
             case Shot.Double:

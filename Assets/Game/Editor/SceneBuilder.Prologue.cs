@@ -28,10 +28,10 @@ public static partial class SceneBuilder
         o.mirrorKey = Tex("ui_key_mirror");
         o.bellKey = Tex("ui_key_bell");
 
-        // つぐみの着物: 専用のモデルがあればそれを、なければ和装を藍に染める
+        // つぐみの着物: 専用のモデルがあればそれを、なければ和装の布を藍に染める
         bool own = Outfits.Contains(KimonoModel);
         o.kimono = own ? Outfits.Length - 1 : FirstOutfit;
-        o.dyes = own ? new Prologue.Dye[0] : Dyes("藍", (.30f, .37f, .68f), (.93f, .77f, .40f), false, "tsugumi");
+        o.dyes = own ? new Prologue.Dye[0] : Indigo();
         Roomy(pc.gameObject);
         foreach (var look in pc.GetComponent<Wardrobe>().looks) Roomy(look.gameObject);
         o.sister = Hiwa(pc, sato);
@@ -132,8 +132,8 @@ public static partial class SceneBuilder
         }
         else
         {
-            body = Double("代役", moves);
-            foreach (var r in Sets(body)[0].skins) UnityEngine.Object.DestroyImmediate(r.gameObject);
+            body = Double("代役", moves, StandIn);
+            foreach (var r in Sets(body, 1)[0].skins) UnityEngine.Object.DestroyImmediate(r.gameObject);
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => dye.FirstOrDefault(d => d.from == m)?.to ?? m).ToArray();
             body.transform.localScale = Vector3.one * s.tall;
         }
@@ -148,10 +148,45 @@ public static partial class SceneBuilder
         return s;
     }
 
+    // つぐみの羽織と袴を、藍に染めた材質。赤と金の飾りは残し、背の花びらは消す
+    static Prologue.Dye[] Indigo()
+    {
+        var used = Dress(Outfits[FirstOutfit]);
+        var from = used.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m).Distinct().ToDictionary(m => m.name);
+        UnityEngine.Object.DestroyImmediate(used);
+        var cloth = from["vrm_cloth"];
+        var t = new Texture2D(2, 2, TextureFormat.RGB24, false);
+        t.LoadImage(File.ReadAllBytes("Assets/Tsugumi/tsugumi_fuku.jpg"));
+        var px = t.GetPixels32();
+        for (int i = 0; i < px.Length; i++)
+        {
+            float r = px[i].r / 255f, g = px[i].g / 255f, b = px[i].b / 255f, l = r * .3f + g * .5f + b * .2f;
+            float ornament = Mathf.InverseLerp(.16f, .30f, r - b) + Mathf.InverseLerp(.20f, .34f, r - g);   // 金と赤
+            float k = Mathf.Clamp01(1 - ornament) * Mathf.InverseLerp(.42f, .62f, l);                        // 明るい布だけ
+            var to = new Color(.17f, .22f, .46f) * (.35f + l * .95f);
+            px[i] = new Color(Mathf.Lerp(r, to.r, k), Mathf.Lerp(g, to.g, k), Mathf.Lerp(b, to.b, k));
+        }
+        t.SetPixels32(px);
+        string file = G + "Textures/kimono_tsugumi.jpg";
+        byte[] jpg = t.EncodeToJPG(90);
+        UnityEngine.Object.DestroyImmediate(t);
+        if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(jpg)) { File.WriteAllBytes(file, jpg); AssetDatabase.ImportAsset(file); }
+        var im = (TextureImporter)AssetImporter.GetAtPath(file);
+        if (im.maxTextureSize != 2048 || im.wrapMode != TextureWrapMode.Clamp) { im.maxTextureSize = 2048; im.wrapMode = TextureWrapMode.Clamp; im.anisoLevel = 4; im.SaveAndReimport(); }
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(file);
+        var dyed = new Material(cloth) { name = "着物_藍" };
+        dyed.SetTexture("_MainTex", tex);
+        if (dyed.HasProperty("_ShadeTex")) dyed.SetTexture("_ShadeTex", tex);
+        string at = G + "Materials/kimono_tsugumi.mat";
+        AssetDatabase.DeleteAsset(at);
+        AssetDatabase.CreateAsset(dyed, at);
+        return new[] { new Prologue.Dye { from = cloth, to = dyed }, new Prologue.Dye { from = from["vrm_petal"], to = Mat("none", "None") } };
+    }
+
     // 和装の布を染め直した材質。上の布と帯の色を替え、背の水鏡と光る飾りは消す。whole なら袴も同じ色に
     static Prologue.Dye[] Dyes(string name, (float r, float g, float b) cloth, (float r, float g, float b) other, bool whole, string file_)
     {
-        var look = AssetDatabase.LoadAssetAtPath<GameObject>(Outfits[1]);
+        var look = AssetDatabase.LoadAssetAtPath<GameObject>(StandIn[1]);
         var used = look.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Distinct().ToArray();
         var list = new List<Prologue.Dye>();
         foreach (var m in used)

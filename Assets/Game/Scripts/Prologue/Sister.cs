@@ -196,7 +196,7 @@ public class Sister : MonoBehaviour
     {
         if (waveTime > 0) { waveTime -= dt; if (waveTime <= 0 && waves == 0) animator.CrossFadeInFixedTime(PlayerAnimation.Locomotion, .25f, 0); }
         if (waveTime <= 0 && waves > 0) { waves--; waveTime = 1.9f; animator.CrossFadeInFixedTime(PlayerAnimation.Wave, .18f, 0, .15f); }
-        float s = Speed / tall;   // 背が低いぶん、同じ速さでも足を速く運ぶ
+        float s = Speed / (tall * PlayerAnimation.Leg);   // 背が低いぶん、同じ速さでも足を速く運ぶ
         animator.SetFloat(MoveId, s <= PlayerAnimation.WalkClip ? s : Mathf.Lerp(PlayerAnimation.WalkClip, PlayerAnimation.RunClip, Mathf.InverseLerp(PlayerAnimation.WalkClip, PlayerAnimation.RunClip, s)));
         animator.SetFloat(RateId, s <= PlayerAnimation.RunClip ? 1 : Mathf.Lerp(1, s / PlayerAnimation.RunClip, .8f));
     }
