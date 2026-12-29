@@ -26,7 +26,7 @@ Shader "Sakura/Field"
                 float k = smoothstep(.36, .62, i.uv.x + (b.g - .5) * .42 + (a.r - .5) * .16); float3 c = lerp(g, e, k); c *= 1 - .22 * smoothstep(.18, .45, k) * smoothstep(.95, .55, k);     // 道の縁は草の影で少し暗い
                 float cliff = smoothstep(.80, .62, n.y + (b.r - .5) * .16) * (1 - far * .6); c = lerp(c, _Earth.rgb * (.55 + .9 * b.r) * 1.4, cliff); c = lerp(c, float3(.20, .20, .15) * (.6 + b.g), smoothstep(.25, -.25, i.wp.y) * .85);     // 川の底と水ぎわ
                 float2 lt = SAMPLE_TEXTURE2D(_Litter, sampler_Turf, p * .60).rg, l2 = SAMPLE_TEXTURE2D(_Litter, sampler_Turf, p.yx * .43 + .37).rg; float dens = saturate(i.uv.y * (.62 + .75 * b.r)); float m = max(smoothstep(1.02 - dens, 1.06 - dens, lt.r), smoothstep(1.02 - dens, 1.06 - dens, l2.r)) * step(.12, i.wp.y); float3 pc = lerp(float3(.86, .44, .56), float3(.98, .74, .80), lt.g); c = lerp(c, pc, m * (1 - far * .4)); c = lerp(c, float3(.92, .60, .68), dens * far * .30);
-                Toon s; s.albedo = c; s.n = normalize(n + float3(b.r - .5, 0, b.g - .5) * .16); s.p = i.wp; s.ao = i.c.a; s.rim = 0; s.spec = 0; s.soft = .3; s.shade = _Shade.rgb; return half4(Air(ToonLight(s, 0), i.wp), 1);
+                Toon s; s.albedo = c; s.n = normalize(n + float3(b.r - .5, 0, b.g - .5) * .16); s.p = i.wp; s.ao = i.c.a; s.rim = 0; s.spec = 0; s.gloss = 16; s.soft = .3; s.nlJitter = 0; s.shade = _Shade.rgb; return half4(Air(ToonLight(s, 0), i.wp), 1);
             }
             ENDHLSL
         }

@@ -34,6 +34,9 @@ Material:
     - _Cull: 0
     - _Emit: 0
     - _Fog: 1
+    - _Fur: 0
+    - _Gloss: 12
+    - _GoldMask: 0
     - _Grain: 0
     - _Moss: 0
     - _Rim: 0.3
@@ -41,6 +44,7 @@ Material:
     - _Soft: 0.3
     - _Spec: 0.1
     - _Stone: 0
+    - _Sway: 0
     - _Tiles: 0
     - _Turn: 0
     - _Vein: 0

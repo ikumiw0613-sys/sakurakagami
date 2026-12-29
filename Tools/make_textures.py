@@ -110,20 +110,24 @@ def sasa(d):
     for i in range(62): a = random.uniform(.15, math.pi - .15); leaf(d, C / 2 + random.uniform(-.3, .3) * C, C * random.uniform(.08, .5), a, random.uniform(230, 380), 24, mix((56, 104, 70), (164, 196, 104), i / 62))
 cell(0, 0, cedar); cell(1, 0, bush); cell(0, 1, grass); cell(1, 1, sasa); finish(im, (1024, 1024), 'leaves.png', (70, 110, 80))
 
-# 妖狐の面(左右対称。上=額、下=鼻先)
+# 妖狐の面(左右対称。上=額、下=鼻先。Aチャンネルに金模様マスクを書き出す)
 M = 2048; half = Image.new('RGB', (M // 2, M), (176, 24, 34)); d = ImageDraw.Draw(half)     # x=0 が中心線
+gmask = Image.new('L', (M // 2, M), 0); gd = ImageDraw.Draw(gmask)
 g, w, k_ = (238, 190, 92), (252, 240, 232), (60, 8, 18)
 def curve(P, c, wd):
     pts = []
     for i in range(len(P) - 1):
         p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
         for s in range(24): t = s / 24; pts.append(tuple(.5 * (2 * p1[a] + (p2[a] - p0[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * t**3) for a in (0, 1)))
-    n = len(pts)
-    for i, (x, y) in enumerate(pts): r = wd * (.25 + .75 * math.sin(math.pi * min(1, i / n * .92 + .08))); d.ellipse((x - r, y - r, x + r, y + r), fill=c)
+    n = len(pts); mv = 255 if c == g else 0
+    for i, (x, y) in enumerate(pts): r = wd * (.25 + .75 * math.sin(math.pi * min(1, i / n * .92 + .08))); d.ellipse((x - r, y - r, x + r, y + r), fill=c); gd.ellipse((x - r, y - r, x + r, y + r), fill=mv)
 curve([(0, 300), (90, 420), (110, 560), (0, 700)], g, 16); curve([(0, 360), (46, 450), (50, 540), (0, 620)], w, 20)
 curve([(150, 330), (330, 420), (520, 380), (700, 230)], w, 34); curve([(180, 440), (360, 520), (560, 490), (760, 330)], g, 15)
 curve([(170, 900), (330, 830), (520, 780), (760, 640)], k_, 62); curve([(170, 960), (360, 960), (560, 880), (780, 690)], g, 16)
 curve([(60, 780), (90, 1000), (80, 1250), (150, 1440)], w, 24); curve([(230, 1080), (420, 1080), (560, 1010), (700, 890)], w, 26); curve([(230, 1180), (380, 1190), (500, 1140), (600, 1060)], g, 12)
 curve([(0, 1560), (90, 1600), (170, 1700)], g, 14)
 full = Image.new('RGB', (M, M)); full.paste(half, (M // 2, 0)); full.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
-a = np.asarray(full.resize((1024, 1024), Image.LANCZOS)).astype(float) / 255; e = np.kron(spectral(512, 1.4), np.ones((2, 2)))[..., None]; save(a * (.80 + .28 * e), 'fox_mask.png')
+gfull = Image.new('L', (M, M)); gfull.paste(gmask, (M // 2, 0)); gfull.paste(gmask.transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
+a = np.asarray(full.resize((1024, 1024), Image.LANCZOS)).astype(float) / 255; e = np.kron(spectral(512, 1.4), np.ones((2, 2)))[..., None]
+ga = np.asarray(gfull.resize((1024, 1024), Image.LANCZOS)).astype(float) / 255
+save(np.dstack([np.clip(a * (.80 + .28 * e), 0, 1), ga]), 'fox_mask.png')

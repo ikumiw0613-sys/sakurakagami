@@ -79,10 +79,26 @@ def at(u, v, o=.010):
     q = uvb.ray_cast(Vector((u, v, 1)), Vector((0, 0, -1)))
     if q[0] is None: return None
     i = tr[q[2]]; from mathutils.geometry import barycentric_transform as bt; a = [Vector((*UV[j], 0)) for j in i]; b_ = [Vector(MV[j]) for j in i]; n = (b_[1] - b_[0]).cross(b_[2] - b_[0]).normalized(); n = n if n.z > 0 else -n; return np.array(bt(q[0], *a, *b_) + n * o)
-for s in (-1, 1):                                          # 金色に光る切れ長の目
-    m = 28; T0 = [(.5 + s * (.20 + .098 * math.cos(a / m * tau)), .618 + .040 * math.cos(a / m * tau) + .036 * math.sin(a / m * tau) * (1 - .35 * math.cos(a / m * tau)) * (1.0 if math.sin(a / m * tau) < 0 else .55)) for a in range(m)]; E = [at(*t) for t in T0]; c = at(.5 + s * .20, .615, .016)
-    if any(e is None for e in E) or c is None: print('Error eye'); continue
-    f = [(i, (i + 1) % m, m) for i in range(m)]; a = np.array([E[0], E[1], c]); f = f if np.cross(a[1] - a[0], a[2] - a[0])[2] > 0 else [q[::-1] for q in f]; k.mesh(E + [c], f, 'eye', (1, .72, .16), wfn=rigid(4), var=0)
+for s in (-1, 1):                                          # 中央(白金)から縁(濃琥珀)へグラデーション発光する切れ長の目
+    m = 28; cu, cv = .5 + s * .20, .615
+    T0 = [(.5 + s * (.20 + .098 * math.cos(a / m * tau)), .618 + .040 * math.cos(a / m * tau) + .036 * math.sin(a / m * tau) * (1 - .35 * math.cos(a / m * tau)) * (1.0 if math.sin(a / m * tau) < 0 else .55)) for a in range(m)]
+    rings_spec = ((.42, .0158, (1.00, .84, .32)), (.76, .0132, (.94, .46, .06)), (1.00, .0100, (.48, .10, .02)))
+    c = at(cu, cv, .0175)
+    Rpts = [[at(lerp(cu, u, rr), lerp(cv, v, rr), off) for u, v in T0] for rr, off, _ in rings_spec]
+    if c is None or any(p is None for ring_ in Rpts for p in ring_): print('Error eye'); continue
+    EV = [c] + [p for ring_ in Rpts for p in ring_]
+    EC = [(1.00, .97, .82)] + [col for _, _, col in rings_spec for _ in range(m)]
+    EF = [(0, 1 + i, 1 + (i + 1) % m) for i in range(m)]
+    for r_ in range(len(rings_spec) - 1):
+        b0, b1 = 1 + r_ * m, 1 + (r_ + 1) * m
+        EF += [(b0 + i, b1 + i, b1 + (i + 1) % m, b0 + (i + 1) % m) for i in range(m)]
+    a_tri = np.array([EV[EF[0][0]], EV[EF[0][1]], EV[EF[0][2]]])
+    if np.cross(a_tri[1] - a_tri[0], a_tri[2] - a_tri[0])[2] <= 0: EF = [q[::-1] for q in EF]
+    EV_arr, EC_arr = np.asarray(EV, float), np.asarray(EC, float)
+    def eye_col(v, nn, EV_arr=EV_arr, EC_arr=EC_arr):
+        ix = np.argmin(((v[:, None] - EV_arr[None]) ** 2).sum(-1), 1)
+        return EC_arr[ix]
+    k.mesh(EV, EF, 'eye', eye_col, smooth=True, wfn=rigid(4), var=0)
     P_ = [at(.5 + s * .188, .612 + q, .022) for q in (-.026, -.012, .004, .018)]; k.tube([p for p in P_ if p is not None], [.006, .016, .016, .006], 'dark', (.10, .02, .05), seg=6, wfn=rigid(4))
 def tassel(p, b, s=1.0):
     p = np.array(p); W = rigid(b); k.lathe([(.01, .09), (.07, .06), (.09, 0), (.07, -.06), (.01, -.09)], 'gold', GOLD, p, 12, wfn=W); 
@@ -97,7 +113,19 @@ for n, P in LEG.items():                                   # 爪
 # 首の注連縄
 N_ = 150; ring = lambda t: np.array([math.cos(t) * 1.02, -1.75 + math.sin(t) * .10 - .55 * math.sin(t) * .0 + .62 * (math.sin(t) < 0) * math.sin(t) * .35, 2.72 + math.sin(t) * 1.02])
 for st in range(3): k.tube([ring(a / N_ * tau) + np.array([math.cos(a / N_ * tau) * .05 * math.cos(a * .62 + st * 2.094), .055 * math.sin(a * .62 + st * 2.094), math.sin(a / N_ * tau) * .05 * math.cos(a * .62 + st * 2.094)]) for a in range(N_ + 1)], .068, 'plain', ROPE, seg=6, wfn=wbody, var=.2, cap=False)
-for a in (-2.7, -2.1, -1.05, -.45): p = ring(a) * np.array([1.08, 1, 1]) + (0, -.14, 0); w = .10; [k.mesh([p + (-w + j * .05, -.02 * j, -.02 - j * .17), p + (w + j * .05, -.02 * j, -.05 - j * .17), p + (w + j * .05, -.02 - .02 * j, -.23 - j * .17), p + (-w + j * .05, -.02 - .02 * j, -.2 - j * .17)], [(0, 3, 2, 1)], 'paper', (.98, .97, .95), solid=.012, wfn=rigid(2), var=.02) for j in range(3)]
+for a in (-2.7, -2.1, -1.05, -.45):                        # 首の紙垂: ジグザグに折れた1枚の連続帯(uv.y で根元固定・先端風揺れ)
+    sign = -1.0 if a < -1.5 else 1.0
+    out = np.array([math.cos(a) * .68, -1.0, .06]); out /= np.linalg.norm(out)
+    down = np.array([math.cos(a) * .12, -.12, -1.0]); down -= out * (down @ out); down /= np.linalg.norm(down)
+    side = np.cross(down, out); side /= np.linalg.norm(side)
+    p = ring(a) * np.array([1.11, 1, 1]) + out * (.08 + .07 * abs(math.cos(a))) + (0, -.04, -.02)
+    folds = ((.00, .00, .000, .062, .00), (.06, .12, .024, .072, .26), (-.07, .25, .012, .082, -.26), (.08, .39, .036, .092, .26), (-.03, .56, .028, .100, -.18))
+    SV, SU, SF = [], [], []
+    for j, (sx, dd, oo, hw, sl) in enumerate(folds):
+        t = j / (len(folds) - 1); c_ = p + side * (sx * sign) + down * dd + out * oo
+        for u_, sgn in ((0.0, -1.0), (1.0, 1.0)): SV.append(c_ + side * (hw * sgn) + down * (hw * sl * sign * sgn)); SU.append((u_, t))
+    for j in range(len(folds) - 1): b = j * 2; SF.append((b, b + 1, b + 3, b + 2))
+    k.mesh(SV, SF, 'paper', (.98, .97, .95), smooth=False, angle=18, uvs=SU, solid=.010, wfn=rigid(2), var=.02)
 tassel(ring(-math.pi / 2) + (0, -.2, -.12), 2)
 # 尾: 7本。S字に反りながら扇のように広がる
 NT = 7; TB = 7
