@@ -47,7 +47,7 @@
 
 マウスを固定できない環境でも、マウスを動かせば見回せます。リモートデスクトップで視点が勝手に回るときは、起動画面の「マウスの固定」を「しない」にしてください(回り続ける動きを見つけると、自動でも切り替わります)。固定しないあいだは、画面の端にマウスを寄せると視点が回り続けます。
 
-つぐみの服は「桜の和装」と「旅の服」の2着です。起動画面の「衣装」か、遊んでいる途中の T キーで着替えます。和装の背中の水鏡は、桜の紋がたまるたびに花びらが1枚ずつ灯ります。服を増やすときは、骨組みの寸法が同じ VRM を `Assets/Tsugumi/` に置き、`SceneBuilder.Clothes.cs` の `Outfits` に足して、シーンを組み立て直します。
+つぐみの服は「桜の和装」と「旅の服」の2着です。起動画面の「衣装」か、遊んでいる途中の T キーで着替えます。和装の背中の桜の紋は、技の力がたまるたびに花びらが1枚ずつ灯ります。服を増やすときは、骨組みの寸法が同じ VRM を `Assets/Tsugumi/` に置き、`SceneBuilder.Clothes.cs` の `Outfits` に足して、シーンを組み立て直します。
 
 画質は、内蔵グラフィックのパソコンでは「軽い」から始まり、遊んでいる途中で遅くなると自動で下がります(`Quality.cs`)。120Hz 以上の画面では、発熱を抑えるため 60〜83fps で描きます(`index.html`)。
 
@@ -104,10 +104,12 @@
 | 建物、木、地形、妖狐と小妖の形 | `Tools/blender/*.py` | `bash Tools/models.sh fox:fox koyo:koyo`(引数なしで全部) |
 | 序章の里の地形・道・川・配置 | 寸法は `Tools/blender/village_plan.py`(道・川・石段・歩ける範囲の定義)、形は `village.py`、光と材質は `SceneBuilder.Village.cs`、模様は `Tools/make_village_textures.py` | `bash Tools/models.sh village:ground village:layout` など(関数名を指定)のあと `SceneBuilder`。石段の寸法は `SceneBuilder.Village.cs` の `Flight` も直す |
 | 序章の進行、ひわ、アトリ | 進行は `Assets/Game/Scripts/Prologue/`(別れの構図は `Farewell.cs`)、置き場所は `SceneBuilder.Prologue.cs`、アトリの形は `Tools/blender/atori.py` | `bash Tools/models.sh atori:bird` のあと `SceneBuilder` |
-| ひわのモデル | `Assets/Hiwa/hiwa.vrm` を置く(VRM 1.0 の人型。背の高さは自由)。ないあいだは、黄に染めて縮めたつぐみが代役 | `SceneBuilder` |
+| ひわのモデル | 形は別に作った `inaho.blend`(この中にはない)。`Tools/blender/hiwa.py` が骨・表情・色をまとめて `Assets/Hiwa/hiwa.vrm` にする(VRM 1.0 の人型なら差し替えられる) | `hiwa.py` → `SceneBuilder` |
+| 母のモデル | 元の姿の GLB(この中にはない)。`Tools/blender/haha.py` が骨・まばたき・口・揺れものを足して `Assets/Haha/haha.vrm` にする。つぐみの変換と共通の道具は `mesh_tools.py` | `blender -b --python-exit-code 1 -P Tools/blender/haha.py -- 元の姿.glb Assets/Haha/haha.vrm` のあと `SceneBuilder.Build` |
 | つぐみの着物(序章) | `Assets/Tsugumi/tsugumi_kimono.vrm` を置く(骨組みはつぐみ本体と同じ)。ないあいだは、藍に染めた和装が代役 | `SceneBuilder` |
 | 西の水庭「忘れられた参道」 | 寸法は `Tools/blender/garden_plan.py`(橋・鳥居・祠・石道の唯一の定義)、形は `garden.py`、進行は `Assets/Game/Scripts/Garden/` | `bash Tools/models.sh garden:bridge garden:gate garden:stone garden:holy garden:door garden:hit garden:plan` のあと `SceneBuilder.Build`(橋の位置を変えたら `world:terrain world:paving` も) |
-| つぐみの剣戟の動き | `Assets/Game/Editor/MotionForge.Keys.cs` | `bash Tools/unity.sh MotionForge.Build`。見え方は `MotionSheet.Run` で `Shots/` に出ます |
+| つぐみの剣戟の動き | 通常攻撃の5段は `Assets/Game/Editor/MotionForge.Slash.cs`、ほかは `MotionForge.Keys.cs`、組み立ては `MotionForge.cs` | `bash Tools/unity.sh MotionForge.Build`。姿勢は `MotionSheet.Run`、本編での見え方は `PlayCombat.Run -shots -film back,side,backhit,sidehit -out 名前` で `Shots/` に出ます。2回の撮影は `Tools/blender/film.py` で左右に並べた動画にできます |
+| つぐみの体と和装 | 体の寸法は `Tools/blender/tsugumi_body.py`、和装は元の姿の GLB から `tsugumi_model.py` と `tsugumi_parts.py`(元の GLB はこのリポジトリに入れていません) | `blender -b --python-exit-code 1 -P Tools/blender/tsugumi_model.py -- 元の姿.glb Assets/Tsugumi/tsugumi.vrm Assets/Tsugumi/tsugumi_sakura.vrm` のあと `MotionForge.Build`、`SceneBuilder.Build` |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
 | 第一章の桜の封、桜に住む妖怪たち、花がひらく場面 | 進行と演出は `Assets/Game/Scripts/Chapter1/`、置き場所は `SceneBuilder.Folk.cs` と `SceneBuilder.Chapter.cs`、形は `Tools/blender/kodama.py` と `yashiro.py`(薬草・玩具・石段・大鏡)、花の開き閉じは `SakuraFoliage.shader` の `Open` | `bash Tools/models.sh kodama:mino kodama:uro kodama:mame kodama:rope` のあと `SceneBuilder` |
 | 物語の台本、表情、構図 | `Assets/Game/Story/story.txt` | `python Tools/make_story.py` のあと `SceneBuilder` |
@@ -162,4 +164,4 @@
 
 ## 公開する前に
 
-つぐみのモデル(VRM)は、作者名と利用条件が仮の設定のままです。公開する前に決めてください。
+つぐみとひわのモデル(VRM)は、作者名と利用条件が仮の設定のままです。公開する前に決めてください。

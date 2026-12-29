@@ -32,7 +32,9 @@ public abstract class SwordAction : PlayerAction
         hit.Clear();
         var aim = Combat.AimDirection(c.lunge + c.reach + 2);
         Player.Motor.Face(aim, 60, .05f);
-        lungeSpeed = Combat.Lunge(c.lunge, 1.15f) / Mathf.Max(.02f, c.to - c.from * .5f);
+        float go = Combat.Lunge(c.lunge, 1.15f);
+        Player.Anim.animator.SetFloat(PlayerAnimation.Lunge, go / c.lunge);
+        lungeSpeed = go / Mathf.Max(.02f, c.to - c.from * .5f);
         Player.Anim.Play(c.state, fade);
         Combat.Remember(c);
     }

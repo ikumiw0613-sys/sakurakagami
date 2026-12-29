@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEngine; using UniVRM10;
 public static partial class SceneBuilder
 {
-    /// <summary>ひわのモデル。このファイルを置いて組み立て直せば、代役(黄に染めて縮めたつぐみ)と入れ替わる。VRM 1.0 の人型なら、背の高さは自由</summary>
+    /// <summary>ひわのモデル。Tools/blender/hiwa.py で作る。このファイルがなければ、代役(黄に染めて縮めたつぐみ)が立つ</summary>
     const string HiwaModel = "Assets/Hiwa/hiwa.vrm";
 
     static void Opening(PlayerController pc, SakuraWorld world, Village sato)
@@ -28,10 +28,10 @@ public static partial class SceneBuilder
         o.mirrorKey = Tex("ui_key_mirror");
         o.bellKey = Tex("ui_key_bell");
 
-        // つぐみの着物: 専用のモデルがあればそれを、なければ和装を藍に染める
+        // つぐみの着物: 専用のモデルがあればそれを、なければ和装の布を藍に染める
         bool own = Outfits.Contains(KimonoModel);
         o.kimono = own ? Outfits.Length - 1 : FirstOutfit;
-        o.dyes = own ? new Prologue.Dye[0] : Dyes("藍", (.30f, .37f, .68f), (.93f, .77f, .40f), false, "tsugumi");
+        o.dyes = own ? new Prologue.Dye[0] : Indigo();
         Roomy(pc.gameObject);
         foreach (var look in pc.GetComponent<Wardrobe>().looks) Roomy(look.gameObject);
         o.sister = Hiwa(pc, sato);
@@ -83,7 +83,7 @@ public static partial class SceneBuilder
         foreach (var x in load.GetComponentsInChildren<Transform>(true)) x.gameObject.layer = PlayerL;
     }
 
-    /// <summary>母のモデル。このファイルを置いて組み立て直せば、代役(藤鼠に染め、髪を濃くしたつぐみ)と入れ替わる</summary>
+    /// <summary>母のモデル。Tools/blender/haha.py で作る。このファイルがなければ、代役(藤鼠に染め、髪を濃くしたつぐみ)が立つ</summary>
     const string HahaModel = "Assets/Haha/haha.vrm";
 
     // 座る・寝ると頭が大きく動く。目や口だけの網が、画面の外と見なされて消えないように、描く範囲を広げる
@@ -94,7 +94,7 @@ public static partial class SceneBuilder
 
     static Sister Haha(PlayerController pc, Village sato)
     {
-        var s = Person("母", pc, sato, HahaModel, 1.05f, Dyes("藤鼠", (.52f, .46f, .60f), (.34f, .30f, .42f), true, "haha"));
+        var s = Person("母", pc, sato, HahaModel, 1.05f, File.Exists(HahaModel) ? null : Dyes("藤鼠", (.52f, .46f, .60f), (.34f, .30f, .42f), true, "haha"));
         if (File.Exists(HahaModel)) return s;
         foreach (var r in s.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m =>
         {
@@ -110,7 +110,41 @@ public static partial class SceneBuilder
         return s;
     }
 
-    static Sister Hiwa(PlayerController pc, Village sato) => Person("ひわ", pc, sato, HiwaModel, .77f, Dyes("黄", (1.0f, .84f, .44f), (.96f, .80f, .42f), true, "hiwa"));
+    // VRM の中の画像は、圧縮されず、影用にもう1枚ずつ増える。隣に同じ名前の PNG があれば、圧縮したその1枚を日向と影の両方に使う
+    static void Lighten(GameObject body, string model)
+    {
+        var made = new Dictionary<Material, Material>();
+        string home = Path.GetDirectoryName(model).Replace('\\', '/') + "/";
+        Material Light(Material m)
+        {
+            if (!m || made.TryGetValue(m, out var done)) return m ? made[m] : m;
+            string name = m.GetTexture("_MainTex") ? m.GetTexture("_MainTex").name : "";   // 使い回した画像には、後ろに番号が付く
+            string png = Directory.GetFiles(home, "*.png").Select(f => f.Replace('\\', '/')).FirstOrDefault(f => name.StartsWith(Path.GetFileNameWithoutExtension(f)));
+            if (png == null) return made[m] = m;
+            var im = (TextureImporter)AssetImporter.GetAtPath(png);
+            if (im.textureCompression != TextureImporterCompression.CompressedHQ || im.maxTextureSize != 2048)
+            {
+                im.maxTextureSize = 2048;
+                im.textureCompression = TextureImporterCompression.CompressedHQ;
+                im.alphaSource = TextureImporterAlphaSource.None;
+                im.wrapMode = TextureWrapMode.Clamp;
+                im.anisoLevel = 4;
+                im.SaveAndReimport();
+            }
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(png);
+            var copy = new Material(m) { name = m.name + "_light" };
+            copy.SetTexture("_MainTex", t);
+            copy.SetTexture("_ShadeTex", t);
+            string at = home + copy.name + ".mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(at) is Material old) { EditorUtility.CopySerialized(copy, old); copy = old; }
+            else AssetDatabase.CreateAsset(copy, at);
+            return made[m] = copy;
+        }
+        foreach (var r in body.GetComponentsInChildren<Renderer>(true)) r.sharedMaterials = r.sharedMaterials.Select(Light).ToArray();
+        if (made.Values.Any(m => m && m.mainTexture && AssetDatabase.GetAssetPath(m.mainTexture) == model)) throw new Exception(model + " の中の画像が残っています");
+    }
+
+    static Sister Hiwa(PlayerController pc, Village sato) => Person("ひわ", pc, sato, HiwaModel, .77f, File.Exists(HiwaModel) ? null : Dyes("黄", (1.0f, .84f, .44f), (.96f, .80f, .42f), true, "hiwa"));
 
     static Sister Person(string name, PlayerController pc, Village sato, string model, float tall, Prologue.Dye[] dye)
     {
@@ -124,16 +158,24 @@ public static partial class SceneBuilder
         float High(Animator a) => a.GetBoneTransform(HumanBodyBones.Head).position.y - a.transform.position.y;
         if (File.Exists(model))
         {
-            body = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(model));
+            body = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(model) ?? throw new Exception(model + " を読めません"));
             var a = body.GetComponent<Animator>();
             a.runtimeAnimatorController = moves;
             a.applyRootMotion = false;
             s.tall = High(a) / High(pc.GetComponent<Animator>());
+            s.vrm = body.GetComponent<Vrm10Instance>();
+            Lighten(body, model);
+            // 頭身がつぐみと違うので、正座したときの頭の高さは、仮に座らせて測る
+            var trial = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(model));
+            moves.animationClips.First(c => c.name == "sit").SampleAnimation(trial, .3f);
+            s.sitEye = High(trial.GetComponent<Animator>());
+            UnityEngine.Object.DestroyImmediate(trial);
+            Debug.Log($"SAKURA {name}の背 {s.tall:F2} 正座の目 {s.sitEye:F2} (代役なら {(1.36f - PlayerAnimation.SitDrop) * s.tall:F2})");
         }
         else
         {
-            body = Double("代役", moves);
-            foreach (var r in Sets(body)[0].skins) UnityEngine.Object.DestroyImmediate(r.gameObject);
+            body = Double("代役", moves, StandIn);
+            foreach (var r in Sets(body, 1)[0].skins) UnityEngine.Object.DestroyImmediate(r.gameObject);
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => dye.FirstOrDefault(d => d.from == m)?.to ?? m).ToArray();
             body.transform.localScale = Vector3.one * s.tall;
         }
@@ -148,10 +190,45 @@ public static partial class SceneBuilder
         return s;
     }
 
+    // つぐみの羽織と袴を、藍に染めた材質。赤と金の飾りは残し、背の花びらは消す
+    static Prologue.Dye[] Indigo()
+    {
+        var used = Dress(Outfits[FirstOutfit]);
+        var from = used.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m).Distinct().ToDictionary(m => m.name);
+        UnityEngine.Object.DestroyImmediate(used);
+        var cloth = from["vrm_cloth"];
+        var t = new Texture2D(2, 2, TextureFormat.RGB24, false);
+        t.LoadImage(File.ReadAllBytes("Assets/Tsugumi/tsugumi_fuku.jpg"));
+        var px = t.GetPixels32();
+        for (int i = 0; i < px.Length; i++)
+        {
+            float r = px[i].r / 255f, g = px[i].g / 255f, b = px[i].b / 255f, l = r * .3f + g * .5f + b * .2f;
+            float ornament = Mathf.InverseLerp(.16f, .30f, r - b) + Mathf.InverseLerp(.20f, .34f, r - g);   // 金と赤
+            float k = Mathf.Clamp01(1 - ornament) * Mathf.InverseLerp(.42f, .62f, l);                        // 明るい布だけ
+            var to = new Color(.17f, .22f, .46f) * (.35f + l * .95f);
+            px[i] = new Color(Mathf.Lerp(r, to.r, k), Mathf.Lerp(g, to.g, k), Mathf.Lerp(b, to.b, k));
+        }
+        t.SetPixels32(px);
+        string file = G + "Textures/kimono_tsugumi.jpg";
+        byte[] jpg = t.EncodeToJPG(90);
+        UnityEngine.Object.DestroyImmediate(t);
+        if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(jpg)) { File.WriteAllBytes(file, jpg); AssetDatabase.ImportAsset(file); }
+        var im = (TextureImporter)AssetImporter.GetAtPath(file);
+        if (im.maxTextureSize != 2048 || im.wrapMode != TextureWrapMode.Clamp) { im.maxTextureSize = 2048; im.wrapMode = TextureWrapMode.Clamp; im.anisoLevel = 4; im.SaveAndReimport(); }
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(file);
+        var dyed = new Material(cloth) { name = "着物_藍" };
+        dyed.SetTexture("_MainTex", tex);
+        if (dyed.HasProperty("_ShadeTex")) dyed.SetTexture("_ShadeTex", tex);
+        string at = G + "Materials/kimono_tsugumi.mat";
+        AssetDatabase.DeleteAsset(at);
+        AssetDatabase.CreateAsset(dyed, at);
+        return new[] { new Prologue.Dye { from = cloth, to = dyed }, new Prologue.Dye { from = from["vrm_petal"], to = Mat("none", "None") } };
+    }
+
     // 和装の布を染め直した材質。上の布と帯の色を替え、背の水鏡と光る飾りは消す。whole なら袴も同じ色に
     static Prologue.Dye[] Dyes(string name, (float r, float g, float b) cloth, (float r, float g, float b) other, bool whole, string file_)
     {
-        var look = AssetDatabase.LoadAssetAtPath<GameObject>(Outfits[1]);
+        var look = AssetDatabase.LoadAssetAtPath<GameObject>(StandIn[1]);
         var used = look.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Distinct().ToArray();
         var list = new List<Prologue.Dye>();
         foreach (var m in used)

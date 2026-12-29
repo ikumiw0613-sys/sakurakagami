@@ -10,6 +10,7 @@ using UnityEngine.UI;
 /// </summary>
 public class Story : MonoBehaviour
 {
+    const int Hiwa = 3;   // make_story.py の WHO の並び
     public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell, House, Basin, Tree, Mino, Uro, Mame, Rope, Hide, Fallen, Shore, Above, Room, Hearth, Mother, Bed, Asleep, Hush, Stairs, Bell, Canopy, Bowl, Kin, Mirror, Gaze, Bare, Overlap, Beside, Toy, Blade, Catch, Tremble, Dropped, Image, Hand, Rising }
     [Serializable] public class Strip { public int x, y, width; }
     [Serializable] public class Line : Strip { public string scene; public int who, face, shot, letters; }
@@ -295,6 +296,8 @@ public class Story : MonoBehaviour
         if (black < .5f) shown += dt * Speed;
         bool full = shown >= line.letters;
         if (line.who == 0 && !full && black < .5f) player.Face.Speak();
+        if (line.who == Hiwa && !full && black < .5f) prologue.sister.Speak();
+        if (line.who == Mother && !full && black < .5f) prologue.mother.Speak();
         folk.Act(Scene, (Shot)line.shot, line.who, !full && black < .5f);
         group.alpha = Mathf.MoveTowards(group.alpha, black < .6f ? 1 : 0, dt * 6);
         Draw(line, full);
@@ -420,6 +423,7 @@ public class Story : MonoBehaviour
                 way.y = 0;
                 way = way.sqrMagnitude < .01f ? f : way.normalized;
                 if (player.State == PlayerAnimation.Lie) { View(atori.Eye + way * .55f + Vector3.Cross(Vector3.up, way) * .85f + Vector3.up * .38f, atori.Eye, 34); break; }   // 寝ているつぐみの袖ごしにならない所
+                if (player.State == PlayerAnimation.Sit) { View(atori.Eye + way * (.66f - slow * .02f) + Vector3.Cross(Vector3.up, way) * .74f + Vector3.up * .16f, atori.Eye - Vector3.up * .03f, 32); break; }   // 座ったつぐみの長い袖も同じ
                 View(atori.Eye + way * (.95f - slow * .02f) + Vector3.Cross(Vector3.up, way) * .42f + Vector3.up * .16f, atori.Eye - Vector3.up * .03f, 32);
                 break;
             case Shot.Double:

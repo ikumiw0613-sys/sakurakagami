@@ -136,7 +136,9 @@ public class MirrorImage : MonoBehaviour
         stage = Stage.Strike;
         Aim(999);
         var c = cuts[i].cut;
-        lunge = Mathf.Clamp(Distance() - Gap, 0, c.lunge + 1) / Mathf.Max(.02f, c.to - c.from * .5f);
+        float go = Mathf.Clamp(Distance() - Gap, 0, c.lunge + 1);
+        animator.SetFloat(PlayerAnimation.Lunge, Mathf.Clamp01(go / c.lunge));
+        lunge = go / Mathf.Max(.02f, c.to - c.from * .5f);
         animator.CrossFadeInFixedTime(c.state, .04f, 0, 0);
     }
 

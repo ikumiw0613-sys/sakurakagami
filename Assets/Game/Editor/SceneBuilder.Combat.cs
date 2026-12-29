@@ -191,7 +191,7 @@ public static partial class SceneBuilder
     }
 
     // つぐみと同じ体と動きを持つ、もう一人。揺れものや表情の部品は外す
-    static GameObject Double(string name, RuntimeAnimatorController moves)
+    static GameObject Double(string name, RuntimeAnimatorController moves, string[] outfits = null)
     {
         var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tsugumi/tsugumi.vrm"));
         PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
@@ -203,7 +203,7 @@ public static partial class SceneBuilder
         a.runtimeAnimatorController = moves;
         a.applyRootMotion = false;
         a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        Layer(g);
+        Layer(g, outfits ?? Outfits);
         return g;
     }
 
@@ -219,7 +219,7 @@ public static partial class SceneBuilder
             r.sharedMaterials = r.sharedMaterials.Select(_ => ghost).ToArray();
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        s.outfits = Sets(g);
+        s.outfits = Sets(g, Outfits.Length);
         s.skins = s.outfits[0].skins;
         return s;
     }
