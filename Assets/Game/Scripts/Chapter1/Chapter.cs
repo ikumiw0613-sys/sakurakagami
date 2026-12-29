@@ -39,7 +39,7 @@ public partial class Chapter : MonoBehaviour
     public Texture2D branch;          // 手水鉢に映っていた、花のない枝
     public Texture2D keyHerb, keyLight, keyPick, keyGive, keyQuell;
 
-    const float Near = 1.9f, Greet = 4.2f, Quell = 1.9f, RiseTake = 3.4f, GreatHigh = 2.05f, GreatDeep = -2.9f, BreakTime = 3.6f, GlanceTime = 4.4f, LeaveTime = 9.5f, KneelFar = .72f;
+    const float Near = 1.9f, Greet = 4.2f, Quell = 1.9f, RiseTake = 3.4f, GreatHigh = 2.05f, GreatDeep = -2.9f, BreakTime = 3.6f, GlanceTime = 4.4f, LeaveTime = 9.5f, KneelFar = .72f, LostWait = 12, LastWait = 5, ToyShown = 1.15f;
 
     public Step Now { get; private set; }
     /// <summary>狐火の道が、まだ灯っていないか</summary>
@@ -234,7 +234,9 @@ public partial class Chapter : MonoBehaviour
         hud.PromptKey = null;
         nag += Time.deltaTime;
         Vector3? next = null;   // まだ済んでいない、いちばん近いもの
-        void Want(Vector3 at) { if (!next.HasValue || Far(P, at) < Far(P, next.Value)) next = at; }
+        string about = null;
+        int left = 0;
+        void Want(Vector3 at, string note) { left++; if (!next.HasValue || Far(P, at) < Far(P, next.Value)) { next = at; about = note; } }
         bool Ask(Vector3 at, float high, Texture2D key, float reach = Near)
         {
             if (Far(P, at) > reach || hud.PromptAt.HasValue) return false;
@@ -243,6 +245,7 @@ public partial class Chapter : MonoBehaviour
             if (!player.Controls.Touched) return false;
             hud.PromptAt = null;
             nag = 0;
+            atori.Ahead = null;
             return true;
         }
         if (Herbs == herbs.Length && story.Pending("herb") && Ask(folk.uro.transform.position, 1.5f, keyGive)) { Stand(folk.stand, folk.uro.transform.position); story.Tell("herb"); return; }
@@ -250,7 +253,7 @@ public partial class Chapter : MonoBehaviour
         foreach (var h in herbs)
         {
             if (!h.gameObject.activeSelf) continue;
-            Want(h.position);
+            Want(h.position, "note_seek_herb");
             if (!Ask(h.position, .75f, keyHerb)) continue;
             h.gameObject.SetActive(false);
             CombatFx.Petals(h.position + Vector3.up * .3f, Vector3.up, 10, 1.4f);
@@ -259,21 +262,21 @@ public partial class Chapter : MonoBehaviour
         }
         if (!HasToy)
         {
-            Want(toy.position);
+            Want(toy.position, "note_seek_toy");
             if (Ask(toy.position, .6f, keyPick)) { HasToy = true; toy.gameObject.SetActive(false); CombatSound.Play("garden_wood", .6f); story.Note("note_toy"); }
         }
         for (int i = 0; i < lanterns.Length; i++)
         {
             if (dark[i].w <= 0) continue;
-            Want(lanterns[i].position);
+            Want(lanterns[i].position, "note_seek_lamp");
             if (!Ask(lanterns[i].position, 1.9f, keyLight, 2.3f)) continue;
             Lamp(i, true);
             CombatFx.Flash(lanterns[i].position + Vector3.up * 1.9f, 2.2f);
             CombatSound.Play("garden_lamp", .8f);
             story.Note("note_lamp" + ++Lamps);
         }
-        if (Herbs == herbs.Length && story.Pending("herb")) Want(folk.uro.transform.position);
-        if (HasToy && story.Pending("toy")) Want(folk.mino.transform.position);
+        if (Herbs == herbs.Length && story.Pending("herb")) Want(folk.uro.transform.position, "note_herb3");
+        if (HasToy && story.Pending("toy")) Want(folk.mino.transform.position, "note_toy");
         if (!next.HasValue)
         {
             Scout.Loiter();
@@ -281,9 +284,8 @@ public partial class Chapter : MonoBehaviour
             Go(Step.Edge, "note_edge");
             return;
         }
-        // 迷っていたら、アトリが先に飛んで教える
-        if (nag > 24) { nag = -8; atori.Ahead = next; story.Note("note_errand"); atori.Ring(.7f); }
-        if (atori.Ahead.HasValue && Far(P, atori.Ahead.Value) < 3) atori.Ahead = null;
+        // 迷っていたら、アトリが先に飛んで教える。最後の一つなら、すぐに向かう。着いたら、済むまでその上を飛んでいる
+        if (nag > (left == 1 ? LastWait : LostWait)) { nag = -LostWait; atori.Ahead = next; story.Note(about); atori.Ring(.7f); }
     }
 
     void Face(Vector3 at) => player.transform.rotation = Quaternion.LookRotation(Flat(at - P));
@@ -689,6 +691,7 @@ public partial class Chapter : MonoBehaviour
         toy.gameObject.SetActive(true);
         var m = folk.mino.transform;
         m.rotation = Quaternion.LookRotation(Flat(P - m.position));
+        toy.localScale = Vector3.one * ToyShown;   // 境内では、見つけやすいように大きめに置いてある
         toy.SetPositionAndRotation(m.TransformPoint(0, .46f, .52f), m.rotation);
     }
 
@@ -723,7 +726,7 @@ public partial class Chapter : MonoBehaviour
             if (Now == Step.Errand)
             {
                 foreach (var h in herbs) if (h.gameObject.activeSelf && Random.value < .5f) CombatFx.Mote(h.position + Random.insideUnitSphere * .25f + Vector3.up * .3f);
-                if (!HasToy && Random.value < .6f) CombatFx.Mote(toy.position + Random.insideUnitSphere * .2f + Vector3.up * .2f);
+                if (!HasToy) CombatFx.Beacon(toy.position);
             }
             if (fallen.gameObject.activeSelf && (!dropped || spin >= 1)) CombatFx.Mote(fallen.position + fallen.forward * Random.Range(0, .8f) + Vector3.up * .05f);
             if (story.Talking && story.Scene == "blade" && player.Combat.HasSword) CombatFx.Mote(player.Combat.Sword.Middle);

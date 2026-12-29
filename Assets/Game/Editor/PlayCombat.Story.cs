@@ -99,6 +99,41 @@ public static partial class PlayCombat
         foreach (var w in Press()) yield return w;
     }
 
+    // 玩具だけが残ったとき、アトリの飛ぶ方へ歩くだけで見つかる。瞬間移動は使わない
+    static IEnumerable<int> Track()
+    {
+        int n = 0;
+        foreach (var from in new[] { new Vector3(6, .05f, 4.5f), new Vector3(13, .05f, 1.5f) })
+        {
+            p.Motor.Warp(Tome.toy.position + from);
+            p.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0, 14, 0) * new Vector3(-from.x, 0, -from.z));
+            p.View.Behind();
+            yield return 60;
+            Shot("story_beacon" + n++);
+        }
+        p.Motor.Warp(People.stand + Vector3.up * .05f);
+        n = 0;
+        for (; n < 600 && !Tome.atori.Ahead.HasValue; n++) yield return 1;
+        Check("最後の一つなら、アトリがすぐに案内する", Tome.atori.Ahead.HasValue && Away(Tome.atori.Ahead.Value, Tome.toy.position) < .1f, $"{n / 60f:F1}秒");
+        yield return 60;
+        for (n = 0; n < 1800 && !duel.hud.PromptAt.HasValue; n++)
+        {
+            var d = Tome.atori.transform.position - P; d.y = 0;
+            p.View.yaw = Mathf.LerpAngle(p.View.yaw, Quaternion.LookRotation(d).eulerAngles.y, .06f);
+            var m = Quaternion.Euler(0, -p.View.Heading, 0) * d.normalized;
+            p.Controls.script.move = new Vector2(m.x, m.z);
+            if (n % 120 == 60) Shot("story_track" + n / 120);
+            yield return 1;
+        }
+        p.Controls.script.move = Vector2.zero;
+        yield return 40;
+        Shot("story_toyfound");
+        Check("アトリについていくと、玩具が見つかる", duel.hud.PromptAt.HasValue && Away(P, Tome.toy.position) < 2, $"{n / 60f:F1}秒 {P}");
+        Check("玩具の上で、アトリが待っている", Away(Tome.atori.transform.position, Tome.toy.position) < .8f, $"{Away(Tome.atori.transform.position, Tome.toy.position):F2}");
+        foreach (var w in Press()) yield return w;
+        Check("玩具を拾うと、案内が終わる", Tome.HasToy && !Tome.atori.Ahead.HasValue, "");
+    }
+
     // 目覚めから、狐火の道が灯るまで
     static IEnumerable<int> Early(bool read)
     {
@@ -129,9 +164,9 @@ public static partial class PlayCombat
         yield return 30;
         Shot("story_lamplit");
         Check("薬草と灯籠を数えている", Tome.Herbs == 3 && Tome.Lamps == 3 && !Tome.lampLooks.Any(r => r.sharedMaterials.Contains(Tome.lampOut)), $"{Tome.Herbs} {Tome.Lamps}");
-        foreach (var w in Reach(Tome.toy.position, "story_toyfound")) yield return w;
         foreach (var w in Reach(People.uro.transform.position)) yield return w;
         foreach (var w in Scene("herb", read)) yield return w;
+        foreach (var w in Track()) yield return w;
         foreach (var w in Reach(People.mino.transform.position)) yield return w;
         foreach (var w in Scene("toy", read)) yield return w;
         yield return 5;

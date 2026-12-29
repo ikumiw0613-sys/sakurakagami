@@ -36,7 +36,7 @@ public static partial class SceneBuilder
 
         // お願いの品
         c.herbs = new[] { new Vector3(12.4f, 0, -7.4f), new Vector3(-15.5f, 0, -13.2f), new Vector3(-1.6f, 0, -20.5f) }.Select((at, i) => Put("herb", at, i * 70, 1.35f, home).transform).ToArray();
-        c.toy = Put("toy_fox", new Vector3(-23.6f, 0, -12.9f), 130, 1.15f, home).transform;
+        c.toy = Put("toy_fox", new Vector3(-23.6f, 0, -12.9f), 130, 2.0f, home).transform;
         var glow = mats["glow"];
         var lamps = pc.GetComponent<PlayerEffects>().lamps;
         c.lanterns = new[] { new Vector3(-19, 0, -9), new Vector3(-7, 0, -16), new Vector3(8, 0, -14) }.Select(at => lamps.OrderBy(l => new Vector2(l.position.x - at.x, l.position.z - at.z).sqrMagnitude).First()).ToArray();
