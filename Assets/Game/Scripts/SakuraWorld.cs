@@ -38,10 +38,56 @@ public class SakuraWorld : MonoBehaviour
     {
         float t = Application.isPlaying ? Time.time : 3; float g = windPower * (.65f + .35f * Mathf.Sin(t * .31f) + .25f * Mathf.Max(0, Mathf.Sin(t * .83f + 1))); Wind = windDir.normalized * g;
         Shader.SetGlobalFloat("_SkFall", fall); Shader.SetGlobalFloat("_SkDark", dark); Shader.SetGlobalFloat("_SkStill", Still); Shader.SetGlobalTexture("_SkNoise", noise); Shader.SetGlobalTexture("_SkLamp", lampMap); Shader.SetGlobalVector("_SkLampRect", lampRect); Shader.SetGlobalVector("_SkWind", windDir.normalized * windPower);
-        Shader.SetGlobalVector("_SkFogA", Color.Lerp(Place != null ? Place.fogAway : fogAway, darkFogAway, dark)); Shader.SetGlobalVector("_SkFogB", Color.Lerp(Place != null ? Place.fogToward : fogToward, darkFogToward, dark)); Shader.SetGlobalVector("_SkFogP", Place != null ? new Vector4(Place.density, Place.low, Place.height, Place.start) : new Vector4(fogDensity, fogLow, fogHeight, fogStart)); var bloom = new Color(.13f, .07f, .10f, 0) * Blossom; Shader.SetGlobalVector("_SkSky", Color.Lerp((Place != null ? Place.sky : sky) + bloom, darkSky, dark)); Shader.SetGlobalVector("_SkGround", Color.Lerp((Place != null ? Place.ground : ground) + bloom, darkGround, dark)); Shader.SetGlobalVector("_SkLampColor", Place != null ? Color.black : Color.Lerp(lamp, darkLamp, dark)); Shader.SetGlobalVector("_SkFireColor", Place?.glow?.Length > 0 ? Place.fire : fire); Shader.SetGlobalVector("_SkFill", Color.Lerp(Place != null ? Place.fill : fill, darkFill, dark));
+        Shader.SetGlobalVector("_SkFogA", Color.Lerp(Place != null ? Place.fogAway : fogAway, darkFogAway, dark)); Shader.SetGlobalVector("_SkFogB", Color.Lerp(Place != null ? Place.fogToward : fogToward, darkFogToward, dark)); Shader.SetGlobalVector("_SkFogP", Place != null ? new Vector4(Place.density, Place.low, Place.height, Place.start) : new Vector4(fogDensity, fogLow, fogHeight, fogStart));
+        var bloom = new Color(.13f, .07f, .10f, 0) * Blossom;
+        var curSky = Color.Lerp((Place != null ? Place.sky : sky) + bloom, darkSky, dark);
+        var curGround = Color.Lerp((Place != null ? Place.ground : ground) + bloom, darkGround, dark);
+        var curFill = Color.Lerp(Place != null ? Place.fill : fill, darkFill, dark);
+        Shader.SetGlobalVector("_SkSky", curSky); Shader.SetGlobalVector("_SkGround", curGround); Shader.SetGlobalVector("_SkLampColor", Place != null ? Color.black : Color.Lerp(lamp, darkLamp, dark)); Shader.SetGlobalVector("_SkFireColor", Place?.glow?.Length > 0 ? Place.fire : fire); Shader.SetGlobalVector("_SkFill", curFill);
+        if (Application.isPlaying)
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = curSky * .72f;
+            RenderSettings.ambientEquatorColor = Color.Lerp(curSky, curFill, .55f) * .62f;
+            RenderSettings.ambientGroundColor = curGround * .78f;
+        }
         Shader.SetGlobalVectorArray("_SkCalm", calmLine); Shader.SetGlobalVectorArray("_SkCalmP", calmPower); Shader.SetGlobalVector("_SkLampOn", lampMapB ? GardenLight : Vector4.zero); if (lampMapB) Shader.SetGlobalTexture("_SkLampB", lampMapB);
         for (int i = 0; i < 8; i++) f[i] = fires != null && i < fires.Length && fires[i] ? new Vector4(fires[i].position.x, fires[i].position.y + .35f, fires[i].position.z, firePower[i] * (.85f + .15f * Mathf.Sin(t * 5 + i * 2))) : Vector4.zero;
         if (Place?.glow?.Length > 0) for (int i = 0; i < 8; i++) { f[i] = i < Place.glow.Length ? Place.glow[i] : Vector4.zero; f[i].w *= .92f + .05f * Mathf.Sin(t * 9 + i) + .03f * Mathf.Sin(t * 23); }   // 囲炉裏のゆらぎ
         Shader.SetGlobalVectorArray("_SkFire", f); Shader.SetGlobalVectorArray("_SkRipple", ripples); if (player) Shader.SetGlobalVector("_SkPlayer", player.position); var c = Camera.main; if (c) Shader.SetGlobalVector("_SkCam", c.transform.position);
+        if (Application.isPlaying) PlayerVisuals.SyncAll();
+    }
+
+    /// <summary>指定位置での狐火・囲炉裏・灯籠の照り返し色と強さ(0〜1)を返す(VRM キャラクターのリム同期用)</summary>
+    public void SampleLocalGlow(Vector3 at, out Color color, out float strength)
+    {
+        Color acc = Color.black;
+        float total = 0;
+        var fireCol = Place?.glow?.Length > 0 ? Place.fire : fire;
+        for (int i = 0; i < f.Length; i++)
+        {
+            float pw = f[i].w;
+            if (pw <= .001f) continue;
+            var d = new Vector3(f[i].x - at.x, f[i].y - (at.y + .9f), f[i].z - at.z);
+            float w = pw / (1 + d.sqrMagnitude * .28f);
+            if (w < .03f) continue;
+            acc += fireCol * w;
+            total += w;
+        }
+        if (lampLight && lampLight.enabled && lampLight.intensity > .05f)
+        {
+            var d = lampLight.transform.position - (at + Vector3.up * .9f);
+            float r = Mathf.Max(lampLight.range, 1f);
+            float k = Mathf.Clamp01(1 - d.magnitude / r);
+            float w = k * k * Mathf.Clamp01(lampLight.intensity / 3f) * .85f;
+            if (w > .02f) { acc += lampLight.color * w; total += w; }
+        }
+        if (total > .001f)
+        {
+            color = acc / total;
+            color.a = 1;
+            strength = Mathf.Clamp01(total * .65f);
+        }
+        else { color = Color.black; strength = 0; }
     }
 }
