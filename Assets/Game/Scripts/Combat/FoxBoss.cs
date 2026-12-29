@@ -104,6 +104,21 @@ public partial class FoxBoss : Foe
         think = ReadyWait;
     }
 
+    /// <summary>体力がこれより減らない(刀を弾く場面まで)</summary>
+    public float Floor { get; set; }
+    /// <summary>光になって消えていく途中か、消えたあとか</summary>
+    public bool Fading => leaving || vanished;
+
+    /// <summary>戦いの途中で、その場に立ったまま話を始める</summary>
+    public void Halt()
+    {
+        FoxFire.ClearAll();
+        velocity = Vector3.zero;
+        Go(Act.Stalk);
+    }
+    /// <summary>話のあと、また動き出す</summary>
+    public void Resume() => think = 1.8f;
+
     // ---- 当たり ----
     /// <summary>体の表面でいちばん近いところ(高さは無視)</summary>
     public override Vector3 Closest(Vector3 from)
@@ -122,7 +137,7 @@ public partial class FoxBoss : Foe
     {
         if (!Lockable || held || player.Combat.Health.Dead) return false;   // 断妖を受けている間と、つぐみが倒れたあとは、ほかの攻撃で決着しない
         bool broken = Broken;
-        Health = Mathf.Max(0, Health - d.amount * (broken ? brokenBonus : 1));
+        Health = Mathf.Max(Floor, Health - d.amount * (broken ? brokenBonus : 1));
         flash = 1;
         Struck?.Invoke();
         if (!Second && Health <= maxHealth / 2)
@@ -281,6 +296,7 @@ public partial class FoxBoss : Foe
         float far = d.magnitude, angle = Vector3.Angle(Forward, d);
         Turn(d, 105 * dt);
         rig.bodyOffset = new Vector3(0, -.18f, 0);
+        if (Hushed) return Vector3.zero;
         think -= dt;
         if (think <= 0 && !Passive && player.Combat && !player.Combat.Health.Dead && (angle < 40 || Order.HasValue)) Choose(far);
         else if (think <= 0 && !Passive && angle > 95 && sinceHop > 0) HopAway();
@@ -520,7 +536,7 @@ public partial class FoxBoss : Foe
     /// <summary>倒れた体を、頭から光の粒にほどく。0 なら、すぐに消す</summary>
     public void Vanish(float take)
     {
-        if (Now != Act.Beaten || Hidden) return;
+        if (Now != Act.Beaten || Hidden || leaving && take > 0) return;
         if (take <= 0) { Gone(); return; }
         leaving = vanished = true;
         leave = 0;

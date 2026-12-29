@@ -4,10 +4,10 @@ using UnityEngine.UI;
 /// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
 public class CombatHud : MonoBehaviour
 {
-    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue }
+    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue, Gift }
     public PlayerController player;
     public FoxBoss fox;
-    public KoyoPack pack;
+    public KoyoPack pack, stray;
     public Texture2D petal, foxName, danger, retry, rematch, keyFlip, keyExecute, keyOugi;
     public Texture2D[] words;   // Word の順
 
@@ -16,6 +16,11 @@ public class CombatHud : MonoBehaviour
     public Texture2D keyTouch;
     /// <summary>「調べる」の代わりに出す案内(なければ null)</summary>
     public Texture2D PromptKey { get; set; }
+
+    /// <summary>「調べる」を押し続けた割合。0 なら出さない</summary>
+    public float PromptFill { get; set; }
+    Bar fill;
+    Koyo[] heads;
 
     static CombatHud I;
     static readonly Color Rose = new Color(1, .56f, .72f), Cyan = new Color(.45f, .85f, 1), Dark = new Color(.03f, .04f, .14f, .62f), Pale = new Color(1, .95f, .98f);
@@ -70,7 +75,12 @@ public class CombatHud : MonoBehaviour
         posture = MakeBar("霊障", new Vector2(.5f, 1), new Vector2(0, -95), 560, 5, Cyan, true);
         Picture("花", life.group.transform, petal, new Vector2(0, .5f), new Vector2(-20, 0), 34, Pale);
         Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
-        small = new (Bar, Bar)[pack.members.Length];
+        heads = new Koyo[pack.members.Length + stray.members.Length];
+        pack.members.CopyTo(heads, 0);
+        stray.members.CopyTo(heads, pack.members.Length);
+        fill = MakeBar("押し続けた割合", new Vector2(.5f, .5f), Vector2.zero, 220, 6, Cyan, false);
+        fill.back.pivot = new Vector2(.5f, .5f);
+        small = new (Bar, Bar)[heads.Length];
         for (int i = 0; i < small.Length; i++) small[i] = (MakeBar("小妖の体力", new Vector2(.5f, .5f), Vector2.zero, 96, 5, Rose, true), MakeBar("小妖の霊障", new Vector2(.5f, .5f), Vector2.zero, 72, 3, Cyan, true));
         mark = Picture("印", front, petal, new Vector2(.5f, .5f), Vector2.zero, 26, Rose);
         warn = Picture("危", front, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
@@ -179,10 +189,10 @@ public class CombatHud : MonoBehaviour
         if (!I) return;
         I.current = w;
         I.wordTime = 0;
-        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue;
+        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue || w == Word.Gift;
         bool grand = w == Word.Ougi || w == Word.Unmask;
         I.wordLength = card ? 4 : big ? 4.5f : grand ? 2.0f : 1.0f;
-        Fit(I.word, I.words[(int)w], big ? 190 : card ? 128 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
+        Fit(I.word, I.words[(int)w], big ? 190 : w == Word.Gift ? 92 : card ? 128 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
         I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : card ? 60 : grand ? -250 : -205);
     }
 
@@ -215,6 +225,9 @@ public class CombatHud : MonoBehaviour
         var key = PromptKey ? PromptKey : keyTouch;
         if (prompt.texture != key) Fit(prompt, key, 46);
         Place(prompt, PromptAt.HasValue && !Hidden, PromptAt ?? Vector3.zero, 0);
+        bool pressing = PromptFill > 0 && PromptAt.HasValue && !Hidden && Spot(PromptAt.Value, out var under);
+        fill.group.alpha = pressing ? 1 : 0;
+        if (pressing) { Spot(PromptAt.Value, out under); Set(fill, PromptFill, dt, false); fill.back.anchoredPosition = under + Vector2.down * 40; }
         wordTime += dt;
         float a = Mathf.Clamp01(wordTime * 9) * Mathf.Clamp01((wordLength - wordTime) * (wordLength > 2 ? 1.2f : 3));
         word.color = new Color(Pale.r, Pale.g, Pale.b, a);
@@ -230,7 +243,7 @@ public class CombatHud : MonoBehaviour
     {
         for (int i = 0; i < small.Length; i++)
         {
-            var k = pack.members[i];
+            var k = heads[i];
             var (hp, stance) = small[i];
             bool on = Spot(k.transform.position + Vector3.up * 1.78f, out var at) && k.Lockable && !Hidden;
             hp.group.alpha = stance.group.alpha = on ? 1 : 0;

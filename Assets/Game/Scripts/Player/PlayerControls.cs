@@ -9,8 +9,10 @@ public struct PlayerCommands
     public bool dash, slow, jump, wave;
     /// <summary>剣戟: 押した瞬間のもの(attack, guard, step, lockOn, sheathe)と、押し続けているか</summary>
     public bool attack, attackHeld, guard, guardHeld, step, lockOn, sheathe;
-    /// <summary>鏡転(F)、断妖(E)、奥義(Q)</summary>
-    public bool flip, finish, ultimate;
+    /// <summary>鏡影(G)、鏡転(F)、断妖(E)、奥義(Q)</summary>
+    public bool anchor, flip, finish, ultimate;
+    /// <summary>E を押し続けているか(鏡を鎮める)</summary>
+    public bool finishHeld;
     /// <summary>選ばれている表情(-1 はなし)</summary>
     public int face;
 }
@@ -25,6 +27,10 @@ public class PlayerControls : MonoBehaviour
     public bool Peaceful { get; set; }
     /// <summary>このフレームに「調べる」が押されたか(Peaceful のときだけ)</summary>
     public bool Touched { get; private set; }
+    /// <summary>「調べる」を押し続けているか</summary>
+    public bool Holding { get; private set; }
+    /// <summary>その場から動けないようにする(鏡を鎮めているあいだ)</summary>
+    public bool Rooted { get; set; }
     int face = -1, muted = -9, mutedFace = -1, pad = -1;
     float rest;   // スティックがまん中にとどまった秒数
     const float Drift = .18f;   // これより小さい傾きは、軸のずれとみなす
@@ -42,10 +48,17 @@ public class PlayerControls : MonoBehaviour
         mutedFace = look;
     }
 
+    /// <summary>操作を受け付けないあいだ、世界の向き way へ歩かせる。Mute と同じフレームに、続けて呼ぶ</summary>
+    public void March(Vector3 way) { marched = Time.frameCount; march = way; }
+    int marched = -9;
+    Vector3 march;
+
     public PlayerCommands Read(GameSession session, float dt)
     {
         var c = Raw(session, dt);
         Touched = c.finish || Peaceful && c.attack;
+        Holding = c.finishHeld;
+        if (Rooted) { c.move = Vector2.zero; c.jump = c.wave = c.step = c.attack = c.attackHeld = c.guard = c.guardHeld = c.sheathe = c.anchor = c.flip = c.ultimate = false; }
         if (Peaceful) c.attack = c.attackHeld = c.guard = c.guardHeld = c.step = c.lockOn = c.sheathe = c.flip = c.finish = c.ultimate = false;
         return c;
     }
@@ -54,13 +67,18 @@ public class PlayerControls : MonoBehaviour
     {
         if (Muted)
         {
-            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.flip = script.finish = script.ultimate = false;
-            return new PlayerCommands { face = mutedFace };
+            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.anchor = script.flip = script.finish = script.ultimate = false;
+            var still = new PlayerCommands { face = mutedFace };
+            if (Time.frameCount - marched > 1) return still;
+            var w = Quaternion.Euler(0, -GetComponent<PlayerCamera>().Heading, 0) * march;
+            still.move = new Vector2(w.x, w.z);
+            still.slow = true;
+            return still;
         }
         if (scripted)
         {
             var s = script;
-            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.flip = script.finish = script.ultimate = false;
+            script.jump = script.wave = script.attack = script.guard = script.step = script.lockOn = script.sheathe = script.anchor = script.flip = script.finish = script.ultimate = false;
             return s;
         }
         var c = new PlayerCommands();
@@ -70,7 +88,7 @@ public class PlayerControls : MonoBehaviour
             ReadMouse(ref c, Mouse.current);
             if (session.Settling) c.look = Vector2.zero;
             ReadPad(ref c, Gamepad.current, dt);
-            if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = c.flip = c.finish = c.ultimate = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
+            if (session.JustBegan) c.jump = c.wave = c.attack = c.guard = c.step = c.lockOn = c.sheathe = c.anchor = c.flip = c.finish = c.ultimate = false;   // 始める・再開するために押したキーで跳んだり斬ったりしない
         }
         c.face = face;
         return c;
@@ -94,8 +112,10 @@ public class PlayerControls : MonoBehaviour
         c.guardHeld = k.kKey.isPressed;
         c.lockOn = k.tabKey.wasPressedThisFrame;
         c.sheathe = k.xKey.wasPressedThisFrame;
+        c.anchor = k.gKey.wasPressedThisFrame;
         c.flip = k.fKey.wasPressedThisFrame;
         c.finish = k.eKey.wasPressedThisFrame;
+        c.finishHeld = k.eKey.isPressed;
         c.ultimate = k.qKey.wasPressedThisFrame;
         if (k.digit0Key.wasPressedThisFrame) face = -1;
         for (int i = 0; i < PlayerFace.Presets.Length; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) face = i;
@@ -130,8 +150,10 @@ public class PlayerControls : MonoBehaviour
         c.guardHeld |= g.leftShoulder.isPressed;
         c.lockOn |= g.rightStickButton.wasPressedThisFrame;
         c.sheathe |= g.dpad.down.wasPressedThisFrame;
+        c.anchor |= g.dpad.up.wasPressedThisFrame;
         c.flip |= g.buttonEast.wasPressedThisFrame;
         c.finish |= g.buttonNorth.wasPressedThisFrame;
+        c.finishHeld |= g.buttonNorth.isPressed;
         c.ultimate |= g.leftTrigger.wasPressedThisFrame;
         c.jump |= g.buttonSouth.wasPressedThisFrame;
         if (r.magnitude > Drift) c.look += r.normalized * ((r.magnitude - Drift) / (1 - Drift) * 150 * dt);

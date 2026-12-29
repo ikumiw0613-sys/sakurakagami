@@ -139,6 +139,16 @@ public class CombatFx : MonoBehaviour
         if (I) Emit(I.ember, at, new Vector3(Random.Range(-.2f, .2f), Random.Range(.25f, .6f), Random.Range(-.2f, .2f)), Random.Range(.05f, .13f), Random.Range(1.6f, 3f), Color.Lerp(new Color(1, .55f, .75f), new Color(1, .85f, .55f), Random.value));
     }
 
+    /// <summary>遠くからでも目に留まる、立ちのぼる淡い光。くり返し呼ぶあいだ灯る</summary>
+    public static void Beacon(Vector3 at)
+    {
+        if (!I) return;
+        Emit(I.glow, at + Vector3.up * .25f, Vector3.up * .12f, 1.8f, .9f, new Color(.9f, .66f, .32f));
+        for (int i = 1; i < 6; i++) Emit(I.glow, at + Vector3.up * (.25f + i * .5f), Vector3.up * .3f, 1.1f - i * .1f, .9f, new Color(.9f, .66f, .32f) * (.75f - i * .1f));   // つぐみの背より高い光の柱
+        for (int i = 0; i < 2; i++)
+            Emit(I.ember, at + new Vector3(Random.Range(-.16f, .16f), Random.Range(.1f, .5f), Random.Range(-.16f, .16f)), Vector3.up * Random.Range(.7f, 1.2f), Random.Range(.08f, .17f), Random.Range(1.8f, 2.8f), Color.Lerp(new Color(1, .75f, .35f), new Color(1, .95f, .7f), Random.value));
+    }
+
     public static void FireBurst(Vector3 at)
     {
         if (!I) return;

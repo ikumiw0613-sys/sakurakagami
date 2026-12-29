@@ -21,6 +21,7 @@ public static partial class PlayCombat
         yield return 20;
         fox.Passive = true;
         var mirror = p.Combat.Mirror;
+        mirror.ReplayUnlocked = true;   // 解放後の再現攻撃どうしの組み合わせを検証する
 
         // 1. 鏡転の連打
         foreach (int count in new[] { 1, 2 })

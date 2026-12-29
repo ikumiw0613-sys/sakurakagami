@@ -13,3 +13,4 @@ make('execute', '断妖', 120, .25, 900); make('ougi', '千本夜桜', 170, .28,
 make('key_execute', 'E  断妖', 72, .10); make('key_ougi', 'Q  奥義', 52, .10); make('key_flip', 'F  鏡転', 52, .10)
 make('key_touch', 'E  しらべる', 52, .10); make('key_wave', 'R  手を振る', 52, .10); make('key_mirror', 'E  鏡に触れる', 52, .10); make('key_bell', 'E  鈴を見上げる', 52, .10); make('prologue', '序章　桜の下の約束', 130, .22, 700)
 make('chapter', '第一章　桜の社', 130, .22, 700); make('fin', '第一章　完', 130, .26, 700)
+make('key_herb', 'E  薬草を摘む', 52, .10); make('key_light', 'E  火を灯す', 52, .10); make('key_pick', 'E  拾う', 52, .10); make('key_give', 'E  渡す', 52, .10); make('key_quell', 'E 長押し  鏡を鎮める', 52, .10); make('gift', '新能力獲得　鏡影の任意設置', 110, .16, 700)

@@ -75,9 +75,9 @@ public static partial class SceneBuilder
         // 小妖: 狐火の道の上に、近づくまで隠れている
         var pack = new GameObject("KoyoPack").AddComponent<KoyoPack>();
         pack.player = pc;
-        pack.members = new[] { new Vector3(2.4f, 0, 3.0f), new Vector3(6.2f, 0, 5.8f), new Vector3(3.4f, 0, 8.6f) }.Select((at, i) =>
+        Koyo Masked(Vector3 at, string name)
         {
-            var (g, bones, skin) = Skinned("koyo", "小妖" + (i + 1), new Bounds(new Vector3(0, .9f, 0), new Vector3(3.2f, 2.8f, 3.2f)));
+            var (g, bones, skin) = Skinned("koyo", name, new Bounds(new Vector3(0, .9f, 0), new Vector3(3.2f, 2.8f, 3.2f)));
             g.transform.position = at;
             g.layer = FoeL;
             var c = g.AddComponent<CapsuleCollider>();
@@ -94,7 +94,15 @@ public static partial class SceneBuilder
             k.bare = boss.bare;
             k.firePrefab = boss.firePrefab;
             return k;
-        }).ToArray();
+        }
+        pack.members = new[] { new Vector3(2.4f, 0, 3.0f), new Vector3(6.2f, 0, 5.8f), new Vector3(3.4f, 0, 8.6f) }.Select((at, i) => Masked(at, "小妖" + (i + 1))).ToArray();
+        // 境内の外れの、一体だけの小妖。境内のどこまでも追ってくる
+        var stray = new GameObject("Stray").AddComponent<KoyoPack>();
+        stray.player = pc;
+        stray.arena = new Vector3(-3, 0, -14);
+        stray.arenaRadius = 31;
+        stray.beside = 4;
+        stray.members = new[] { Masked(new Vector3(21.5f, 0, -18.5f), "外れの小妖") };
 
         // エフェクト
         var fx = new GameObject("CombatFx").AddComponent<CombatFx>();
@@ -118,6 +126,7 @@ public static partial class SceneBuilder
         hud.player = pc;
         hud.fox = boss;
         hud.pack = pack;
+        hud.stray = stray;
         hud.petal = Tex("petal");
         hud.foxName = Tex("ui_fox");
         hud.danger = Tex("ui_danger");
@@ -127,11 +136,12 @@ public static partial class SceneBuilder
         hud.keyExecute = Tex("ui_key_execute");
         hud.keyOugi = Tex("ui_key_ougi");
         hud.keyTouch = Tex("ui_key_touch");
-        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin", "prologue" }.Select(n => Tex("ui_" + n)).ToArray();
+        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin", "prologue", "gift" }.Select(n => Tex("ui_" + n)).ToArray();
         var duel = new GameObject("Duel").AddComponent<Duel>();
         duel.player = pc;
         duel.fox = boss;
         duel.pack = pack;
+        duel.stray = stray;
         duel.hud = hud;
         duel.world = world;
         duel.path = path;
@@ -142,6 +152,7 @@ public static partial class SceneBuilder
         story.hud = hud;
         story.fox = boss;
         story.pack = pack;
+        story.stray = stray;
         story.water = water;
         story.letters = Tex("ui_story");
         story.petal = Tex("petal");
