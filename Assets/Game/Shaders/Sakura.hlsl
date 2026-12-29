@@ -41,14 +41,14 @@ float3 Air(float3 c, float3 p)
     float3 v = p - _WorldSpaceCameraPos; float d = length(v); float3 dir = v / d; float low = exp(-max(p.y, 0) * _SkFogP.z); float n = Noise(p.xz * .012 + _Time.y * .004).r;
     float f = 1 - exp(-max(d - _SkFogP.w, 0) * (1 + max(d - 70, 0) * .010) * _SkFogP.x * (.55 + low * _SkFogP.y * (.5 + n))); return lerp(c, FogColor(dir), saturate(f) * .96);
 }
-struct Toon { float3 albedo, n, p; float ao, rim, spec, soft; float3 shade; };
+struct Toon { float3 albedo, n, p; float ao, rim, spec, gloss, soft, nlJitter; float3 shade; };
 float3 ToonLight(Toon s, float2 suv)
 {
-    Light L = GetMainLight(TransformWorldToShadowCoord(s.p)); float3 V = normalize(_WorldSpaceCameraPos - s.p); float nl = dot(s.n, L.direction);
-    float sh = lerp(L.shadowAttenuation, 1, GetMainLightShadowFade(s.p)); float lit = smoothstep(-.06 - s.soft, .10 + s.soft, nl) * sh; float half2 = smoothstep(.35, .75, nl) * sh;
+    Light L = GetMainLight(TransformWorldToShadowCoord(s.p)); float3 V = normalize(_WorldSpaceCameraPos - s.p); float nl = dot(s.n, L.direction); float nlS = nl + s.nlJitter;
+    float sh = lerp(L.shadowAttenuation, 1, GetMainLightShadowFade(s.p)); float lit = smoothstep(-.06 - s.soft, .10 + s.soft, nlS) * sh; float half2 = smoothstep(.35, .75, nlS) * sh;
     float3 amb = lerp(_SkGround.rgb, _SkSky.rgb, s.n.y * .5 + .5); float3 ao = lerp(s.shade * .42, 1, s.ao);
     float fill = smoothstep(-.15, .55, dot(s.n, float3(-.36, .33, -.87))); float3 c = s.albedo * (amb * s.shade + _SkFill.rgb * fill + L.color * (lit * .78 + half2 * .22)) * ao; c += s.albedo * LampLight(s.p, s.n, .35) * lerp(.5, 1, s.ao);
     float fr = pow(saturate(1 - dot(s.n, V)), 3.5); c += L.color * (smoothstep(.25, .75, fr) * s.rim * saturate(nl * .6 + .55) * s.ao * (.35 + .65 * sh));
-    float3 H = normalize(L.direction + V); float sp = pow(saturate(dot(s.n, H)), 60); c += L.color * (smoothstep(.25, .6, sp) * s.spec * sh); return c;
+    float3 H = normalize(L.direction + V); float sp = pow(saturate(dot(s.n, H)), max(s.gloss, 2)); c += L.color * (smoothstep(.25, .6, sp) * s.spec * sh); return c;
 }
 #endif

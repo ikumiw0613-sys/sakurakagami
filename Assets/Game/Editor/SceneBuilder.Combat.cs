@@ -24,6 +24,7 @@ public static partial class SceneBuilder
             if (m == mats["fur"] || m == mats["mask"] || m == mats["eye"]) return Veiled(m);
             var copy = Mat("fox_" + m.name, "Environment");
             copy.CopyPropertiesFromMaterial(m);
+            if (m == mats["paper"]) copy.SetFloat("_Sway", .16f);
             return Veiled(copy);
         }).ToArray();
         boss.mask = mats["mask"];

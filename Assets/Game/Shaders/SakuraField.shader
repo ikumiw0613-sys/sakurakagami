@@ -33,7 +33,7 @@ Shader "Sakura/Field"
                     float m2 = smoothstep(.25, .75, i.uv.y + (b.g - .5) * .5) * (1 - cliff * .7), k2 = Crack(p * .62, (a.rg - .5) * .8), near = 1 - saturate(d / 42); float3 mud = _Mud.rgb * (.74 + .34 * a.r + .22 * b.r); mud *= 1 - (.52 * smoothstep(.10, .02, k2) + .10 * smoothstep(.35, .05, k2)) * near; mud = lerp(mud, e * .92, .30 * k);
                     float wet = smoothstep(.55, .02, i.wp.y - _SkShore + (b.g - .5) * .3); mud = lerp(mud, mud * float3(.46, .47, .50), wet); c = lerp(c, mud, m2);
                 }
-                Toon s; s.albedo = c; s.n = normalize(n + float3(b.r - .5, 0, b.g - .5) * .16); s.p = i.wp; s.ao = i.c.a; s.rim = 0; s.spec = 0; s.soft = .3; s.shade = _Shade.rgb; return half4(Air(ToonLight(s, 0), i.wp), 1);
+                Toon s; s.albedo = c; s.n = normalize(n + float3(b.r - .5, 0, b.g - .5) * .16); s.p = i.wp; s.ao = i.c.a; s.rim = 0; s.spec = 0; s.gloss = 16; s.soft = .3; s.nlJitter = 0; s.shade = _Shade.rgb; return half4(Air(ToonLight(s, 0), i.wp), 1);
             }
             ENDHLSL
         }
