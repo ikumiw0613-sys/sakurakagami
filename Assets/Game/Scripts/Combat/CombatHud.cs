@@ -24,18 +24,24 @@ public class CombatHud : MonoBehaviour
 
     static CombatHud I;
     static readonly Color Rose = new Color(1, .56f, .72f), Cyan = new Color(.45f, .85f, 1), Dark = new Color(.03f, .04f, .14f, .62f), Pale = new Color(1, .95f, .98f);
+    static readonly Color FlipReady = new Color(.72f, .94f, 1), FlipCool = new Color(.64f, .78f, .90f, .95f);
 
     class Bar { public CanvasGroup group; public RectTransform fill, trail, back; public Image image; public float shown = 1; }
-    Bar life, foe, posture;
+    Bar life, foe, posture, flipWorldBar;
     (Bar life, Bar posture)[] small;   // 小妖の頭の上
-    RawImage prompt, mark, warn, word, hint, flip, finish, ougi;
+    RawImage prompt, mark, warn, word, hint, flip, flipLabel, finish, ougi;
+    CanvasGroup flipHud;
+    Image flipRing, flipReadyIcon, flipWaitIcon, flipBarImage;
+    RectTransform flipMedallion, flipBarFill;
+    Sprite[] flipSprites;
     readonly RawImage[] crest = new RawImage[PlayerCombat.CrestMost], crestBack = new RawImage[PlayerCombat.CrestMost];
     readonly float[] crestPop = new float[PlayerCombat.CrestMost];
     Image fade;
     Canvas canvas;
     RectTransform root, front;   // front は暗転より手前の表示すべて。ポーズ中はまとめて消す
     CanvasGroup frontGroup;
-    float wordTime = 9, wordLength, foeShow, lifeShow;
+    float wordTime = 9, wordLength, foeShow, lifeShow, flipShow, flipFlash;
+    bool wasFlipCooling;
     Word current;
 
     /// <summary>暗転の濃さ(0〜1)</summary>
@@ -94,8 +100,13 @@ public class CombatHud : MonoBehaviour
         }
         ougi = Picture("奥義の案内", life.group.transform, keyOugi, new Vector2(0, .5f), new Vector2(238, 34), 30, Pale);
         flip = Picture("鏡転の案内", front, keyFlip, new Vector2(.5f, .5f), Vector2.zero, 36, new Color(.75f, .93f, 1));
+        flipWorldBar = MakeBar("鏡転の冷却", new Vector2(.5f, .5f), Vector2.zero, 68, 4, FlipCool, false);
+        flipWorldBar.back.pivot = new Vector2(.5f, .5f);
+        flipWorldBar.group.alpha = 0;
+        BuildFlipHud();
+        if (flipArt) flipArt.CooldownCleared += OnFlipReset;
         finish = Picture("断妖の案内", front, keyExecute, new Vector2(.5f, .5f), new Vector2(0, -262), 42, Pale);
-        foreach (var i in new[] { word, hint, flip, finish, ougi }) Shade(i);
+        foreach (var i in new[] { word, hint, flip, flipLabel, finish, ougi }) Shade(i);
         prompt = Picture("調べるの案内", front, keyTouch, new Vector2(.5f, .5f), Vector2.zero, 46, Pale);
         Shade(prompt);
         fade = Box("暗転", root, new Color(.02f, .02f, .07f, 0));
@@ -105,7 +116,106 @@ public class CombatHud : MonoBehaviour
         fade.transform.SetAsFirstSibling();
         LateUpdate();
     }
-    void OnDestroy() { if (I == this) I = null; }
+    void OnDestroy()
+    {
+        if (flipArt) flipArt.CooldownCleared -= OnFlipReset;
+        if (flipSprites != null) foreach (var s in flipSprites) if (s) { Destroy(s.texture); Destroy(s); }
+        if (I == this) I = null;
+    }
+
+    void OnFlipReset() => flipFlash = 1;
+
+    // 画面左下の和風 鏡転インジケーター(和鏡の円環ゲージ + 状態アイコン + 横ゲージ + 「F 鏡転」)
+    void BuildFlipHud()
+    {
+        var disc = MakeIconSprite(0);
+        var ring = MakeIconSprite(1);
+        var diamond = MakeIconSprite(2);
+        var slash = MakeIconSprite(3);
+        flipSprites = new[] { disc, ring, diamond, slash };
+
+        flipHud = new GameObject("鏡転の調律", typeof(RectTransform)).AddComponent<CanvasGroup>();
+        var r = (RectTransform)flipHud.transform;
+        r.SetParent(front, false);
+        r.anchorMin = r.anchorMax = Vector2.zero;
+        r.pivot = new Vector2(0, .5f);
+        r.anchoredPosition = new Vector2(64, 40);
+        r.sizeDelta = new Vector2(210, 32);
+        flipHud.alpha = 0;
+
+        var med = new GameObject("鏡転の紋", typeof(RectTransform));
+        flipMedallion = (RectTransform)med.transform;
+        flipMedallion.SetParent(r, false);
+        flipMedallion.anchorMin = flipMedallion.anchorMax = new Vector2(0, .5f);
+        flipMedallion.anchoredPosition = new Vector2(-20, 0);
+        flipMedallion.sizeDelta = Vector2.one * 30;
+
+        Image Layer(string n, Sprite s, Color c, float size)
+        {
+            var img = new GameObject(n).AddComponent<Image>();
+            img.transform.SetParent(flipMedallion, false);
+            img.raycastTarget = false;
+            img.sprite = s;
+            img.color = c;
+            img.rectTransform.anchorMin = img.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            img.rectTransform.sizeDelta = Vector2.one * size;
+            return img;
+        }
+        Layer("鏡転の盤", disc, Dark, 30);
+        Layer("鏡転の枠", ring, new Color(.70f, .84f, .96f, .24f), 30);
+        flipRing = Layer("鏡転の円環", ring, FlipReady, 30);
+        flipRing.type = Image.Type.Filled;
+        flipRing.fillMethod = Image.FillMethod.Radial360;
+        flipRing.fillOrigin = (int)Image.Origin360.Top;
+        flipRing.fillClockwise = true;
+        flipReadyIcon = Layer("鏡転の可印", diamond, Pale, 20);
+        flipWaitIcon = Layer("鏡転の封印", slash, new Color(.84f, .88f, .96f, .85f), 20);
+
+        flipLabel = Picture("鏡転の名", r, keyFlip, new Vector2(0, .5f), new Vector2(0, 9), 21, FlipReady);
+        flipLabel.rectTransform.pivot = new Vector2(0, .5f);
+
+        var track = Box("鏡転のゲージ", r, Dark);
+        var tr = track.rectTransform;
+        tr.anchorMin = tr.anchorMax = new Vector2(0, .5f);
+        tr.pivot = new Vector2(0, .5f);
+        tr.anchoredPosition = new Vector2(0, -7);
+        tr.sizeDelta = new Vector2(152, 9);
+        flipBarImage = Box("鏡転の充填", tr, FlipReady);
+        flipBarFill = flipBarImage.rectTransform;
+        Span(flipBarFill, 1, false);
+    }
+
+    // 0: 円盤, 1: 円環, 2: 四菱の鏡紋(使用可), 3: 斜線の封印(冷却中)
+    static Sprite MakeIconSprite(int kind)
+    {
+        const int S = 64;
+        var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        var px = new Color32[S * S];
+        static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float u = (x + .5f) / S * 2 - 1, v = (y + .5f) / S * 2 - 1;
+                float d = Mathf.Sqrt(u * u + v * v);
+                float a = 0;
+                if (kind == 0) a = 1 - Smooth(.86f, .96f, d);
+                else if (kind == 1) a = Smooth(.66f, .74f, d) * (1 - Smooth(.88f, .97f, d));
+                else if (kind == 2)
+                {
+                    float star = Mathf.Pow(Mathf.Abs(u), .72f) + Mathf.Pow(Mathf.Abs(v), .72f);
+                    a = 1 - Smooth(.44f, .58f, star);
+                }
+                else
+                {
+                    float bar = Mathf.Abs(u + v) * .7071f;
+                    a = (1 - Smooth(.10f, .17f, bar)) * (1 - Smooth(.48f, .58f, d));
+                }
+                px[y * S + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255));
+            }
+        tex.SetPixels32(px);
+        tex.Apply(false, false);
+        return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(.5f, .5f), S);
+    }
 
     static Image Box(string n, Transform p, Color c)
     {
@@ -291,8 +401,49 @@ public class CombatHud : MonoBehaviour
         ougi.color = new Color(Pale.r, Pale.g, Pale.b, .7f + .3f * Mathf.Sin(Time.time * 5));
         var image = c.Mirror.Latest;
         Place(flip, flipArt.Ready && !Hidden, image ? image.transform.position + Vector3.up * 1.95f : Vector3.zero, 0);
+        UpdateFlipCooldownUi(dt, image);
         finish.enabled = (finishArt.Ready || rendArt.Ready) && !Hidden;
         finish.rectTransform.localScale = Vector3.one * (1 + .05f * Mathf.Sin(Time.time * 8));
+    }
+
+    void UpdateFlipCooldownUi(float dt, MirrorImage image)
+    {
+        if (!flipArt || !flipHud) return;
+        bool cooling = flipArt.OnCooldown;
+        if (wasFlipCooling && !cooling) flipFlash = Mathf.Max(flipFlash, .75f);
+        wasFlipCooling = cooling;
+        flipFlash = Mathf.MoveTowards(flipFlash, 0, dt * 3.0f);
+
+        bool show = !Hidden && (image || cooling);
+        flipShow = Mathf.MoveTowards(flipShow, show ? 1 : 0, dt * (Hidden ? 5 : 4));
+        flipHud.alpha = flipShow;
+
+        float ratio = flipArt.CooldownFill;
+        flipRing.fillAmount = ratio;
+        Span(flipBarFill, ratio, false);
+        flipReadyIcon.enabled = !cooling;
+        flipWaitIcon.enabled = cooling;
+
+        var flashColor = Color.Lerp(FlipReady, Color.Lerp(Rose, Color.white, .55f), flipFlash);
+        flipRing.color = cooling ? FlipCool : flashColor;
+        flipBarImage.color = cooling ? FlipCool : Color.Lerp(Cyan, Color.white, flipFlash * .8f);
+        flipReadyIcon.color = Color.Lerp(Pale, Rose, flipFlash * .45f);
+        flipLabel.color = cooling
+            ? new Color(FlipCool.r, FlipCool.g, FlipCool.b, .52f)
+            : Color.Lerp(FlipReady, Pale, .25f + .25f * Mathf.Sin(Time.time * 4) + flipFlash * .5f);
+
+        float pop = 1 + .24f * Mathf.Sin(flipFlash * Mathf.PI);
+        flipMedallion.localScale = Vector3.one * (cooling ? 1 : pop);
+
+        Vector2 at = default;
+        bool worldCool = !Hidden && image && cooling && Spot(image.transform.position + Vector3.up * 1.95f, out at);
+        flipWorldBar.group.alpha = worldCool ? 1 : 0;
+        if (worldCool)
+        {
+            Span(flipWorldBar.fill, ratio, false);
+            Span(flipWorldBar.trail, ratio, false);
+            flipWorldBar.back.anchoredPosition = at;
+        }
     }
 
     void Place(RawImage i, bool on, Vector3 at, float rise)

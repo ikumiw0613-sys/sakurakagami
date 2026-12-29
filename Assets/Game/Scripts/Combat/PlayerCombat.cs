@@ -49,6 +49,8 @@ public class PlayerCombat : MonoBehaviour
     public bool HoldingDash { get; private set; }
     /// <summary>戦いから離れて落ち着いているか(自動で納刀する)</summary>
     public bool Calm => clock > calmAt && !Foe.AnyFighting;
+    /// <summary>鏡花解放中か(未実装の将来拡張用。true のあいだ鏡転クールダウンを無効化する)</summary>
+    public bool KyoukaActive { get; set; }
     /// <summary>加護による補正(既定は等倍・加算0)</summary>
     public float DamageScale { get; private set; } = 1;
     public float PostureScale { get; private set; } = 1;
@@ -62,6 +64,7 @@ public class PlayerCombat : MonoBehaviour
     public event Action Evaded;
 
     PlayerController player;
+    FlipAction flip;
     DodgeAction dodge;
     GuardAction guard;
     HurtAction hurt;
@@ -76,6 +79,7 @@ public class PlayerCombat : MonoBehaviour
         Health = GetComponent<Health>();
         Sword = GetComponent<Sword>();
         Mirror = GetComponent<MirrorSelf>();
+        flip = GetComponent<FlipAction>();
         dodge = GetComponent<DodgeAction>();
         guard = GetComponent<GuardAction>();
         hurt = GetComponent<HurtAction>();
@@ -87,6 +91,7 @@ public class PlayerCombat : MonoBehaviour
     {
         clock += dt;
         Mirror.Tick(dt);
+        if (flip) flip.TickCooldown(dt);
         if (c.attack) attackAt = clock;
         if (c.step) stepAt = clock;
         if (c.guard) guardAt = clock;
@@ -303,6 +308,7 @@ public class PlayerCombat : MonoBehaviour
         CombatTime.Stop(perfect ? .10f : .05f);
         player.View.Shake(perfect ? .14f : .07f);
         if (!perfect) return;
+        if (flip) flip.ResetCooldown(true);
         CombatFx.Petals(Sword.Middle, -d.direction, 46, 5);
         CombatFx.Flash(Sword.Middle, 2.4f);
         counterUntil = clock + CounterTime;
@@ -313,6 +319,7 @@ public class PlayerCombat : MonoBehaviour
     void Evade()
     {
         Evaded?.Invoke();
+        if (flip) flip.ResetCooldown(true);
         CombatTime.Slow(1.1f, .22f);
         Gain(1);
         if (Mirror.ReplayUnlocked) Mirror.Leave(dodge.From, transform.rotation);
@@ -333,6 +340,7 @@ public class PlayerCombat : MonoBehaviour
         Crest = StartCrest;
         relock = false;
         Mirror.Clear(true);
+        if (flip) flip.ResetCooldown(false);
         safeUntil = clock + 1;
         CombatTime.Clear();
     }
