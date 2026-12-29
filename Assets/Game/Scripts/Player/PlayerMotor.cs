@@ -7,6 +7,11 @@ public class PlayerMotor : MonoBehaviour
 {
     [Header("速さ (m/s)")] public float walkSpeed = 1.6f;
     public float jogSpeed = 3.6f, dashSpeed = 6.4f, jumpVelocity = 4.6f, gravity = 11.5f;
+    [Tooltip("これより下へ落ちたら、最初の場所へ戻す高さ")] public float fallLimit = -6;
+    [Tooltip("これより急な斜面(法線の上向き成分)では踏ん張れず、滑り落ちる。0 なら使わない")] public float steep;
+    [Tooltip("steep で足もとを調べるときの、地面の層")] public LayerMask ground = 1;
+    /// <summary>滑り落ちる面か。入れなければ、どの面でも</summary>
+    public Func<Collider, bool> Slippery { get; set; }
 
     const float JumpBuffer = .14f, CoyoteTime = .1f, JumpWindup = .10f, HardLanding = -2.2f;
 
@@ -55,6 +60,7 @@ public class PlayerMotor : MonoBehaviour
         if (Path.HasValue) { OnGround = Grounded = true; vy = -3; coyote = fallSpeed = 0; return; }
         if (dt <= 0) return;   // 時間が止まっている間は、立っているか浮いているかも変わらない
         OnGround = body.isGrounded && vy <= 0;
+        if (OnGround && steep > 0 && Slips(out var down)) { OnGround = false; coyote = CoyoteTime; vy = Mathf.Max(vy, -5); Drift += down * 2.5f; }
         if (OnGround)
         {
             if (!Grounded && fallSpeed < HardLanding) Landed?.Invoke();
@@ -69,6 +75,17 @@ public class PlayerMotor : MonoBehaviour
             fallSpeed = vy;
         }
         Grounded = OnGround;
+    }
+
+    // 足もとの面が、体の幅で見ても真下で見ても急なとき。片方だけなら、段の角に立っている
+    bool Slips(out Vector3 down)
+    {
+        down = Vector3.zero;
+        var p = transform.position;
+        if (!Physics.SphereCast(p + Vector3.up * .6f, body.radius * .9f, Vector3.down, out var a, 1.0f, ground, QueryTriggerInteraction.Ignore) || a.normal.y >= steep || Slippery != null && !Slippery(a.collider)) return false;
+        if (Physics.Raycast(p + Vector3.up * .5f, Vector3.down, out var b, 1.0f, ground, QueryTriggerInteraction.Ignore) && b.normal.y >= steep) return false;
+        down = Vector3.ProjectOnPlane(a.normal, Vector3.up).normalized;
+        return true;
     }
 
     /// <summary>ジャンプの入力が残っていて跳べる状態なら、踏み切りの溜めに入って true を返す</summary>
@@ -115,7 +132,7 @@ public class PlayerMotor : MonoBehaviour
         if (!body.enabled) body.enabled = true;
         if (dt > 0) body.Move((transform.forward * Speed + Vector3.up * vy + Drift) * dt);
         Drift = Vector3.zero;
-        if (transform.position.y < -6) Warp(start);   // 地面の外へ落ちたら最初の場所へ
+        if (transform.position.y < fallLimit) Warp(start);   // 地面の外へ落ちたら最初の場所へ
     }
 
     /// <summary>歩きの速さを直接決める(瞬歩のあと、そのままダッシュへつなぐ)</summary>

@@ -13,6 +13,10 @@ public class PlayerEffects : MonoBehaviour
     /// <summary>足が着いた瞬間に呼ぶ。true を返すと、足音はそちらが引き受けたものとして水しぶきを出さない</summary>
     public System.Func<Vector3, float, bool> Stepped { get; set; }
 
+    /// <summary>その場所の水面の高さ(なければ 0)</summary>
+    public System.Func<Vector3, float> Water { get; set; }
+    float Surface(Vector3 at) => Water == null ? 0 : Water(at);
+
     Transform[] feet;
     readonly float[] footY = new float[2], footT = new float[2];
     float idleRipple;
@@ -51,12 +55,12 @@ public class PlayerEffects : MonoBehaviour
         FollowLamp(dt);
     }
 
-    bool Wet => transform.position.y < .03f;
+    bool Wet => transform.position.y < Surface(transform.position) + .03f;
 
     void Splash(Vector3 p, int count, float power)
     {
         if (!Wet) return;
-        p.y = .02f;
+        p.y = Surface(p) + .02f;
         SakuraWorld.Ripple(p, power);
         if (splash) splash.Emit(new ParticleSystem.EmitParams { position = p, applyShapeToPosition = true }, count);
     }

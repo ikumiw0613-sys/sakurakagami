@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Game/Scenes/Sakura.unity
     guid: 084e3766eca8d7d4c9c4d352fd354da3
+  - enabled: 1
+    path: Assets/Game/Scenes/Suikyo.unity
+    guid: ef4e3492d21c6d54ebc416a510a5aa35
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

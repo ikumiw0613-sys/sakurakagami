@@ -71,7 +71,9 @@ public class Prologue : MonoBehaviour
     /// <summary>起動画面から: どの章から始めるか。始めたあとは変えられない</summary>
     public void Choose(int n)
     {
-        if (!player.Session.Started && !chosen) chapter = n;
+        if (player.Session.Started || chosen) return;
+        if (n == 2) { UnityEngine.SceneManagement.SceneManager.LoadScene("Suikyo"); return; }   // 制作中の第二章は、別のシーンに分けてある
+        chapter = n;
     }
 
     void Start()

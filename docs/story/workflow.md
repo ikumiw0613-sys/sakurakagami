@@ -12,6 +12,7 @@
 | ひわ・母の動きと、アトリの動き | [Sister.cs](../../Assets/Game/Scripts/Prologue/Sister.cs) と [Atori.cs](../../Assets/Game/Scripts/Prologue/Atori.cs) |
 | 第一章の順路、お願い、父の刀、鏡鎮めと、使える技の解放 | [Chapter.cs](../../Assets/Game/Scripts/Chapter1/Chapter.cs)、構図は [Chapter.Film.cs](../../Assets/Game/Scripts/Chapter1/Chapter.Film.cs)、置き場所は [SceneBuilder.Chapter.cs](../../Assets/Game/Editor/SceneBuilder.Chapter.cs) |
 | 第一章の交戦、勝敗、再戦 | [Duel.cs](../../Assets/Game/Scripts/Combat/Duel.cs) |
+| 第二章のマップ、水位、仕掛け（制作中） | 寸法は [suikyo_plan.py](../../Tools/blender/suikyo_plan.py)、進行は [Suikyo.cs](../../Assets/Game/Scripts/Chapter2/Suikyo.cs)、水位は [SuikyoWater.cs](../../Assets/Game/Scripts/Chapter2/SuikyoWater.cs)、目的と手がかりは [Guide.cs](../../Assets/Game/Scripts/Chapter2/Guide.cs)（文は [make_words.py](../../Tools/make_words.py)） |
 | 会話素材の生成 | [make_story.py](../../Tools/make_story.py) |
 
 ## 作業の流れ

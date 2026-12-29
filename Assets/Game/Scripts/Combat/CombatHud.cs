@@ -4,7 +4,7 @@ using UnityEngine.UI;
 /// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
 public class CombatHud : MonoBehaviour
 {
-    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue, Gift }
+    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue, Gift, Suikyo }
     public PlayerController player;
     public FoxBoss fox;
     public KoyoPack pack, stray;
@@ -29,6 +29,9 @@ public class CombatHud : MonoBehaviour
     class Bar { public CanvasGroup group; public RectTransform fill, trail, back; public Image image; public float shown = 1; }
     Bar life, foe, posture, flipWorldBar;
     (Bar life, Bar posture)[] small;   // 小妖の頭の上
+    RawImage goal, goalMark, tip;
+    Image tipBand;
+    float goalTime, tipShow;
     RawImage prompt, mark, warn, word, hint, flip, flipLabel, finish, ougi;
     CanvasGroup flipHud;
     Image flipRing, flipReadyIcon, flipWaitIcon, flipBarImage;
@@ -47,6 +50,10 @@ public class CombatHud : MonoBehaviour
     /// <summary>暗転の濃さ(0〜1)</summary>
     public float Fade { get; set; }
     public Texture2D Hint { get; set; }
+    /// <summary>左上に出し続ける、いまの目的</summary>
+    public Texture2D Goal { get; set; }
+    /// <summary>下に出す、仕掛けの前のひとこと</summary>
+    public Texture2D Tip { get; set; }
     /// <summary>会話のあいだ、戦いの表示を消しておく</summary>
     public bool Hidden { get; set; }
 
@@ -81,9 +88,10 @@ public class CombatHud : MonoBehaviour
         posture = MakeBar("霊障", new Vector2(.5f, 1), new Vector2(0, -95), 560, 5, Cyan, true);
         Picture("花", life.group.transform, petal, new Vector2(0, .5f), new Vector2(-20, 0), 34, Pale);
         Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
-        heads = new Koyo[pack.members.Length + stray.members.Length];
-        pack.members.CopyTo(heads, 0);
-        stray.members.CopyTo(heads, pack.members.Length);
+        var all = new System.Collections.Generic.List<Koyo>();   // 妖狐や外れの小妖のいない章もある
+        if (pack) all.AddRange(pack.members);
+        if (stray) all.AddRange(stray.members);
+        heads = all.ToArray();
         fill = MakeBar("押し続けた割合", new Vector2(.5f, .5f), Vector2.zero, 220, 6, Cyan, false);
         fill.back.pivot = new Vector2(.5f, .5f);
         small = new (Bar, Bar)[heads.Length];
@@ -92,6 +100,16 @@ public class CombatHud : MonoBehaviour
         warn = Picture("危", front, danger, new Vector2(.5f, .5f), Vector2.zero, 92, new Color(1, .16f, .12f));
         word = Picture("言葉", front, words[0], new Vector2(.5f, .5f), new Vector2(0, -150), 60, Pale);
         hint = Picture("案内", front, retry, new Vector2(.5f, .5f), new Vector2(0, -190), 30, Pale);
+        goalMark = Picture("目的の印", front, petal, new Vector2(0, 1), new Vector2(52, -56), 26, Rose);
+        goal = Picture("目的", front, retry, new Vector2(0, 1), new Vector2(66, -56), 42, Pale);
+        goal.rectTransform.pivot = new Vector2(0, .5f);
+        tipBand = Box("ひとことの帯", front, Dark);   // 明るい地面に重なっても読めるように
+        tipBand.rectTransform.anchorMin = tipBand.rectTransform.anchorMax = new Vector2(.5f, 0);
+        tipBand.rectTransform.anchoredPosition = new Vector2(0, 150);
+        tip = Picture("ひとこと", front, retry, new Vector2(.5f, 0), new Vector2(0, 150), 44, Pale);
+        goal.enabled = goalMark.enabled = tip.enabled = tipBand.enabled = false;
+        Shade(goal);
+        Shade(tip);
         for (int i = 0; i < crest.Length; i++)
         {
             var at = new Vector2(16 + i * 34, 34);
@@ -299,11 +317,21 @@ public class CombatHud : MonoBehaviour
         if (!I) return;
         I.current = w;
         I.wordTime = 0;
-        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue || w == Word.Gift;
+        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue || w == Word.Gift || w == Word.Suikyo;
         bool grand = w == Word.Ougi || w == Word.Unmask;
         I.wordLength = card ? 4 : big ? 4.5f : grand ? 2.0f : 1.0f;
         Fit(I.word, I.words[(int)w], big ? 190 : w == Word.Gift ? 92 : card ? 128 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
         I.word.rectTransform.anchoredPosition = new Vector2(0, big ? 235 : card ? 60 : grand ? -250 : -205);
+    }
+
+    /// <summary>場所の名前を、画面の上のほうに出す</summary>
+    public static void Place(Texture2D name)
+    {
+        if (!I || !name) return;
+        I.wordTime = 0;
+        I.wordLength = 3.2f;
+        Fit(I.word, name, 74);
+        I.word.rectTransform.anchoredPosition = new Vector2(0, 250);
     }
 
     void LateUpdate()
@@ -311,23 +339,23 @@ public class CombatHud : MonoBehaviour
         float dt = Time.deltaTime;
         frontGroup.alpha = player.Session && player.Session.Paused ? 0 : 1;   // 設定の画面と重ねない
         var hp = player.Combat ? player.Combat.Health : null;
-        bool fighting = fox.Fighting && !Hidden, any = Foe.AnyFighting && !Hidden;
+        bool fighting = fox && fox.Fighting && !Hidden, any = Foe.AnyFighting && !Hidden;
         foeShow = Mathf.MoveTowards(foeShow, fighting ? 1 : 0, dt * (fighting ? 1.2f : Hidden ? 4 : .5f));
         lifeShow = Mathf.MoveTowards(lifeShow, any || !Hidden && (hp && hp.Current < hp.max || player.Anim && player.Anim.Armed) ? 1 : 0, dt * (Hidden ? 4 : 2));
         foe.group.alpha = posture.group.alpha = foeShow;
         life.group.alpha = lifeShow;
         if (hp) Set(life, hp.Current / hp.max, dt, false);
-        Set(foe, fox.Health / fox.maxHealth, dt, false);
-        Set(posture, fox.Posture / fox.maxPosture, dt * 3, true);
-        posture.image.color = Color.Lerp(new Color(1, .75f, .3f), Cyan, Mathf.InverseLerp(.15f, .5f, fox.Posture / fox.maxPosture));
+        if (fox) Set(foe, fox.Health / fox.maxHealth, dt, false);
+        if (fox) Set(posture, fox.Posture / fox.maxPosture, dt * 3, true);
+        if (fox) posture.image.color = Color.Lerp(new Color(1, .75f, .3f), Cyan, Mathf.InverseLerp(.15f, .5f, fox.Posture / fox.maxPosture));
 
         bool locked = player.Combat && player.Combat.Locked && !Hidden;
         Place(mark, locked, locked ? player.Combat.Foe.LockPoint : Vector3.zero, 0);
         Heads(dt);
         mark.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 60);
-        bool alarm = fox.Danger && fox.ActTime > .1f;
+        bool alarm = fox && fox.Danger && fox.ActTime > .1f;
         Place(warn, alarm, player.transform.position + Vector3.up * 1.62f, 96);
-        float pop = Mathf.Clamp01((fox.ActTime - .1f) * 7);
+        float pop = fox ? Mathf.Clamp01((fox.ActTime - .1f) * 7) : 0;
         warn.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1, pop);
         warn.color = new Color(1, .22f, .16f, pop);
 
@@ -346,6 +374,31 @@ public class CombatHud : MonoBehaviour
         if (Hint && hint.texture != Hint) Fit(hint, Hint, 30);
         hint.color = new Color(Pale.r, Pale.g, Pale.b, .65f + .35f * Mathf.Sin(Time.time * 3));
         fade.color = new Color(.02f, .02f, .07f, Fade);
+        Lead(dt);
+    }
+
+    // 目的は、変わったときだけ少し大きく出して、あとは静かに残す。ひとことは、ふわっと出して消す
+    void Lead(float dt)
+    {
+        bool on = Goal && !Hidden && Fade < .5f;
+        goal.enabled = goalMark.enabled = on;
+        if (on)
+        {
+            if (goal.texture != Goal) { Fit(goal, Goal, 42); goalTime = 0; }
+            goalTime += dt;
+            float fresh = Mathf.Clamp01(4 - goalTime), a = Mathf.Clamp01(goalTime * 2) * Mathf.Lerp(.82f, 1, fresh);
+            goal.color = new Color(Pale.r, Pale.g, Pale.b, a);
+            goal.rectTransform.localScale = Vector3.one * Mathf.Lerp(1, 1.18f, Mathf.SmoothStep(0, 1, fresh));
+            goalMark.color = new Color(Rose.r, Rose.g, Rose.b, a);
+            goalMark.rectTransform.localRotation = Quaternion.Euler(0, 0, fresh * 180);
+        }
+        bool say = Tip && !Hidden && Fade < .5f;
+        if (say && tip.texture != Tip) { Fit(tip, Tip, 44); tipShow = 0; }
+        tipBand.rectTransform.sizeDelta = tip.rectTransform.sizeDelta + new Vector2(36, 14);
+        tipShow = Mathf.MoveTowards(tipShow, say ? 1 : 0, dt * 3);
+        tip.enabled = tipBand.enabled = tipShow > 0;
+        tipBand.color = new Color(Dark.r, Dark.g, Dark.b, .5f * tipShow);
+        tip.color = new Color(Pale.r, Pale.g, Pale.b, tipShow);
     }
 
     // 小妖の体力と霊障は、それぞれの頭の上に出す

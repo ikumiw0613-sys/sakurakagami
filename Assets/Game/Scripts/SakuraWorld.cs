@@ -9,7 +9,7 @@ public class SakuraWorld : MonoBehaviour
     [Header("環境光")] [ColorUsage(false, true)] public Color sky = new Color(.27f, .38f, .78f), ground = new Color(.15f, .16f, .34f), fill = new Color(.36f, .34f, .42f), lamp = new Color(1.0f, .44f, .15f), fire = new Color(.10f, .75f, 1.0f);
     [Header("風")] public Vector3 windDir = new Vector3(1, 0, .25f); public float windPower = 1;
     [Header("第二形態の闇")] public Light moon; public Light lampLight; [ColorUsage(false, true)] public Color darkFogAway = new Color(.045f, .006f, .016f), darkFogToward = new Color(.30f, .035f, .05f), darkSky = new Color(.34f, .13f, .22f), darkGround = new Color(.15f, .05f, .10f), darkFill = new Color(.42f, .22f, .32f), darkLamp = new Color(.10f, .50f, 1.25f), darkMoon = new Color(1f, .76f, .80f);
-    [System.Serializable] public class Mood { [ColorUsage(false, true)] public Color fogAway, fogToward, sky, ground, fill, sun; public float density, low, height, start; [Tooltip("その場の火の明かり (x, y, z, 強さ)")] public Vector4[] glow; [ColorUsage(false, true)] public Color fire; }
+    [System.Serializable] public class Mood { [ColorUsage(false, true)] public Color fogAway, fogToward, sky, ground, fill, sun; public float density, low, height, start; [Tooltip("その場の火の明かり (x, y, z, 強さ)")] public Vector4[] glow; [ColorUsage(false, true)] public Color fire; [Tooltip("人物に当たる環境光の倍率。暗い場所で、人物だけ沈まないようにする (0 なら 1)")] public float people; }
     /// <summary>別の場所の光と空気(序章の、春の昼の里)。null なら社の夜</summary>
     public Mood Place { get; set; }
     float dark, darkWant; Color moonDay, lampDay; bool kept;
@@ -47,9 +47,10 @@ public class SakuraWorld : MonoBehaviour
         if (Application.isPlaying)
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = curSky * .72f;
-            RenderSettings.ambientEquatorColor = Color.Lerp(curSky, curFill, .55f) * .62f;
-            RenderSettings.ambientGroundColor = curGround * .78f;
+            float lift = Place != null && Place.people > 0 ? Place.people : 1;
+            RenderSettings.ambientSkyColor = curSky * (.72f * lift);
+            RenderSettings.ambientEquatorColor = Color.Lerp(curSky, curFill, .55f) * (.62f * lift);
+            RenderSettings.ambientGroundColor = curGround * (.78f * lift);
         }
         Shader.SetGlobalVectorArray("_SkCalm", calmLine); Shader.SetGlobalVectorArray("_SkCalmP", calmPower); Shader.SetGlobalVector("_SkLampOn", lampMapB ? GardenLight : Vector4.zero); if (lampMapB) Shader.SetGlobalTexture("_SkLampB", lampMapB);
         for (int i = 0; i < 8; i++) f[i] = fires != null && i < fires.Length && fires[i] ? new Vector4(fires[i].position.x, fires[i].position.y + .35f, fires[i].position.z, firePower[i] * (.85f + .15f * Mathf.Sin(t * 5 + i * 2))) : Vector4.zero;

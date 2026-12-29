@@ -12,6 +12,10 @@ public class PlayerCamera : MonoBehaviour
     /// <summary>ロックオン中に画面へ収め続ける相手の位置(なければ null)</summary>
     public Vector3? Target { get; set; }
 
+    /// <summary>その場所の水面の高さ。カメラは水面より下へ潜らない(なければ 0)</summary>
+    public System.Func<Vector3, float> Water { get; set; }
+    float Surface(Vector3 at) => Water == null ? 0 : Water(at);
+
     /// <summary>「前へ」の向き。ロックオン中はカメラが斜めに構えるので、その分を戻して相手の方を前とする</summary>
     public float Heading => yaw + Aside * wide;
 
@@ -42,6 +46,9 @@ public class PlayerCamera : MonoBehaviour
 
     /// <summary>画面を揺らす。強さは m のずれ</summary>
     public void Shake(float power) => shake = Mathf.Max(shake, power);
+
+    /// <summary>離れた場所へ移したあと、追いかけずにその場へ付く</summary>
+    public void Snap() => focus = transform.position + Vector3.up * 1.3f;
 
     /// <summary>次の Stage を、なめらかに移らず、その場で切り替える</summary>
     public void Cut() => cut = true;
@@ -74,7 +81,7 @@ public class PlayerCamera : MonoBehaviour
         var d = stageAt - stageLook;
         int mask = ~((1 << gameObject.layer) | (1 << 2) | (1 << FoeLayer));
         var at = Physics.SphereCast(stageLook, .2f, d.normalized, out var hit, d.magnitude, mask, QueryTriggerInteraction.Ignore) && hit.distance > 1.5f ? stageLook + d.normalized * hit.distance : stageAt;
-        at.y = Mathf.Max(at.y, .25f);
+        at.y = Mathf.Max(at.y, Surface(at) + .25f);
         float s = stage * stage * (3 - 2 * stage), n = Time.time * 34;
         var c = cam.transform;
         var q = Quaternion.LookRotation(stageLook - at);
@@ -113,7 +120,7 @@ public class PlayerCamera : MonoBehaviour
         current = Mathf.Lerp(current, free, 1 - Mathf.Exp(-(free < current ? 22 : 5) * dt));
 
         var p = origin - q * Vector3.forward * current;
-        p.y = Mathf.Max(p.y, .16f);   // 水面の下へ潜らない
+        p.y = Mathf.Max(p.y, Surface(p) + .16f);   // 水面の下へ潜らない
         fov = Mathf.Lerp(fov, playFov + Mathf.InverseLerp(4.2f, dashSpeed, speed) * 7, 1 - Mathf.Exp(-4 * dt));
 
         if (shake > .0005f)

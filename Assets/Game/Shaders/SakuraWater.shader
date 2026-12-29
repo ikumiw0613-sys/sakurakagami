@@ -1,6 +1,6 @@
 Shader "Sakura/Water"
 {
-    Properties { [NoScaleOffset]_Normal("波の法線", 2D) = "bump" {} _Deep("深い色", Color) = (.02,.05,.14,1) _Shallow("浅い色", Color) = (.35,.55,.85,1) _Absorb("濁り", Range(0,8)) = 2.2 _Wave("波の強さ", Range(0,1)) = .16 _Refl("映り込み", Range(0,1)) = .9 _Flow("流れ (x, z)", Vector) = (0,0,0,0) _Foam("白波", Range(0,2)) = 0 }
+    Properties { [NoScaleOffset]_Normal("波の法線", 2D) = "bump" {} _Deep("深い色", Color) = (.02,.05,.14,1) _Shallow("浅い色", Color) = (.35,.55,.85,1) _Absorb("濁り", Range(0,8)) = 2.2 _Wave("波の強さ", Range(0,1)) = .16 _Refl("映り込み", Range(0,1)) = .9 _Flow("流れ (x, z)", Vector) = (0,0,0,0) _Foam("白波", Range(0,2)) = 0 _Own("映り込みの代わりに空の色を使う", Range(0,1)) = 0 _OwnSky("その空の色", Color) = (.5,.65,.8,1) }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent-50" "RenderType"="Transparent" }
@@ -15,7 +15,7 @@ Shader "Sakura/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             TEXTURE2D(_Normal); SAMPLER(sampler_Normal); TEXTURE2D(_SkReflection); SAMPLER(sampler_SkReflection); float4 _SkRipple[16]; float _SkStill; float4 _SkCalm[2], _SkCalmP[2];
-            CBUFFER_START(UnityPerMaterial) float4 _Deep, _Shallow; float _Absorb, _Wave, _Refl, _Foam; float4 _Flow; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float4 _Deep, _Shallow; float _Absorb, _Wave, _Refl, _Foam; float4 _Flow; float _Own; float4 _OwnSky; CBUFFER_END
             struct V { float4 cs : SV_POSITION; float3 wp : TEXCOORD0; float4 sp : TEXCOORD1; };
             V vert(float4 p : POSITION) { V o; o.wp = TransformObjectToWorld(p.xyz); o.cs = TransformWorldToHClip(o.wp); o.sp = ComputeScreenPos(o.cs); return o; }
             // 水庭の、よく映る水。線分のまわり(xy→zw、半径・ぼかし・強さ)だけ波を静める。何も入れなければ 0
@@ -37,7 +37,7 @@ Shader "Sakura/Water"
                 float3 N = normalize(float3(n.x, 1, n.y)); float raw = SampleSceneDepth(uv); float sd = LinearEyeDepth(raw, _ZBufferParams), wd = i.sp.w; float thick = max(sd - wd, 0);
                 float2 off = n * .09 / (1 + d * .06) * saturate(thick * 6); float2 ruv = uv + off; float sd2 = LinearEyeDepth(SampleSceneDepth(ruv), _ZBufferParams); if (sd2 < wd) { ruv = uv; sd2 = sd; } float th = max(sd2 - wd, 0);
                 float3 under = SampleSceneColor(ruv); float dep = th * saturate(v.y + .05); under *= exp(-dep * _Absorb * (1 - _Shallow.rgb)); under = lerp(under, _Deep.rgb, 1 - exp(-dep * _Absorb * .55));
-                float2 rfl = float2(uv.x, 1 - uv.y) + float2(n.x, -abs(n.y) * 1.8) * .16 / (1 + d * .025); float3 R = SAMPLE_TEXTURE2D(_SkReflection, sampler_SkReflection, rfl).rgb;
+                float2 rfl = float2(uv.x, 1 - uv.y) + float2(n.x, -abs(n.y) * 1.8) * .16 / (1 + d * .025); float3 R = SAMPLE_TEXTURE2D(_SkReflection, sampler_SkReflection, rfl).rgb; if (_Own > 0) R = lerp(R, lerp(_OwnSky.rgb * .62, _OwnSky.rgb, saturate(reflect(-v, normalize(float3(n.x, 1, n.y))).y * 1.6)), _Own);   // 映す面と高さの違う水は、空の色だけを映す
                 float nv = saturate(dot(N, v)); float fr = .08 + .92 * pow(1 - nv, 2.6); fr = saturate(fr * 1.12) * _Refl; under *= lerp(1, float3(.10, .05, .07), _SkDark); fr = lerp(fr, .30 + .70 * fr, _SkDark); fr = lerp(fr, .72 + .28 * fr, _SkStill); fr = lerp(fr, .46 + .54 * fr, calm); under *= 1 - .72 * calm; float3 c = lerp(under, R * lerp(float3(.86, .93, 1.06), float3(1.02, .92, .95), _SkDark), fr);   // 闇では水が黒い鏡になる
                 Light L = GetMainLight(TransformWorldToShadowCoord(i.wp)); float3 N3 = normalize(float3(n.x * 2.2, 1, n.y * 2.2)); float g = pow(saturate(dot(N3, normalize(L.direction + v))), 260); c += L.color * smoothstep(.45, .8, g) * .55 * L.shadowAttenuation;
                 float edge = (1 - smoothstep(.0, .055, th)) * smoothstep(.30, .62, Noise(p * .5 + t * .015).g + .12); c += _SkSky.rgb * edge * .35;
