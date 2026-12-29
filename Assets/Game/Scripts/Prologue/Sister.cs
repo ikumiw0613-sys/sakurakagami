@@ -13,6 +13,8 @@ public class Sister : MonoBehaviour
     public PlayerController player;
     public Village village;
     public Animator animator;
+    [Header("専用のモデルなら、まばたきと口の動きがつく")] public UniVRM10.Vrm10Instance vrm;
+    [Header("正座したときの目の高さ (0 なら、つぐみの体つきから決める)")] public float sitEye;
     [Header("モデルの背の高さ (つぐみを 1 として)")] public float tall = .77f;
 
     static readonly int MoveId = Animator.StringToHash("Move"), RateId = Animator.StringToHash("Rate");
@@ -23,7 +25,11 @@ public class Sister : MonoBehaviour
     public bool Waving => waves > 0 || waveTime > 0;
     /// <summary>歩いて向かった先に着いたか</summary>
     public bool Arrived => Now != Mode.Walk || Flat(goal - transform.position).magnitude < .3f;
-    public Vector3 Eye => transform.position + Vector3.up * ((pose == PlayerAnimation.Sit ? 1.36f - PlayerAnimation.SitDrop : 1.36f) * tall);
+    public Vector3 Eye => transform.position + Vector3.up * (pose != PlayerAnimation.Sit ? 1.36f * tall : sitEye > 0 ? sitEye : (1.36f - PlayerAnimation.SitDrop) * tall);
+    /// <summary>目を閉じて眠っている。姿勢を変えると覚める</summary>
+    public bool Asleep { get; set; }
+    /// <summary>話しているあいだ、毎フレーム呼ぶ</summary>
+    public void Speak() => talk = .12f;
     /// <summary>袖をつかんで、ぴったり横を歩く</summary>
     public bool Close { get; set; }
     float Side => Close ? .52f : .95f;
@@ -35,10 +41,12 @@ public class Sister : MonoBehaviour
     readonly List<Vector3> trail = new List<Vector3>();
     Vector3 goal, ahead = Vector3.forward, last;
     Vector3? look;
-    float side = 1, check, stuck, waveTime, pace;
+    float side = 1, check, stuck, waveTime, pace, blink = 2, shut, talk, mouth;
     int waves;
     bool moving;
     string pose = PlayerAnimation.Locomotion;
+
+    void Awake() { if (vrm) PlayerVisuals.Tidy(vrm); }
 
     static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
     static int Ground => 1;   // 地面・橋・石段・家。見えない壁(Unseen)は含めない
@@ -72,6 +80,7 @@ public class Sister : MonoBehaviour
     public void Pose(string state)
     {
         pose = state;
+        Asleep = false;
         waves = 0;
         waveTime = 0;
         animator.Play(state, 0, .3f);
@@ -166,6 +175,7 @@ public class Sister : MonoBehaviour
     void LateUpdate()
     {
         float dt = Mathf.Min(Time.deltaTime, .05f);
+        if (vrm && vrm.enabled != dt > 0) vrm.enabled = dt > 0;   // ポーズ中は、髪と袖の揺れも止める
         if (dt <= 0) return;
         if (Now == Mode.Follow) goal = Beside(dt);
         var to = Flat(goal - transform.position);
@@ -192,8 +202,22 @@ public class Sister : MonoBehaviour
         Animate(dt);
     }
 
+    // まばたきと口。眠っているあいだは目を閉じる
+    void Face(float dt)
+    {
+        if (!vrm || vrm.Runtime == null) return;
+        blink -= dt;
+        if (blink < -.16f) blink = Random.Range(1.8f, 5.3f);
+        shut = Asleep ? Mathf.MoveTowards(shut, 1, dt * 2.5f) : blink < 0 ? Mathf.Sin(-blink / .16f * Mathf.PI) : Mathf.MoveTowards(shut, 0, dt * 6);
+        vrm.Runtime.Expression.SetWeight(UniVRM10.ExpressionKey.Blink, shut);
+        talk -= dt;
+        mouth = Mathf.Lerp(mouth, talk > 0 ? Mathf.Abs(Mathf.Sin(Time.time * 11) * Mathf.Sin(Time.time * 6.3f)) * .75f : 0, 1 - Mathf.Exp(-24 * dt));
+        vrm.Runtime.Expression.SetWeight(UniVRM10.ExpressionKey.Aa, mouth);
+    }
+
     void Animate(float dt)
     {
+        Face(dt);
         if (waveTime > 0) { waveTime -= dt; if (waveTime <= 0 && waves == 0) animator.CrossFadeInFixedTime(PlayerAnimation.Locomotion, .25f, 0); }
         if (waveTime <= 0 && waves > 0) { waves--; waveTime = 1.9f; animator.CrossFadeInFixedTime(PlayerAnimation.Wave, .18f, 0, .15f); }
         float s = Speed / tall;   // 背が低いぶん、同じ速さでも足を速く運ぶ
