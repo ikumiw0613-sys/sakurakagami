@@ -13,11 +13,13 @@ public class Story : MonoBehaviour
     const int Hiwa = 3;   // make_story.py の WHO の並び
     public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell, House, Basin, Tree, Mino, Uro, Mame, Rope, Hide, Fallen, Shore, Above, Room, Hearth, Mother, Bed, Asleep, Hush, Stairs, Bell, Canopy, Bowl, Kin, Mirror, Gaze, Bare, Overlap, Beside, Toy, Blade, Catch, Tremble, Dropped, Image, Hand, Rising }
     [Serializable] public class Strip { public int x, y, width; }
-    [Serializable] public class Line : Strip { public string scene; public int who, face, shot, letters; }
+    [Serializable] public class Line : Strip { public string scene, view; public int who, face, shot, letters; }
     [Serializable] public class Script { public int rowHeight; public Strip[] names; public Strip hint; public Line[] lines; }
 
     public PlayerController player;
     public CombatHud hud;
+    [Tooltip("第二章からの舞台。入れてあれば、人の動きと構図はここに任せ、下の社や里の部品は使わない")] public StoryStage stage;
+    public Color[] tints;               // 名前の色。空なら Tint
     public FoxBoss fox;
     public KoyoPack pack, stray;
     public Chapter chapter;
@@ -77,7 +79,8 @@ public class Story : MonoBehaviour
         lines.Clear();
         foreach (var l in script.lines) if (l.scene == scene) lines.Add(l);
         done = then;
-        Talking = hud.Hidden = pack.Hushed = stray.Hushed = fox.Hushed = true;
+        Talking = true;
+        Hush(true);
         tipTime = 99;
         player.Controls.Mute(-1);   // 押したままのキーで、始まりの1フレームだけ構えてしまわないように
         CombatHud.Quiet();
@@ -85,11 +88,13 @@ public class Story : MonoBehaviour
         player.Combat.Mirror.Clear(false);
         FoxFire.ClearAll();
         player.CancelAction();
+        if (stage) stage.Begin(scene);
         bool armed = player.Combat.Armed, still = player.Anim.State == PlayerAnimation.Locomotion, aloft = player.Anim.State == PlayerAnimation.Jump || player.Anim.State == PlayerAnimation.Land;
         if (armed) player.Combat.Sheathe(false);   // 抜いたままの刀が、顔の前を横切らないように
         if (!player.Anim.Posed && (still ? armed : !aloft)) player.Anim.Play(PlayerAnimation.Locomotion, .2f);
         black = scene is "wake" or "pro_open" or "pro_supper" or "pro_sleep" or "pro_night" or "pro_charm" ? 1 : 0;
         spot = player.transform.position;
+        if (stage) { facing = player.transform.forward; turned = 0; Show(0); return true; }
         Aim();
         var d = foeAt - spot;
         d.y = 0;
@@ -102,6 +107,13 @@ public class Story : MonoBehaviour
         }
         Show(0);
         return true;
+    }
+
+    void Hush(bool on)
+    {
+        hud.Hidden = on;
+        if (stage) return;
+        pack.Hushed = stray.Hushed = fox.Hushed = on;
     }
 
     // 話の相手の顔の位置と、そこから見て正面の向き
@@ -125,11 +137,12 @@ public class Story : MonoBehaviour
 
     void Show(int i)
     {
-        bool same = i > 0 && lines[i].shot == lines[Index].shot;
+        bool same = i > 0 && lines[i].shot == lines[Index].shot && lines[i].view == lines[Index].view;
         Index = i;
         time = shown = 0;
         LineShown?.Invoke(Scene, i);
         if (!same) player.View.Cut();
+        if (stage) return;
         bool mirrored = lines[i].shot == (int)Shot.Double;
         if (mirrored)
         {
@@ -152,7 +165,7 @@ public class Story : MonoBehaviour
     // 水辺の場面では、水の中の一人も同じように立つ。ただし笑わず、仲間ではなく水面を見ている。誰も気づかないので、台詞でもカメラでも知らせない
     void LateUpdate()
     {
-        if (!Talking || !twin.gameObject.activeSelf || lines[Index].shot != (int)Shot.Shore) return;
+        if (stage || !Talking || !twin.gameObject.activeSelf || lines[Index].shot != (int)Shot.Shore) return;
         twin.SetPositionAndRotation(player.transform.position, player.transform.rotation);
         gaze ??= twinBody.GetBoneTransform(HumanBodyBones.Head);
         var to = player.View.cam.transform.position - twin.position;   // 水の側
@@ -163,11 +176,12 @@ public class Story : MonoBehaviour
 
     void Finish()
     {
-        Talking = hud.Hidden = pack.Hushed = stray.Hushed = fox.Hushed = false;
+        Talking = false;
+        Hush(false);
         endFrame = Time.frameCount;
-        Reflect(false);
+        if (stage) stage.Leave(Scene);
+        else { Reflect(false); folk.Leave(); }
         hud.Fade = black = 0;
-        folk.Leave();
         player.View.Behind();
         var ended = Scene;
         var then = done;
@@ -189,6 +203,8 @@ public class Story : MonoBehaviour
     public void Note(string scene, float seconds = TipTime) { if (Off) return; Tip(scene); tipLong = seconds; }
     /// <summary>出している案内を消す</summary>
     public void Hush() => tipTime = Mathf.Max(tipTime, tipLong);
+    /// <summary>もう一度話せるようにする(やり直しのため)</summary>
+    public void Forget(string scene) => told.Remove(scene);
     /// <summary>いまの行を出してからの秒数</summary>
     public float LineTime => time;
     /// <summary>会話の途中で、つぐみの向く方を変える</summary>
@@ -204,8 +220,8 @@ public class Story : MonoBehaviour
 
     void Awake()
     {
-        mask = water.mask;
-        twin.gameObject.SetActive(false);
+        if (water) mask = water.mask;
+        if (twin) twin.gameObject.SetActive(false);
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1;
@@ -280,7 +296,7 @@ public class Story : MonoBehaviour
     {
         float dt = Time.deltaTime;
         bool playing = player.Session.Playing || player.Controls.scripted;
-        bool rising = fox && fox.Emerging || bloom.Running, calm = Talking && lines[Index].shot is (int)Shot.Double or (int)Shot.Shore || fox && fox.Emerging && fox.Reflected || Still;
+        bool rising = fox && fox.Emerging || bloom && bloom.Running, calm = Talking && lines[Index].shot is (int)Shot.Double or (int)Shot.Shore || fox && fox.Emerging && fox.Reflected || Still;
         SakuraWorld.I.Still = Mathf.MoveTowards(SakuraWorld.I.Still, calm ? 1 : 0, dt * (calm ? .9f : 2));
         bars.alpha = Mathf.MoveTowards(bars.alpha, Talking || rising ? 1 : 0, dt * 2.5f);
         top.sizeDelta = bottom.sizeDelta = new Vector2(0, 62 * Mathf.SmoothStep(0, 1, bars.alpha));
@@ -296,12 +312,16 @@ public class Story : MonoBehaviour
         if (black < .5f) shown += dt * Speed;
         bool full = shown >= line.letters;
         if (line.who == 0 && !full && black < .5f) player.Face.Speak();
-        if (line.who == Hiwa && !full && black < .5f) prologue.sister.Speak();
-        if (line.who == Mother && !full && black < .5f) prologue.mother.Speak();
-        folk.Act(Scene, (Shot)line.shot, line.who, !full && black < .5f);
+        if (stage) stage.Act(line, !full);
+        else
+        {
+            if (line.who == Hiwa && !full && black < .5f) prologue.sister.Speak();
+            if (line.who == Mother && !full && black < .5f) prologue.mother.Speak();
+            folk.Act(Scene, (Shot)line.shot, line.who, !full && black < .5f);
+        }
         group.alpha = Mathf.MoveTowards(group.alpha, black < .6f ? 1 : 0, dt * 6);
         Draw(line, full);
-        Film((Shot)line.shot);
+        if (stage) Film(line.view); else Film((Shot)line.shot);
 
         if (Skip()) { Finish(); return; }
         if (!Advance() || time < .12f) return;
@@ -339,7 +359,7 @@ public class Story : MonoBehaviour
         bool guide = l.who == Guide;
         Ground(w + 150, y, l.who < Voice ? 108 : 66);
         Put(words, l, x, y, Scale, Mathf.Clamp01(shown / l.letters), guide ? new Color(1, .90f, .62f) : l.who == Voice ? new Color(.86f, .88f, 1) : Color.white);
-        if (l.who < script.names.Length) Put(who, script.names[l.who], x, y + 42, .62f, 1, Tint[l.who]); else who.enabled = false;
+        if (l.who < script.names.Length) Put(who, script.names[l.who], x, y + 42, .62f, 1, Dye(l.who)); else who.enabled = false;
         Put(hint, script.hint, 800 - script.hint.width * .42f - 40, 31, .42f, 1, new Color(1, 1, 1, .55f));
         next.enabled = full;
         next.rectTransform.anchoredPosition = new Vector2(x + w + 28, y - 4 + Mathf.Sin(Time.time * 5) * 4);
@@ -364,11 +384,21 @@ public class Story : MonoBehaviour
         bool spoken = tip.who < script.names.Length;   // 歩きながらの、ひとこと
         Ground(w + 90, 168, spoken ? 96 : 54);
         Put(words, tip, -w / 2, 168, Scale, 1, spoken ? Color.white : new Color(1, .90f, .62f));
-        if (spoken) Put(who, script.names[tip.who], -w / 2, 210, .62f, 1, Tint[tip.who]); else who.enabled = false;
+        if (spoken) Put(who, script.names[tip.who], -w / 2, 210, .62f, 1, Dye(tip.who)); else who.enabled = false;
         hint.enabled = next.enabled = false;
     }
 
+    Color Dye(int who) => tints != null && who < tints.Length ? tints[who] : Tint[who];
+
     // ---- 構図 ----
+    void Film(string view)
+    {
+        turned += Time.deltaTime;
+        if (turned < 1) player.Motor.Face(facing, 9, Time.deltaTime);
+        var (at, look, wide) = stage.Frame(view, Mathf.Min(time, 12));
+        if ((look - at).magnitude > 4) look = at + (look - at).normalized * 1.3f;   // 見る先の物に、カメラを引き寄せられないように
+        View(at, look, wide);
+    }
     void Film(Shot shot)
     {
         Aim();
@@ -440,7 +470,7 @@ public class Story : MonoBehaviour
     // つぐみ自身を映り込みから外し、代わりに twin だけを映す
     public void Reflect(bool on)
     {
-        if (twin.gameObject.activeSelf == on) return;
+        if (!twin || twin.gameObject.activeSelf == on) return;
         twin.gameObject.SetActive(on);
         water.mask = on ? mask & ~(1 << player.gameObject.layer) : mask;
         if (!on) return;

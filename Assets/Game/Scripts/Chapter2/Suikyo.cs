@@ -21,6 +21,9 @@ public class Suikyo : MonoBehaviour
     public Ferry[] ferries;
     [Tooltip("仮の戦い。取水口に近づくと始まる")] public KoyoPack pack;
     public Place[] places;
+    /// <summary>物語の進行。なければ(または止めてあれば)、地形と仕掛けだけで進む</summary>
+    [HideInInspector] public SuikyoStory story;
+    bool Told => story && story.Active;
     [Header("地上と地下の、光と空気")] public SakuraWorld.Mood day;
     public SakuraWorld.Mood cave;
     public float sunPower = 1.6f, cavePower = .05f;
@@ -57,6 +60,14 @@ public class Suikyo : MonoBehaviour
     /// <summary>いま案内を出している仕掛け</summary>
     public Hook Near => near;
     public Vector3 Safe => safe;
+    /// <summary>地上の、水路の灯りの代わりに照らす物(宴の提灯)</summary>
+    public Transform Glow { get; set; }
+    /// <summary>空と光を、すぐに切り替える</summary>
+    public void Refresh() => Air(true);
+    /// <summary>物語の場面で、つぐみを立たせる</summary>
+    public void Move(Vector3 at, float yaw) { player.Motor.Path = null; Stand(at, yaw); safe = at; safeYaw = yaw; }
+    /// <summary>足場が崩れて水に落ちる。引き上げられる場所も決める</summary>
+    public void Fall(Vector3 to, float yaw) { safe = to; safeYaw = yaw; Begin(); }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern void SkScene(int chapter);
@@ -77,7 +88,7 @@ public class Suikyo : MonoBehaviour
         water.Filled += Submerge;
         sluice.Ready = () => !water.Flooded && !water.Running;
         sluice.Used += () => { water.Open(); CombatSound.Play("garden_door", .9f); };
-        water.Drained += () => { Stage = Step.Drought; party = 0; hud.Fade = 0; };   // 確認用に渇水へ戻したら、通水のあとの出来事もやり直し
+        water.Drained += () => { if (Told) return; Stage = Step.Drought; party = 0; hud.Fade = 0; };   // 確認用に渇水へ戻したら、通水のあとの出来事もやり直し
         feast.Ready = () => water.Flooded && Stage == Step.Flooded;
         feast.Used += () => party = Feast;
         calm.Ready = () => water.Flooded && Stage == Step.Feasted;
@@ -102,7 +113,8 @@ public class Suikyo : MonoBehaviour
         bool playing = player.Session.Playing || player.Controls.scripted;
         Air(false);
         if (!playing) { hud.PromptAt = null; return; }
-        if (party > 0) Banquet();
+        if (Told && story.Filming) { hud.PromptAt = null; near = null; }
+        else if (party > 0) Banquet();
         else if (rescue == 0 && !Riding) { Show(); Touch(); Brawl(); Footing(); }
         else if (rescue == 0) hud.PromptAt = null;
         Rescue();
@@ -116,6 +128,7 @@ public class Suikyo : MonoBehaviour
     void Touch()
     {
         near = null;
+        if (Told && story.Asking) { hud.PromptKey = story.keyQuell; hud.PromptAt = story.AskAt; return; }
         float best = 99;
         if (!water.Running && !Foe.AnyFighting && player.Motor.OnGround)   // 飛び降りる途中の空中からは使えない
             foreach (var h in hooks)
@@ -144,7 +157,7 @@ public class Suikyo : MonoBehaviour
     // 通水のあいだは、水の行方をカメラで追う。Enter か E で飛ばせる
     void Show()
     {
-        if (!water.Running) return;
+        if (!water.Running || Told && (story.Filming || story.story.Talking)) return;
         player.Controls.Mute(-1);
         int i = 0;
         while (i + 1 < shotAt.Length && water.Clock >= shotFrom[i + 1]) i++;
@@ -232,6 +245,7 @@ public class Suikyo : MonoBehaviour
     // ---- 仮の戦い ----
     void Brawl()
     {
+        if (Told) return;   // 敵を出すのは、物語の進行が決める
         fightTime += Time.deltaTime;
         if (fell) return;
         if (!fighting)
@@ -256,6 +270,7 @@ public class Suikyo : MonoBehaviour
         hud.Fade = Mathf.MoveTowards(hud.Fade, 1, Time.deltaTime / .5f);
         if (hud.Fade < 1) return true;
         down = 0;
+        if (Told) { player.Combat.Revive(); story.Retry(); rescue = 2; return false; }   // いまの幕の初めから
         fighting = false;
         pack.Settle();
         player.Combat.Revive();
@@ -293,11 +308,13 @@ public class Suikyo : MonoBehaviour
         Color L(Color a, Color b) => Color.Lerp(a, b, under);
         mood.fogAway = L(day.fogAway, cave.fogAway); mood.fogToward = L(day.fogToward, cave.fogToward); mood.sky = L(day.sky, cave.sky); mood.ground = L(day.ground, cave.ground); mood.fill = L(day.fill, cave.fill); mood.sun = L(day.sun, cave.sun); mood.fire = cave.fire; mood.people = Mathf.Lerp(1, cave.people, under);
         mood.density = Mathf.Lerp(day.density, cave.density, under); mood.low = Mathf.Lerp(day.low, cave.low, under); mood.height = Mathf.Lerp(day.height, cave.height, under); mood.start = Mathf.Lerp(day.start, cave.start, under);
-        for (int i = 0; i < 8; i++) glow[i] = i < lamps.Length ? new Vector4(lamps[i].x, lamps[i].y, lamps[i].z, 2.6f) : Vector4.zero;
+        for (int i = 0; i < 8; i++) glow[i] = Glow && under < .5f ? (i < Glow.childCount ? Pack(Glow.GetChild(i).position, 4.2f) : Vector4.zero) : i < lamps.Length ? new Vector4(lamps[i].x, lamps[i].y, lamps[i].z, 2.6f) : Vector4.zero;
         mood.glow = glow;
         world.Place = mood;
         world.moon.intensity = Mathf.Lerp(sunPower, cavePower, under);
     }
+
+    static Vector4 Pack(Vector3 p, float w) => new Vector4(p.x, p.y, p.z, w);
 
     // ---- 確認用 ----
     int jump;

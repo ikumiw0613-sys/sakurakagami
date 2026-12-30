@@ -29,6 +29,7 @@ public static partial class PlayCombat
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
         run = Has("-film") ? Film() : Has("-mirror") ? MirrorBasics() : Has("-prologue") ? Opening() : Has("-progress") ? Progress() : Has("-gardenhint") ? Hint() : Has("-gardenlook") ? Look() : Has("-gardenstep") ? Close() : Has("-gardenwalk") ? Round() : Has("-garden") ? Stroll() : Has("-retry") ? Retry() : Has("-clothes") ? Clothes() : Has("-story") ? Has("-skip") ? Hurry() : Tale() : Has("-koyo") ? Pack() : Has("-bot") ? Bot() : Has("-arts") ? Arts() : Has("-edge") ? Edge() : Steps();
         wait = fails = 0;
+        Chapter.Onward = Has("-onward"); SuikyoStory.Silent = SuikyoStory.Onward = false;
         last = -1;
         Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
         EditorApplication.update += Tick;

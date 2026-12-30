@@ -12,7 +12,10 @@
 | ひわ・母の動きと、アトリの動き | [Sister.cs](../../Assets/Game/Scripts/Prologue/Sister.cs) と [Atori.cs](../../Assets/Game/Scripts/Prologue/Atori.cs) |
 | 第一章の順路、お願い、父の刀、鏡鎮めと、使える技の解放 | [Chapter.cs](../../Assets/Game/Scripts/Chapter1/Chapter.cs)、構図は [Chapter.Film.cs](../../Assets/Game/Scripts/Chapter1/Chapter.Film.cs)、置き場所は [SceneBuilder.Chapter.cs](../../Assets/Game/Editor/SceneBuilder.Chapter.cs) |
 | 第一章の交戦、勝敗、再戦 | [Duel.cs](../../Assets/Game/Scripts/Combat/Duel.cs) |
-| 第二章のマップ、水位、仕掛け（制作中） | 寸法は [suikyo_plan.py](../../Tools/blender/suikyo_plan.py)、進行は [Suikyo.cs](../../Assets/Game/Scripts/Chapter2/Suikyo.cs)、水位は [SuikyoWater.cs](../../Assets/Game/Scripts/Chapter2/SuikyoWater.cs)、目的と手がかりは [Guide.cs](../../Assets/Game/Scripts/Chapter2/Guide.cs)（文は [make_words.py](../../Tools/make_words.py)） |
+| 第二章の台詞、表情、カメラの指定 | [story2.txt](../../Assets/Game/Story/story2.txt)。決まった場所のカメラ(`@名`)は [SuikyoStory.Stage.cs](../../Assets/Game/Scripts/Suigo/SuikyoStory.Stage.cs) |
+| 第二章の進行と演出 | [SuikyoStory.cs](../../Assets/Game/Scripts/Suigo/SuikyoStory.cs)（幕の順番とやり直し）、`SuikyoStory.Opening.cs`（一〜六幕）、`.Lessons.cs`（七幕）、`.Maze.cs`（八幕）、`.Finale.cs`（九〜十二幕）。人物と小物の置き場所は [SceneBuilder.Suigo.cs](../../Assets/Game/Editor/SceneBuilder.Suigo.cs) |
+| 大蛇の戦い方、白蛇と龍の動き | 戦いは [Orochi.cs](../../Assets/Game/Scripts/Suigo/Orochi.cs)、骨の動かし方は [SerpentRig.cs](../../Assets/Game/Scripts/Suigo/SerpentRig.cs) と [DragonRig.cs](../../Assets/Game/Scripts/Suigo/DragonRig.cs)、変換は [longs.py](../../Tools/blender/longs.py) |
+| 第二章のマップ、水位、仕掛け | 寸法は [suikyo_plan.py](../../Tools/blender/suikyo_plan.py)、進行は [Suikyo.cs](../../Assets/Game/Scripts/Chapter2/Suikyo.cs)、水位は [SuikyoWater.cs](../../Assets/Game/Scripts/Chapter2/SuikyoWater.cs)、目的と手がかりは [Guide.cs](../../Assets/Game/Scripts/Chapter2/Guide.cs)（文は [make_words.py](../../Tools/make_words.py)） |
 | 会話素材の生成 | [make_story.py](../../Tools/make_story.py) |
 
 ## 作業の流れ
@@ -29,6 +32,31 @@ bash Tools/unity.sh PlayCombat.Run -story
 bash Tools/unity.sh PlayCombat.Run -story -late
 bash Tools/unity.sh PlayCombat.Run -story -skip
 bash Tools/unity.sh PlayCombat.Run -retry
+bash Tools/unity.sh SuikyoTest.Run -parts tale                    # 第二章を初めから終わりまで
+bash Tools/unity.sh SuikyoTest.Run -parts tale_Weir -through 2 -snap # 幕を選ぶ。-snap で会話と演出を Shots/ に撮る
+bash Tools/unity.sh SuikyoTest.Run -parts long,longretry           # 白蛇と龍の見た目と、判定・石・尾のずれ
+bash Tools/unity.sh PlayCombat.Run -story -late -onward             # 第一章から第二章の終わりまで続けて
+```
+
+## 第二章のモデルを入れ替える
+
+進行の側は、頭・首・尾の位置だけを使う。モデルの骨の名前や大きさは、部品の側に閉じ込めてある。
+
+**白蛇と、澪の龍の姿**　元の `Shirohebi.glb` と `MioDragon.glb` はこのリポジトリに入っていない。二つを置いたフォルダを渡すと、形・骨・絵・動きを作り直す。続けてシーンを組み直す。
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -P Tools/blender/longs.py -- 元の.glbを置いたフォルダ
+bash Tools/unity.sh SceneBuilder.BuildSuikyo
+```
+
+- 白蛇は `shirohebi`（とぐろ・首・社）と、`hebi_tail`（柱へ巻く胴と、尾の攻撃。頭は無い）に分かれる。下顎と口の内側と牙は `longs.py` が足す。
+- 元の動きは、通り道の上に小さな揺れとして重ねる。白蛇は、様子見・待機 = `idle`、構え・尾 = `threat`、噛みつき = `strike`。龍は、止まる = `idle`、進む = `swim`、飛び出しと組みつき = `dash`（一度だけ）。
+- `Tools/models.sh` は、この二体に触れない。
+
+**澪の人の姿**　3Dmodel-test の models/mio/Mio-motion.glb を使う。以下で Assets/Game/Resources/Mio にメッシュ、テクスチャ、待機・歩行・走行を生成する。HumanActor が起動時に読み込み、稽古や芝居では非表示の Humanoid から姿勢を写す。
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -P Tools/blender/mio_human.py -- /path/to/Mio-motion.glb
 ```
 
 ## 目視するところ

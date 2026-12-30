@@ -68,7 +68,11 @@ public class PlayerCamera : MonoBehaviour
     }
 
     /// <summary>つぐみの向いている方を見る位置へ、いつものカメラを回しておく</summary>
-    public void Behind() => yaw = transform.eulerAngles.y;
+    public void Behind()
+    {
+        yaw = transform.eulerAngles.y;
+        if (stage > 0 && Vector3.Dot(stageLook - stageAt, transform.forward) < 0) stage = 0;   // 前から写していた構図からは、本人を突き抜けて回り込まずに切り替える
+    }
 
     /// <summary>見下ろす角度を、ゆっくり寄せる</summary>
     public void Nod(float to, float dt) => pitch = Mathf.Lerp(pitch, to, 1 - Mathf.Exp(-5 * dt));

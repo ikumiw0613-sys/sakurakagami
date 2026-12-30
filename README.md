@@ -14,8 +14,9 @@
 | --- | --- |
 | 序章「桜の下の約束」 | 灯野の里をひわと歩く、戦闘のない章。花見から帰った夜、鈴の音をたよりに社へ向かいます。旅立ちの朝、鳥居では R で手を振れます。 |
 | 第一章「桜の社」 | 鏡の世界で目を覚ますと、桜は封じられ、小さな妖怪たちが眠ったまま起きません。はじめは刀を持っていません。アトリと境内を見て回り、妖怪たちの頼みを聞き、父の刀を手に、狐火をたどって白面の妖狐に会いに行きます。敵が水に沈んだら、水面を見てください。 |
+| 第二章「水鏡の迷宮」 | 水が涸れた河童の里で、薙刀使いの澪に出会います。木刀で六つの稽古を受け、水面にだけ映る社と地下水路を抜けて、水をせき止める大蛇のもとへ向かいます。鏡影を残す場所と、戻る頃合いが鍵です。 |
 
-初めて遊ぶときは、起動画面の「始める章」で序章を選んでください。序章を終えると次回は第一章が選ばれます。章の途中は保存されません。西の水庭の進み具合と、妖狐に勝った回数・最短時間・最少被弾は、ブラウザに残ります。会話はクリックで次の行へ、Enter で場面ごとにスキップできます。公開版の収録内容はデプロイ時点によって異なります。
+初めて遊ぶときは、起動画面の「始める章」で序章を選んでください。序章を終えると次回は第一章が選ばれます。第二章は幕の初めから再開でき、ほかの章の途中は保存されません。西の水庭の進み具合と、妖狐に勝った回数・最短時間・最少被弾は、ブラウザに残ります。会話はクリックで次の行へ、Enter で場面ごとにスキップできます。公開版の収録内容はデプロイ時点によって異なります。
 
 **技が使えるようになる順**　刀は父の刀を見つけたとき、見切りの鏡影と鏡転(F)は妖狐との戦いの途中、鏡影を好きな場所に置く G は大鏡を鎮めたあとです。
 
@@ -87,9 +88,9 @@
 - **Unity で**: 6000.3.31f1 で開き、`Assets/Game/Scenes/Sakura.unity` を再生し、Game 画面をクリックすると始まります(Esc で止まります)。
 - **ブラウザで**: `bash Tools/unity.sh WebBuild.Run -buildTarget WebGL` で `Builds/web` に書き出し、`python Tools/serve.py` のあと http://localhost:8123 を開きます。Unity の Web Build Support が必要です。
 
-### 第二章のマップ(制作中)
+### 第二章を直接始める
 
-第二章「水鏡の迷宮」は、地形と仕掛けだけを先に作った確認用のマップです。本編とは別のシーンで、第一章からはまだつながっていません。セーブにも触れません。
+第二章「水鏡の迷宮」は、本編とは別のシーンです。第一章を終えると続けて始まり、起動画面の「始める章」からも選べます。章の途中は、幕ごとに保存されます。
 
 - **Unity で**: `Assets/Game/Scenes/Suikyo.unity` を開いて再生します。
 - **ブラウザで**: 住所の末尾に `?ch=2` を付けて開きます。確認用のキーも使うときは `?ch=2&dev=1` です。
@@ -99,9 +100,9 @@
 | [ と ] | 前・次の場所へ移る(全14か所) |
 | O | 渇水と通水後を切り替える |
 
-このキーは、Unity の中では最初から使えます。通常の進め方では、大蛇の淵の堰を E で開けると通水します。そのあと、河童の集落で宴(仮)に加わり、舟で湖心の社へ渡って鏡を鎮め、見晴らしの丘へ戻ると終わりです。渇水へ戻すと、この流れも通水前からやり直しになります。
+このキーは、Unity の中では最初から使えます。物語の途中で使うと、場面と水位が食い違うことがあります。
 
-左上に、いまの目的が出ます。しばらく先へ進めずにいると、桜色の灯りが行き先のほうへ流れます。板戸や回廊の前では、解き方の手がかりが下に出ます(どの文も仮のものです)。
+左上に、いまの目的が出ます。しばらく先へ進めずにいると、桜色の灯りが行き先のほうへ流れます。
 
 `Tools/unity.sh` を使うときは、このプロジェクトを開いている Unity を先に閉じてください。
 
@@ -109,7 +110,7 @@
 
 [物語設定と章ごとの演出メモ](docs/story/README.md) は開発者向けです。**先の展開に触れます。** 台詞やイベントを変える前に、該当する章で誰が何を知っているかを確認してください。
 
-台詞の編集元は [story.txt](Assets/Game/Story/story.txt) です。進行条件やカメラも変える場合は、[制作手順](docs/story/workflow.md) を参照してください。
+台詞の編集元は [story.txt](Assets/Game/Story/story.txt)、第二章は [story2.txt](Assets/Game/Story/story2.txt) です。進行条件やカメラも変える場合は、[制作手順](docs/story/workflow.md) を参照してください。
 
 ## 作り直す
 
@@ -125,6 +126,7 @@
 | つぐみの着物(序章) | `Assets/Tsugumi/tsugumi_kimono.vrm` を置く(骨組みはつぐみ本体と同じ)。ないあいだは、藍に染めた和装が代役 | `SceneBuilder` |
 | 西の水庭「忘れられた参道」 | 寸法は `Tools/blender/garden_plan.py`(橋・鳥居・祠・石道の唯一の定義)、形は `garden.py`、進行は `Assets/Game/Scripts/Garden/` | `bash Tools/models.sh garden:bridge garden:gate garden:stone garden:holy garden:door garden:hit garden:plan` のあと `SceneBuilder.Build`(橋の位置を変えたら `world:terrain world:paving` も) |
 | 第二章のマップ | 寸法は `Tools/blender/suikyo_plan.py`(道・水辺・足場・歩ける範囲の唯一の定義)、形と配置は `suikyo.py`、光と材質と仕掛けの置き場所は `SceneBuilder.Suikyo.cs`、進行は `Assets/Game/Scripts/Chapter2/` | `bash Tools/models.sh suikyo:ground suikyo:bounds suikyo:layout` など(関数名を指定)のあと `SceneBuilder.BuildSuikyo` |
+| 第二章の物語、大蛇、龍、澪 | 進行と戦いは `Assets/Game/Scripts/Suigo/`、置き場所は `SceneBuilder.Suigo.cs`、白蛇と龍は `Tools/blender/longs.py`(元の GLB はこのリポジトリに入れていません)、小物は `suigo.py` | [モデルを入れ替える手順](docs/story/workflow.md#第二章のモデルを入れ替える)、台本は `python Tools/make_story.py` のあと `SceneBuilder.BuildSuikyo` |
 | つぐみの剣戟の動き | 通常攻撃の5段は `Assets/Game/Editor/MotionForge.Slash.cs`、ほかは `MotionForge.Keys.cs`、組み立ては `MotionForge.cs` | `bash Tools/unity.sh MotionForge.Build`。姿勢は `MotionSheet.Run`、本編での見え方は `PlayCombat.Run -shots -film back,side,backhit,sidehit -out 名前` で `Shots/` に出ます。2回の撮影は `Tools/blender/film.py` で左右に並べた動画にできます |
 | つぐみの体と和装 | 体の寸法は `Tools/blender/tsugumi_body.py`、和装は元の姿の GLB から `tsugumi_model.py` と `tsugumi_parts.py`(元の GLB はこのリポジトリに入れていません) | `blender -b --python-exit-code 1 -P Tools/blender/tsugumi_model.py -- 元の姿.glb Assets/Tsugumi/tsugumi.vrm Assets/Tsugumi/tsugumi_sakura.vrm` のあと `MotionForge.Build`、`SceneBuilder.Build` |
 | 効果音 / 画面の文字 | `Tools/make_sounds.py` / `Tools/make_words.py` | `python` で実行してから `SceneBuilder` |
@@ -138,7 +140,7 @@
 
 確認用: `bash Tools/unity.sh PlayTest.Run`(操作の自動テスト)、`PlayCombat.Run`(剣戟の自動テスト。`-prologue` で序章を通しで歩く(`-direct` なら、川に落ちる・先に社へ行く・引き返す・会話を飛ばすなどの寄り道)、`-shots` で撮影、`-arts` で水鏡の技と第二形態、`-edge` で技どうしの組み合わせ、`-bot` で腕前別の模擬戦闘、`-koyo` で小妖の群れ、`-retry` でやり直しの猶予と設定画面、`-story` で第一章の会話の通し(前半。`-late` なら妖狐から旅立ちまで、`-skip` なら、すべて飛ばし、途中で負け、もう一戦まで)、`-garden` で西の水庭の判定と抜け道、`-gardenwalk` で水庭の一周、`-gardenhint` で案内、`-gardenlook -shots` で決めた場所の撮影)、`PlayFuzz.Run -seed 1`(でたらめな操作)、`bash Tools/unity.sh Shots.BuildAndRun -shots title,fox`(`Shots/` に撮影)。
 
-第二章は `SuikyoTest.Run -parts door,west,battle,marsh,hall,under,side,flood` で、道をたどって所要時間を測り、進めなくならないかを確かめます(ほかに `whole` はワープを使わない通しプレイ、`order` は進行の順番、`guide` は目的と灯りの案内、`hallretry` と `halljump` は回廊のやり直しと抜け道の確認、`cliff` は崖を登れないか、`fuzz` はでたらめな歩き)。部分ごとにシーンを読み直すので、単独でも、まとめても同じ結果になります。撮影は `SuikyoShots.Run` です。
+第二章は `SuikyoTest.Run -parts door,west,battle,marsh,hall,under,side,flood` で、道をたどって所要時間を測り、進めなくならないかを確かめます(ほかに `whole` はワープを使わない通しプレイ、`order` は進行の順番、`guide` は目的と灯りの案内、`hallretry` と `halljump` は回廊のやり直しと抜け道の確認、`cliff` は崖を登れないか、`fuzz` はでたらめな歩き、`tale` は物語の通し、`tale_Heart` のように幕を選ぶ形、`long` は大蛇と龍の見た目と判定のずれ)。部分ごとにシーンを読み直すので、単独でも、まとめても同じ結果になります。撮影は `SuikyoShots.Run` です。
 
 操作感を変えずに直したいときは、直す前と後で `bash Tools/unity.sh PlayTrace.Run -trace 名前` を実行し、`python Tools/trace_diff.py Logs/trace_前.csv Logs/trace_後.csv` で比べます。どのスクリプトも、失敗すると終了コード 1 を返します。
 

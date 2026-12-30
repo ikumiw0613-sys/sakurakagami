@@ -1,19 +1,19 @@
 // 第二章の歩行テスト: 自動操作で道をたどり、かかった時間と、進めなくならないかを確かめる (-parts door,west,…)。
 // 部分ごとにシーンを読み直すので、どの部分も単独でも、どの順にまとめても同じ結果になる。whole は、ワープを使わない通しプレイ
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.SceneManagement;
-public static class SuikyoTest
+public static partial class SuikyoTest
 {
     [Serializable] class Way { public string name; public float w; public float[] p; } [Serializable] class Plan { public Way[] paths; public float[] stones, steady, tunnel; }
     static IEnumerator<int> run; static int wait, fails, last = -1; static float clock; static Plan plan; static PlayerController p; static Suikyo ch; static string why; static string walkName;
     static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
     static void Check(string n, bool ok, string v) { if (!ok) fails++; Debug.Log($"SAKURA {(ok ? "OK  " : "FAIL")} {n}: {v}{(ok || !p || !ch ? "" : $" ／現在位置 {P} 最後の場所 {(ch.Here == null ? "なし" : ch.Here.name)} 段階 {ch.Stage} 湖 {ch.water.Lake:F1} 動作 {(p.Action ? p.Action.GetType().Name : "なし")}")}"); }
     static void Time_(string n, float s) => Debug.Log($"SAKURA TIME {n}: {s:F1}秒");
-    public static void Run() { EditorSceneManager.OpenScene(SceneBuilder.SuikyoPath); plan = JsonUtility.FromJson<Plan>(File.ReadAllText("Assets/Game/Models/suikyo.json")); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; run = Steps(); wait = 0; fails = 0; Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st.Contains("Assets/Game") || m.Contains("Assets/Game"))) fails++; }; EditorApplication.update += Tick; EditorApplication.EnterPlaymode(); }
+    public static void Run() { EditorSceneManager.OpenScene(SceneBuilder.SuikyoPath); plan = JsonUtility.FromJson<Plan>(File.ReadAllText("Assets/Game/Models/suikyo.json")); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; { string first = Arg("-parts", "door"); SuikyoStory.Silent = !(first.StartsWith("tale") || first.StartsWith("long")); } run = Steps(); wait = 0; fails = 0; Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st.Contains("Assets/Game") || m.Contains("Assets/Game"))) fails++; }; EditorApplication.update += Tick; EditorApplication.EnterPlaymode(); }
     static readonly Stack<IEnumerator<int>> stack = new Stack<IEnumerator<int>>(); static IEnumerator<int> next;
     static int Do(IEnumerator<int> e) { next = e; return 0; }
     static void Tick()
     {
-        if (!EditorApplication.isPlaying) return; Time.captureFramerate = 60; if (Time.frameCount == last) return; last = Time.frameCount; clock += 1 / 60f; if (--wait > 0) return;
+        if (!EditorApplication.isPlaying) return; Time.captureFramerate = 60; if (Time.frameCount == last) return; last = Time.frameCount; clock += 1 / 60f; Each?.Invoke(); if (--wait > 0) return;
         try
         {
             if (stack.Count == 0) stack.Push(run);
@@ -36,7 +36,7 @@ public static class SuikyoTest
             float best = 1e9f; int still = 0;
             while (true)
             {
-                var d = t - F(P); if (d.magnitude < near) break; if (ch.Rescues != before) { why = "引き上げられた"; p.Controls.script.move = Vector2.zero; yield break; }
+                if (Busy != null && Busy()) { still = 0; p.Controls.script.move = Vector2.zero; yield return 1; continue; } var d = t - F(P); if (d.magnitude < near) break; if (ch.Rescues != before) { why = "引き上げられた"; p.Controls.script.move = Vector2.zero; yield break; }
                 if (d.magnitude < best - .05f) { best = d.magnitude; still = 0; } else if (++still > 110) { why = $"{P} で止まった (次は {t})"; p.Controls.script.move = Vector2.zero; yield break; }
                 p.View.yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg; p.Controls.script.move = Vector2.up; p.Controls.script.dash = pace == 2; p.Controls.script.slow = pace == 0; if (hop && still > 25 && p.Motor.OnGround) p.Controls.script.jump = true; if (hop && p.Motor.OnGround && d.magnitude < 2.4f && d.magnitude > 1.5f) p.Controls.script.jump = true; yield return 1;
             }
@@ -55,11 +55,11 @@ public static class SuikyoTest
         var parts = Arg("-parts", "door").Split(','); yield return 30;
         for (int i = 0; i < parts.Length; i++)
         {
-            Debug.Log("SAKURA --- " + parts[i]);
-            if (i > 0) { p = null; ch = null; SceneManager.LoadScene("Suikyo"); yield return 30; }   // 前の部分で開けた戸や橋、水位、倒した敵を持ち越さない
+            Debug.Log("SAKURA --- " + parts[i]); SuikyoStory.Silent = !(parts[i].StartsWith("tale") || parts[i].StartsWith("long")); Each = null; Busy = null;
+            if (i > 0) { p = null; ch = null; SceneManager.LoadScene("Suikyo"); yield return 30; } else yield return 1;   // 前の部分で開けた戸や橋、水位、倒した敵を持ち越さない
             p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Suikyo>(); p.Controls.scripted = true; yield return 30;
             Check("始まり", p.Motor.OnGround && Mathf.Abs(P.y - 9.2f) < .2f && ch.Stage == Suikyo.Step.Drought && !ch.water.Flooded && Swings.All(q => !q.Moved), $"{P}");
-            yield return Do(parts[i] switch { "door" => Door(), "west" => West(), "battle" => Battle(), "marsh" => Marsh(), "hall" => Hall(), "hallretry" => HallRetry(), "halljump" => HallJump(), "under" => Under(), "side" => Side(), "flood" => Flood(), "order" => Order(), "whole" => Whole(), "guide" => Lead(), "fuzz" => Fuzz(), "cliff" => Cliff(), _ => throw new Exception(parts[i]) });
+            yield return Do(parts[i] switch { "door" => Door(), "west" => West(), "battle" => Battle(), "marsh" => Marsh(), "hall" => Hall(), "hallretry" => HallRetry(), "halljump" => HallJump(), "under" => Under(), "side" => Side(), "flood" => Flood(), "order" => Order(), "whole" => Whole(), "guide" => Lead(), "fuzz" => Fuzz(), "cliff" => Cliff(), "long" => Long(false), "longretry" => Long(true), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
         }
     }
     static Swing[] Swings => UnityEngine.Object.FindObjectsByType<Swing>(FindObjectsSortMode.None);
