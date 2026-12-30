@@ -67,16 +67,27 @@ public class PlayerEffects : MonoBehaviour
 
     void FollowLamp(float dt)
     {
-        if (!lampLight || lamps == null) return;
+        if (!lampLight) return;
+        // 昼の里など別場所(Place != null)や灯籠がない場面では追加ポイントライトを停止する
+        if (lamps == null || lamps.Length == 0 || SakuraWorld.I && SakuraWorld.I.Place != null)
+        {
+            if (lampLight.enabled) lampLight.enabled = false;
+            return;
+        }
         Transform best = null;
-        float min = 1e9f;
+        float min = 28f * 28f;
         foreach (var l in lamps)
         {
-            if (Unlit.Contains(l)) continue;
+            if (!l || Unlit.Contains(l)) continue;
             float d = (l.position - transform.position).sqrMagnitude;
             if (d < min) { min = d; best = l; }
         }
-        if (!best) return;
+        if (!best)
+        {
+            if (lampLight.enabled) lampLight.enabled = false;
+            return;
+        }
+        if (!lampLight.enabled) lampLight.enabled = true;
         lampLight.transform.position = Vector3.Lerp(lampLight.transform.position, best.position + Vector3.up * 1.9f, 1 - Mathf.Exp(-6 * dt));
         lampLight.intensity = 2.6f * (.94f + .06f * Mathf.Sin(Time.time * 7));
     }

@@ -5,6 +5,7 @@ public class Scatter : MonoBehaviour
 {
     [System.Serializable] public class Set { public Mesh mesh; public Material[] mats; public Matrix4x4[] m; public float maxDist = 400, cell = 24; public bool shadow; public int layer; }
     public Set[] sets; public float distScale = 1, coarse = 1; class Cell { public Set s; public Matrix4x4[] m; public Bounds b; } List<Cell> cells;
+    readonly Plane[] frustum = new Plane[6];
     void OnEnable() => cells = null;
     void Build()
     {
@@ -19,6 +20,18 @@ public class Scatter : MonoBehaviour
     public void Draw(Camera cam)
     {
         if (cells == null) Build(); if (!cam) return; var p = cam.transform.position;
-        foreach (var c in cells) { if (Mathf.Sqrt(c.b.SqrDistance(p)) > c.s.maxDist * distScale) continue; for (int i = 0; i < c.s.mats.Length; i++) { var r = new RenderParams(c.s.mats[i]) { forceMeshLod = (short)Mathf.Min(c.s.mesh.lodCount - 1, Mathf.Sqrt(c.b.SqrDistance(p)) * coarse / 38), worldBounds = c.b, layer = c.s.layer, receiveShadows = true, shadowCastingMode = c.s.shadow && Mathf.Sqrt(c.b.SqrDistance(p)) < 45 ? ShadowCastingMode.On : ShadowCastingMode.Off }; Graphics.RenderMeshInstanced(r, c.s.mesh, i, c.m); } }
+        GeometryUtility.CalculateFrustumPlanes(cam, frustum);
+        for (int ci = 0; ci < cells.Count; ci++)
+        {
+            var c = cells[ci];
+            float maxD = c.s.maxDist * distScale;
+            float sqrD = c.b.SqrDistance(p);
+            if (sqrD > maxD * maxD) continue;
+            bool castShadow = c.s.shadow && sqrD < 45f * 45f;
+            if (!castShadow && !GeometryUtility.TestPlanesAABB(frustum, c.b)) continue;
+            float dist = Mathf.Sqrt(sqrD);
+            short lod = (short)Mathf.Min(c.s.mesh.lodCount - 1, dist * coarse / 38f);
+            for (int i = 0; i < c.s.mats.Length; i++) { var r = new RenderParams(c.s.mats[i]) { forceMeshLod = lod, worldBounds = c.b, layer = c.s.layer, receiveShadows = true, shadowCastingMode = castShadow ? ShadowCastingMode.On : ShadowCastingMode.Off }; Graphics.RenderMeshInstanced(r, c.s.mesh, i, c.m); }
+        }
     }
 }
