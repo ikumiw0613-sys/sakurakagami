@@ -30,6 +30,15 @@ public class Swing : MonoBehaviour
         if (also) also.Go();
     }
 
+    /// <summary>動かす前の姿へ戻す(章を初めからやり直すとき)</summary>
+    public void Raise()
+    {
+        Moved = false;
+        t = 0;
+        Pose();
+        if (also) also.Raise();
+    }
+
     void Update()
     {
         if (!Moved || t >= 1) return;

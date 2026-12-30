@@ -103,7 +103,7 @@ public class Orochi : Foe
     readonly System.Collections.Generic.List<Vector3> path = new System.Collections.Generic.List<Vector3>();
 
     public void Begin() { fighting = true; stopped = false; if (mind != null) StopCoroutine(mind); mind = StartCoroutine(Think()); }
-    public void Halt() { fighting = false; stopped = true; if (mind != null) StopCoroutine(mind); mind = null; Gem.Live = Coil.Live = false; tail.Shown = false; Jaw(0); }
+    public void Halt() { fighting = false; stopped = true; if (mind != null) StopCoroutine(mind); mind = null; stare = null; Gem.Live = Coil.Live = false; tail.Shown = false; Jaw(0); }
     /// <summary>演出のために、頭の行き先と向きをじかに決める</summary>
     public void Hold(Vector3 at, Vector3 facing, bool now = false) { want = at; wantDir = facing.normalized; if (now) { head = at; dir = wantDir; } }
     public void Stare(Vector3? at) => stare = at;

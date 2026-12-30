@@ -130,7 +130,8 @@ public partial class SuikyoStory : StoryStage
     static ProgressState Save => GameProgress.I ? GameProgress.I.State : null;
     static Maku Saved()
     {
-        if (Save == null || Save.HasFlag("story.ch2.done")) return Maku.Road;
+        // 幕の印は章を終えたときに消える。クリア済みでも残っていれば、二周目の途中
+        if (Save == null) return Maku.Road;
         for (var a = Maku.Depart; a > Maku.Road; a--) if (Save.HasFlag(Flag + a)) return a;
         return Maku.Road;
     }
@@ -147,8 +148,12 @@ public partial class SuikyoStory : StoryStage
         fresh = true;
         if (things.Count == 0 || day == null) return;   // まだ組み上がっていなければ、始まるときに消す
         Save?.ClearFlags(Flag);
+        // 途中の幕の姿で待っていたあいだに開いた仕掛けを閉じ、参道の入り口へ戻す
+        shutter.Bar(); bridge.Raise(); ladder.Raise(); pier.Raise();
         Now = Maku.Road;
         World(Now);
+        var (at, to) = Entry(Now);
+        Put(at, to);
         SkResume(0);
     }
 
@@ -161,7 +166,10 @@ public partial class SuikyoStory : StoryStage
     }
 
     void Begin(Maku a) { Stop(); Now = a; World(a); run = StartCoroutine(Unfold(Run())); }
-    void Stop() { if (run != null) StopCoroutine(run); foreach (var l in loose) if (l != null) StopCoroutine(l); loose.Clear(); run = null; Quiet(); }
+    // 大蛇の知らせを聞くのをやめる手続き。戦いが済んだときも、途中で止めたときも、ここから一度だけ外す
+    Action unhook;
+    void Unhook() { var off = unhook; unhook = null; off?.Invoke(); }
+    void Stop() { Unhook(); if (run != null) StopCoroutine(run); foreach (var l in loose) if (l != null) StopCoroutine(l); loose.Clear(); run = null; Quiet(); }
     readonly List<Coroutine> loose = new List<Coroutine>();
     Coroutine Side(IEnumerator e) { var c = StartCoroutine(Unfold(e)); loose.Add(c); return c; }
 

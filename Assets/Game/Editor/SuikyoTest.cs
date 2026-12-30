@@ -59,7 +59,7 @@ public static partial class SuikyoTest
             if (i > 0) { p = null; ch = null; SceneManager.LoadScene("Suikyo"); yield return 30; } else yield return 1;   // 前の部分で開けた戸や橋、水位、倒した敵を持ち越さない
             p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Suikyo>(); p.Controls.scripted = true; yield return 30;
             Check("始まり", p.Motor.OnGround && Mathf.Abs(P.y - 9.2f) < .2f && ch.Stage == Suikyo.Step.Drought && !ch.water.Flooded && Swings.All(q => !q.Moved), $"{P}");
-            yield return Do(parts[i] switch { "door" => Door(), "west" => West(), "battle" => Battle(), "marsh" => Marsh(), "hall" => Hall(), "hallretry" => HallRetry(), "halljump" => HallJump(), "under" => Under(), "side" => Side(), "flood" => Flood(), "order" => Order(), "whole" => Whole(), "guide" => Lead(), "fuzz" => Fuzz(), "cliff" => Cliff(), "long" => Long(false), "longretry" => Long(true), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
+            yield return Do(parts[i] switch { "door" => Door(), "west" => West(), "battle" => Battle(), "marsh" => Marsh(), "hall" => Hall(), "hallretry" => HallRetry(), "halljump" => HallJump(), "under" => Under(), "side" => Side(), "flood" => Flood(), "order" => Order(), "whole" => Whole(), "guide" => Lead(), "fuzz" => Fuzz(), "cliff" => Cliff(), "long" => Long(false), "longretry" => Long(true), "tale_afresh" => Afresh(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
         }
     }
     static Swing[] Swings => UnityEngine.Object.FindObjectsByType<Swing>(FindObjectsSortMode.None);

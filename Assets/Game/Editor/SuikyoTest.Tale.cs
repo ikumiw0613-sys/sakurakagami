@@ -187,13 +187,57 @@ public static partial class SuikyoTest
         yield return Do(Walk(new[] { V(84.5f, 13.5f), V(79, 12) }, 1)); yield return Do(Wait(() => tale.Goal == "align" && !Busy(), 30)); yield return Do(Walk(new[] { V(79, 11.5f) }, 0, .3f)); yield return 60; Check("合わないうちは開かない", tale.Goal == "align", ""); float t = clock; while (tale.Goal == "align" && !Busy() && clock - t < 20) { float z = 9.9f - P.z; p.View.yaw = Mathf.Atan2(-1.3f - P.x, 22.7f - P.z) * Mathf.Rad2Deg; if (Mathf.Abs(z) > .06f) { Push(new Vector3(0, 0, z)); p.Controls.script.slow = true; } else p.Controls.script.move = Vector2.zero; yield return 1; } Snap("align"); Release();
         yield return Do(Wait(() => tale.Goal == "shrine", 12)); Check("鳥居と社が重なる", tale.Goal == "shrine", $"{P}"); yield return Do(Route("湖心へ", new[] { V(79, 14) }.Concat(Path("shore")).Concat(Path("causeway")).Append(V(8, 9.6f))));
     }
-    static IEnumerator<int> Under_()
+    // ---- やり直しの決まりごと (-parts tale_afresh) ----
+    const System.Reflection.BindingFlags Inner = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
+    /// <summary>大蛇の知らせを、いくつが聞いているか</summary>
+    static int Ears(string name) { var heardBy = (Delegate)typeof(Orochi).GetField(name, Inner).GetValue(tale.orochi); return heardBy == null ? 0 : heardBy.GetInvocationList().Length; }
+    static bool Staring => typeof(Orochi).GetField("stare", Inner).GetValue(tale.orochi) != null;
+    static SuikyoStory.Maku Resumed() => (SuikyoStory.Maku)typeof(SuikyoStory).GetMethod("Saved", Inner).Invoke(null, null);
+    static IEnumerator<int> Afresh()
+    {
+        // 起動画面で待っているあいだのことなので、自動操作を始める前のシーンで確かめる
+        p = null; ch = null; UnityEngine.SceneManagement.SceneManager.LoadScene("Suikyo"); yield return 30;
+        tale = UnityEngine.Object.FindFirstObjectByType<SuikyoStory>(); p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Suikyo>(); GameProgress.I.UseMemoryStore(); var save = GameProgress.I.State; var start = P; var gears = new[] { "跳ね橋", "戻りの梯子段", "下ろす桟橋" };
+        Check("正常な開始: 参道に立ち、仕掛けは閉じている", tale.Now == SuikyoStory.Maku.Road && !tale.shutter.Unbarred && gears.All(n => !S(n).Moved), $"{tale.Now}");
+        foreach (var act in new[] { "Weir", "Feast" })
+        {
+            tale.Jump(act); yield return 150; Check($"{act} の保存で待つと、その幕の姿になる", tale.Now.ToString() == act && Off(start) > 50 && tale.shutter.Unbarred && gears.All(n => S(n).Moved), $"{tale.Now}");
+            tale.Restart(); yield return 10; Check($"{act} の保存から「初めから」で参道へ戻る", tale.Now == SuikyoStory.Maku.Road && Off(start) < 1 && Mathf.Abs(P.y - start.y) < .5f, $"{tale.Now} 始まりから {Off(start):F2}m"); Check($"{act} の保存から「初めから」で仕掛けが閉じる", !tale.shutter.Unbarred && !tale.shutter.Passable && gears.All(n => !S(n).Moved && !S(n).Done && S(n).bar.enabled) && !ch.water.Flooded, "");
+        }
+        save.SetFlag("story.ch2.done"); Check("クリア後、進みがなければ初めから", Resumed() == SuikyoStory.Maku.Road, $"{Resumed()}");
+        save.SetFlag("ch2.act.Thirst"); save.SetFlag("ch2.act.Gate"); Check("二周目も、途中から続けられる", Resumed() == SuikyoStory.Maku.Gate, $"{Resumed()}");
+        tale.Restart(); Check("「初めから」を選んでも、クリアの印は残る", Resumed() == SuikyoStory.Maku.Road && save.HasFlag("story.ch2.done"), $"{Resumed()}");
+        Each = Pump; Busy = () => tale.Filming || tale.story.Talking; heard.Clear(); p.Controls.scripted = true; yield return 30; Check("「初めから」で第一幕が始まる", tale.Now == SuikyoStory.Maku.Road && tale.Goal == "sando", $"{tale.Now} {tale.Goal}");
+        // 蟹のあとで傘海月に触れても、体力の下限を次の幕へ持ち越さない
+        tale.Jump("Under"); yield return 5; yield return Do(Under_(true)); yield return Do(Wait(() => tale.Now != SuikyoStory.Maku.Under, 40)); yield return 5; Check("地下水路を出ると、体力の下限が消える", tale.Now == SuikyoStory.Maku.Gate && p.Combat.Health.floor == 0, $"{tale.Now} 下限 {p.Combat.Health.floor}");
+        // 何度やり直しても、大蛇の知らせは一つずつ。まなざしも残らない
+        foreach (var act in new[] { "Intake", "Heart" })
+        {
+            var names = act == "Intake" ? new[] { "GemCut" } : new[] { "GemCut", "Aimed", "Swept", "Missed" }; tale.Jump(act);
+            for (int round = 1; round <= 3; round++)
+            {
+                yield return 5; if (act == "Intake") yield return Do(Walk(new[] { V(-60, 0), V(-55, 5) }, 1)); yield return Do(Wait(() => Foe.AnyFighting && !Busy(), 90)); yield return 10; Check($"{act} {round}度目: 知らせを一つずつ聞く", Foe.AnyFighting && names.All(n => Ears(n) == 1), string.Join(" ", names.Select(n => n + Ears(n))));
+                tale.orochi.Stare(P + Vector3.up * 9); tale.Retry(); Check($"{act} {round}度目: やり直すと、知らせもまなざしも残らない", names.All(n => Ears(n) == 0) && !Staring, string.Join(" ", names.Select(n => n + Ears(n))) + $" まなざし {Staring}");
+            }
+        }
+        // 決戦では、ふつうに倒れて、同じ幕からやり直せる
+        yield return Do(Wait(() => Foe.AnyFighting && !Busy(), 90)); var hp = p.Combat.Health; yield return Do(Wait(() => !hp.invulnerable, 5)); int tries = tale.Retries; hp.TakeDamage(new Damage { amount = 999, point = P, direction = Vector3.forward, source = ch.gameObject }); Check("決戦で倒れる", hp.Dead, $"体力 {hp.Current} 下限 {hp.floor}"); yield return 330; Check("倒れると、決戦の初めからやり直す", tale.Now == SuikyoStory.Maku.Heart && tale.Retries == tries + 1 && !hp.Dead, $"{tale.Now} やり直し {tale.Retries - tries}");
+        yield return Do(Wait(() => Ears("Missed") > 0, 60)); int listening = Ears("Missed"); tale.enabled = false; Check("進行役を止めると、知らせを聞くのもやめる", listening == 1 && new[] { "GemCut", "Aimed", "Swept", "Missed" }.All(n => Ears(n) == 0), $"止める前 {listening}"); Each = null; Busy = null;
+    }
+    // 蟹が済んで下限が外れたあと、傘海月に触れて、元の場所へ戻る
+    static IEnumerator<int> Sting()
+    {
+        var hp = p.Combat.Health; yield return Do(Wait(() => hp.floor == 0, 8)); Check("蟹が済むと、体力の下限が外れる", hp.floor == 0, $"{hp.floor}"); var back = P;
+        for (int i = 0; i < 240 && hp.floor == 0; i++) { p.Motor.Warp(tale.kasa.transform.position + Vector3.up * .1f); yield return 1; }
+        Check("そのあと傘海月に触れると、下限が付く", hp.floor == 20, $"{hp.floor}"); p.Motor.Warp(back + Vector3.up * .05f); yield return 60;
+    }
+    static IEnumerator<int> Under_(bool sting = false)
     {
         yield return Do(Wait(() => !tale.story.Pending("stairs") && !Busy(), 40)); bool snap = false; Each += () => { if (!snap && Off(tale.kasa.transform.position) < 6) { snap = true; Snap("kasa"); } };
         yield return Do(Route("地下水路", Deep.TakeWhile(v => v.x > 10 || v.y < 58).Append(V(12, 60)), 1)); var crab = tale.crab; float t = clock; yield return Do(Wait(() => tale.Charges > 0, 12)); Snap("crab"); int n = tale.Charges; Check("蟹が突進する", n > 0, ""); yield return Do(Wait(() => Off(crab.transform.position) < 2.6f, 2)); Step(Vector3.back + Vector3.left); yield return 40;
         // 蟹の横を抜けて、板の前へ
         yield return Do(Walk(new[] { V(4, 58), V(-4, 57.6f), V(-10.5f, 57.8f) }, 2, .7f)); var broken = tale.props.First(q => q.name == "点検板").at.gameObject; for (int i = 0; i < 4 && broken.activeSelf; i++) { int c = tale.Charges; yield return Do(Wait(() => tale.Charges > c, 8)); yield return Do(Wait(() => Off(crab.transform.position) < 2.6f, 2)); Step(Vector3.back); yield return 70; }
-        Check("蟹に板を割らせる", !broken.activeSelf, $"突進 {tale.Charges} {clock - t:F1}秒 {P}"); yield return 60; Snap("board"); yield return Do(Route("大水門前へ", new[] { V(-12, 57), V(-19, 55.5f), V(-25, 55), V(-25, 58), V(-25, 71) }.Concat(new[] { At("gate") }), 1));
+        Check("蟹に板を割らせる", !broken.activeSelf, $"突進 {tale.Charges} {clock - t:F1}秒 {P}"); yield return 60; Snap("board"); if (sting) yield return Do(Sting()); yield return Do(Route("大水門前へ", new[] { V(-12, 57), V(-19, 55.5f), V(-25, 55), V(-25, 58), V(-25, 71) }.Concat(new[] { At("gate") }), 1));
     }
     static IEnumerator<int> Gate_()
     {

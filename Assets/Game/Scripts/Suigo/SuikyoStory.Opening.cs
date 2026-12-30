@@ -304,6 +304,7 @@ public partial class SuikyoStory
         bool wrapped = true, warned = false;
         void Crack() { gems++; }
         orochi.GemCut += Crack;
+        unhook = () => orochi.GemCut -= Crack;
         orochi.Coil.transform.position = Pillar + Vector3.up * 1.5f;
         orochi.Coil.Cut = d => { coil++; CombatFx.Hit(d.point, d.direction, false); CombatSound.Play("hit", .8f); return true; };
         orochi.Coil.Live = true;
@@ -348,7 +349,7 @@ public partial class SuikyoStory
             T("柱の傾き").localRotation = Quaternion.Euler(7 * Strain, 0, 5 * Strain);
             yield return null;
         }
-        orochi.GemCut -= Crack;
+        Unhook();
         void Wrap() { wrapped = true; orochi.Trail = Wrapped(); orochi.Coil.Live = true; Goal = "tail"; CombatSound.Play("growl", .9f); player.View.Shake(.08f); }
     }
 
