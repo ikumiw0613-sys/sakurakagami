@@ -14,6 +14,14 @@ public class SakuraWorld : MonoBehaviour
     public Mood Place { get; set; }
     float dark, darkWant; Color moonDay, lampDay; bool kept;
     static readonly Vector4[] ripples = new Vector4[16]; static int next; float fall; readonly Vector4[] f = new Vector4[8];
+    const int ContactMax = 12;
+    readonly Vector4[] contactPos = new Vector4[ContactMax];
+    readonly Vector4[] contactParam = new Vector4[ContactMax];
+    Animator playerAnim;
+    Transform playerLeftFoot, playerRightFoot, hiwaLeftFoot, hiwaRightFoot;
+    Prologue prologueRef;
+    MirrorSelf mirrorRef;
+    bool contactCached;
     /// <summary>水庭の後から灯る灯籠。組ごとの灯り具合</summary>
     public Vector4 GardenLight { get; set; }
     [Header("水庭")] public Texture2D lampMapB; [Tooltip("よく映る水の線分 (x, z, x, z)")] public Vector4[] calmLine = new Vector4[2]; [Tooltip("半径, ぼかし, 強さ")] public Vector4[] calmPower = new Vector4[2];
@@ -56,7 +64,101 @@ public class SakuraWorld : MonoBehaviour
         for (int i = 0; i < 8; i++) f[i] = fires != null && i < fires.Length && fires[i] ? new Vector4(fires[i].position.x, fires[i].position.y + .35f, fires[i].position.z, firePower[i] * (.85f + .15f * Mathf.Sin(t * 5 + i * 2))) : Vector4.zero;
         if (Place?.glow?.Length > 0) for (int i = 0; i < 8; i++) { f[i] = i < Place.glow.Length ? Place.glow[i] : Vector4.zero; f[i].w *= .92f + .05f * Mathf.Sin(t * 9 + i) + .03f * Mathf.Sin(t * 23); }   // 囲炉裏のゆらぎ
         Shader.SetGlobalVectorArray("_SkFire", f); Shader.SetGlobalVectorArray("_SkRipple", ripples); if (player) Shader.SetGlobalVector("_SkPlayer", player.position); var c = Camera.main; if (c) Shader.SetGlobalVector("_SkCam", c.transform.position);
+        PushContactShadows();
         if (Application.isPlaying) PlayerVisuals.SyncAll();
+    }
+
+    // つぐみ・ひわ・母・ピクニック小物・鏡影の足元接地影(Contact Shadow)を毎フレーム渡す
+    void PushContactShadows()
+    {
+        for (int i = 0; i < ContactMax; i++) { contactPos[i] = Vector4.zero; contactParam[i] = Vector4.zero; }
+        if (!Application.isPlaying)
+        {
+            Shader.SetGlobalVectorArray("_SkContact", contactPos);
+            Shader.SetGlobalVectorArray("_SkContactP", contactParam);
+            return;
+        }
+        if (!contactCached)
+        {
+            contactCached = true;
+            if (player)
+            {
+                playerAnim = player.GetComponent<Animator>();
+                if (playerAnim)
+                {
+                    playerLeftFoot = playerAnim.GetBoneTransform(HumanBodyBones.LeftFoot);
+                    playerRightFoot = playerAnim.GetBoneTransform(HumanBodyBones.RightFoot);
+                }
+                mirrorRef = player.GetComponent<MirrorSelf>();
+            }
+            prologueRef = FindFirstObjectByType<Prologue>();
+            if (prologueRef && prologueRef.sister && prologueRef.sister.animator)
+            {
+                hiwaLeftFoot = prologueRef.sister.animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                hiwaRightFoot = prologueRef.sister.animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            }
+        }
+        const int groundMask = 1 | (1 << Layers.Unseen);
+        int slot = 0;
+        void AddContact(Vector3 at, float radius, float strength, float fade, float halfH)
+        {
+            if (slot >= ContactMax || fade <= .01f || strength <= .01f) return;
+            contactPos[slot] = new Vector4(at.x, at.y, at.z, radius);
+            contactParam[slot] = new Vector4(strength, fade, halfH, 0);
+            slot++;
+        }
+        void AddFoot(Transform foot, float radius, float strength, float soleOffset)
+        {
+            if (!foot || slot >= ContactMax) return;
+            var pos = foot.position;
+            if (!Physics.Raycast(pos + Vector3.up * .30f, Vector3.down, out var hit, 1.5f, groundMask, QueryTriggerInteraction.Ignore)) return;
+            float clear = Mathf.Max(0, pos.y - hit.point.y - soleOffset);
+            float fade = Mathf.Clamp01(1 - clear / .42f);
+            AddContact(hit.point, radius, strength, fade * fade, .26f);
+        }
+        void AddActorBase(Transform tr, float radius, float strength, float maxAir)
+        {
+            if (!tr || !tr.gameObject.activeInHierarchy || slot >= ContactMax) return;
+            var pos = tr.position;
+            if (!Physics.Raycast(pos + Vector3.up * .45f, Vector3.down, out var hit, 2.0f, groundMask, QueryTriggerInteraction.Ignore)) return;
+            float clear = Mathf.Max(0, pos.y - hit.point.y);
+            float fade = Mathf.Clamp01(1 - clear / maxAir);
+            AddContact(hit.point, radius, strength, fade * fade, .32f);
+        }
+
+        if (player && player.gameObject.activeInHierarchy)
+        {
+            AddFoot(playerLeftFoot, .25f, .54f, .11f);
+            AddFoot(playerRightFoot, .25f, .54f, .11f);
+            AddActorBase(player, .44f, .24f, .85f);
+        }
+        if (prologueRef)
+        {
+            if (prologueRef.sister && prologueRef.sister.gameObject.activeInHierarchy)
+            {
+                if (hiwaLeftFoot || hiwaRightFoot)
+                {
+                    AddFoot(hiwaLeftFoot, .21f, .52f, .09f);
+                    AddFoot(hiwaRightFoot, .21f, .52f, .09f);
+                }
+                AddActorBase(prologueRef.sister.transform, .36f, .22f, .75f);
+            }
+            if (prologueRef.mother && prologueRef.mother.gameObject.activeInHierarchy)
+                AddActorBase(prologueRef.mother.transform, .46f, .44f, .75f);
+            if (prologueRef.picnic && prologueRef.picnic.activeInHierarchy)
+            {
+                var pt = prologueRef.picnic.transform;
+                // 籠・重箱・湯呑みの底に薄い接地影を置く(village.py の sato_picnic 座標に一致)
+                AddContact(pt.TransformPoint(new Vector3(.62f, .04f, .36f)), .29f, .44f, 1, .18f);
+                AddContact(pt.TransformPoint(new Vector3(-.03f, .04f, .09f)), .24f, .38f, 1, .18f);
+                AddContact(pt.TransformPoint(new Vector3(-.45f, .04f, .20f)), .10f, .42f, 1, .14f);
+            }
+        }
+        if (mirrorRef && mirrorRef.Latest)
+            AddActorBase(mirrorRef.Latest.transform, .38f, .22f, .75f);
+
+        Shader.SetGlobalVectorArray("_SkContact", contactPos);
+        Shader.SetGlobalVectorArray("_SkContactP", contactParam);
     }
 
     /// <summary>指定位置での狐火・囲炉裏・灯籠の照り返し色と強さ(0〜1)を返す(VRM キャラクターのリム同期用)</summary>

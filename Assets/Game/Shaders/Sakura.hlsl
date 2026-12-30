@@ -9,6 +9,8 @@ TEXTURE2D(_SkLampB); float4 _SkLampOn;   // 水庭の、後から灯る灯籠。
 float4 _SkOut[3];   // 消えている灯籠 (x, z, -, 消え具合)。そのまわりの、焼いた明かりを落とす
 float _SkDark;   // 第二形態の闇 0〜1
 float4 _SkVeil;  // xyz: つぐみの胸の位置、w: 効き具合
+float4 _SkContact[12];   // xyz: 足元・小物の接地位置、w: 半径 (0 なら無効)
+float4 _SkContactP[12];  // x: 強さ, y: 接地減衰(ジャンプで薄くなる), z: 垂直許容幅(m), w: 予備
 // カメラとつぐみの間に入ったものを、つぐみの周りだけ網目に抜く。映り込みでは抜かない
 void Veil(float3 wp, float2 px, float2 width, float least)
 {
@@ -42,13 +44,35 @@ float3 Air(float3 c, float3 p)
     float f = 1 - exp(-max(d - _SkFogP.w, 0) * (1 + max(d - 70, 0) * .010) * _SkFogP.x * (.55 + low * _SkFogP.y * (.5 + n))); return lerp(c, FogColor(dir), saturate(f) * .96);
 }
 struct Toon { float3 albedo, n, p; float ao, rim, spec, gloss, soft, nlJitter; float3 shade; };
+// 足元・小物の軽量な疑似接地影(上向き面のみ・高さ許容幅つき・重なりは min で二重化しない)
+float ContactAO(float3 wp, float3 n)
+{
+    float up = smoothstep(.25, .75, n.y);
+    if (up <= 0) return 1;
+    float ao = 1;
+    [unroll] for (int i = 0; i < 12; i++)
+    {
+        float r = _SkContact[i].w;
+        if (r <= .001) continue;
+        float2 d = wp.xz - _SkContact[i].xz;
+        float dy = abs(wp.y - _SkContact[i].y);
+        float halfH = max(_SkContactP[i].z, .22);
+        float vy = 1 - smoothstep(halfH * .35, halfH, dy);
+        float q = dot(d, d) / (r * r);
+        float rad = exp(-q * 2.8) * .62 + exp(-q * .95) * .38;
+        float k = rad * vy * _SkContactP[i].x * _SkContactP[i].y * up;
+        ao = min(ao, 1 - k);
+    }
+    return ao;
+}
 float3 ToonLight(Toon s, float2 suv)
 {
     Light L = GetMainLight(TransformWorldToShadowCoord(s.p)); float3 V = normalize(_WorldSpaceCameraPos - s.p); float nl = dot(s.n, L.direction); float nlS = nl + s.nlJitter;
     float sh = lerp(L.shadowAttenuation, 1, GetMainLightShadowFade(s.p)); float lit = smoothstep(-.06 - s.soft, .10 + s.soft, nlS) * sh; float half2 = smoothstep(.35, .75, nlS) * sh;
-    float3 amb = lerp(_SkGround.rgb, _SkSky.rgb, s.n.y * .5 + .5); float3 ao = lerp(s.shade * .42, 1, s.ao);
-    float fill = smoothstep(-.15, .55, dot(s.n, float3(-.36, .33, -.87))); float3 c = s.albedo * (amb * s.shade + _SkFill.rgb * fill + L.color * (lit * .78 + half2 * .22)) * ao; c += s.albedo * LampLight(s.p, s.n, .35) * lerp(.5, 1, s.ao);
+    float cao = ContactAO(s.p, s.n); float contact = lerp(lerp(1, cao, .45), cao, sh);   // 既に影が濃い場所では控えめにして二重化を防ぐ
+    float3 amb = lerp(_SkGround.rgb, _SkSky.rgb, s.n.y * .5 + .5); float3 ao = lerp(s.shade * .42, 1, s.ao) * lerp(s.shade * .48 + .08, 1, contact);
+    float fill = smoothstep(-.15, .55, dot(s.n, float3(-.36, .33, -.87))); float3 c = s.albedo * (amb * s.shade + _SkFill.rgb * fill + L.color * (lit * .78 + half2 * .22)) * ao; c += s.albedo * LampLight(s.p, s.n, .35) * lerp(.5, 1, s.ao * contact);
     float fr = pow(saturate(1 - dot(s.n, V)), 3.5); c += L.color * (smoothstep(.25, .75, fr) * s.rim * saturate(nl * .6 + .55) * s.ao * (.35 + .65 * sh));
-    float3 H = normalize(L.direction + V); float sp = pow(saturate(dot(s.n, H)), max(s.gloss, 2)); c += L.color * (smoothstep(.25, .6, sp) * s.spec * sh); return c;
+    float3 H = normalize(L.direction + V); float sp = pow(saturate(dot(s.n, H)), max(s.gloss, 2)); c += L.color * (smoothstep(.25, .6, sp) * s.spec * sh * contact); return c;
 }
 #endif
