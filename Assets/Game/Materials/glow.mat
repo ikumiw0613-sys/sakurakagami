@@ -31,7 +31,7 @@ Material:
     m_Floats:
     - _Chip: 0
     - _Cull: 2
-    - _Emit: 2.3
+    - _Emit: 2.7
     - _Fog: 0.5
     - _Fur: 0
     - _Gloss: 60
