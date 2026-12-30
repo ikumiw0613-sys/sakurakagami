@@ -603,6 +603,14 @@ public partial class Chapter : MonoBehaviour
     }
 
     // 満開の桜の下を歩いていき、暗転して章の名が出る
+    /// <summary>自動テスト用: 終わったら第二章へ続ける</summary>
+    public static bool Onward { get; set; }
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern void SkChapter(int n);
+#else
+    static void SkChapter(int n) { }
+#endif
+
     void Leave()
     {
         var way = new Vector3(.25f, 0, -1).normalized;
@@ -614,6 +622,16 @@ public partial class Chapter : MonoBehaviour
         hud.Fade = Mathf.Min(Mathf.InverseLerp(4.2f, 5.8f, time), Mathf.InverseLerp(LeaveTime + 1.5f, LeaveTime, time));
         if (time > 5.9f && !lent) { lent = true; CombatHud.Say(CombatHud.Word.Fin); CombatSound.Play("win", .6f); }
         if (time > LeaveTime && lent && Far(P, folk.stand) > .5f) folk.Gather();
+        // 暗いまま、第二章へ。自動テストは、頼まれたときだけ続ける
+        if (time > LeaveTime && (Onward || !player.Controls.scripted))
+        {
+            SkChapter(2);
+            SuikyoStory.Onward = true;
+            CombatTime.Clear();
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Suikyo");
+            Go(Step.Done);
+            return;
+        }
         if (time < LeaveTime + 1.5f) return;
         watching = hud.Hidden = false;
         hud.Fade = 0;

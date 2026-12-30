@@ -40,6 +40,12 @@ public sealed class ProgressState
         this.catalog = catalog ?? ProgressCatalog.CreateDefault();
     }
 
+    /// <summary>この文字で始まる印を消す(章を初めからやり直すとき)</summary>
+    public void ClearFlags(string prefix)
+    {
+        if (flags.RemoveWhere(f => f.StartsWith(prefix, StringComparison.Ordinal)) > 0) Notify(save: true);
+    }
+
     public bool HasFlag(string id) => !string.IsNullOrWhiteSpace(id) && flags.Contains(id);
     public bool HasRelic(string id) => !string.IsNullOrWhiteSpace(id) && relics.Contains(id);
     public bool HasBlessing(string id) => !string.IsNullOrWhiteSpace(id) && blessings.Contains(id);

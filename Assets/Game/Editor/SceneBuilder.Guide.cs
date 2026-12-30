@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.Linq; using UnityEn
 public static partial class SceneBuilder
 {
     // 第二章の案内。道は地形と同じ suikyo.json から取り、足りない所だけ点を足す
-    static void Lead(Suikyo ch, Shutter shutter, Swing bridge, SuikyoPlan plan, Func<string, Vector3> at, Func<float, float, float> ground)
+    static Guide Lead(Suikyo ch, Shutter shutter, Swing bridge, SuikyoPlan plan, Func<string, Vector3> at, Func<float, float, float> ground)
     {
         Vector3 G3(float x, float z) => new Vector3(x, ground(x, z), z);
         Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
@@ -11,7 +11,7 @@ public static partial class SceneBuilder
         Vector3[] Road(string n, bool back = false) { var w = Raw(plan.paths.First(q => q.name == n).p); return back ? w.Reverse().ToArray() : w; }
         Vector3[] Join(params IEnumerable<Vector3>[] parts) => parts.SelectMany(q => q).ToArray();
         Vector3[] One(params Vector3[] p) => p;
-        var stones = new List<Vector3>();
+        var none = new Vector3[0]; var stones = new List<Vector3>();
         for (int i = 0; i + 1 < plan.stones.Length; i += 2) stones.Add(P(plan.stones[i], 2.2f, plan.stones[i + 1]));
         for (int i = 0; i + 1 < plan.steady.Length; i += 2) stones.Add(P(plan.steady[i], 2.4f, plan.steady[i + 1]));
         var hop = stones.OrderBy(v => v.x * .83f + v.z * .56f);
@@ -38,15 +38,31 @@ public static partial class SceneBuilder
             ("feast", home),
             ("calm", Join(One(village, G3(-103, 24)), Road("dock"), lake, One(G3(3.4f, 13.6f)))),
             ("back", Join(One(G3(3.4f, 13.6f)), lake.Reverse(), Road("dock", true), One(G3(-101, 27), G3(-108, 16), P(-108, 5.7f, 6), P(-108, 5.7f, -6), G3(-106, -22)), Road("bank", true), One(G3(-18, -75), hill))),
-            ("end", new Vector3[0]),
+            ("end", none),
+            // ここから下は、物語の進行(SuikyoStory)が名前で選ぶ目的
+            ("mill", One(village, G3(-103, 18))),
+            ("thieves", none),
+            ("river", One(G3(-66, -13), G3(-62.6f, -6.4f))),
+            ("intake2", Join(One(G3(-64, -8)), Road("intake"), One(P(-50, .95f, 9)))),
+            ("tail", none), ("gem", none), ("lesson", none), ("stake", none), ("bamboo", none), ("bout", none), ("align", none), ("rope2", none), ("heart", none), ("party", none), ("quell", none),
+            ("slope", One(G3(-71.6f, 2.2f), G3(-74.8f, 7.8f), G3(-79, 13.6f), G3(-84, 16.8f), G3(-91.5f, 18.6f))),
+            ("marsh2", Join(One(G3(-103, 18)), Road("down"), Road("bed"), One(marsh))),
+            ("view", Join(One(P(102.6f, .95f, 8.2f), P(99, .95f, 5.3f), P(95.6f, .95f, 5.3f), P(95.5f, .95f, 1)), climb.Skip(3), cross.Skip(1))),
+            ("pier", Join(One(gate), Road("pier", true), One(P(-61.4f, 4.0f, 68.6f)))),
+            ("side", Join(One(P(-61.4f, 4.0f, 68.6f)), Road("pier"), One(gate), Road("gate").Where(p => p.x > gate.x && p.x < 16), One(G3(17, 80.6f)))),
+            ("pool", Join(One(G3(17, 80.6f)), Road("gate").Where(p => p.x > 18), One(G3(64, 88)))),
+            ("rope", One(G3(64, 88), P(68, 8.1f, 84), P(69.5f, 8, 81.5f), P(77, 8, 75))),
+            ("home2", Join(home.Take(home.Length - 1), One(G3(-103, 18)))),
+            ("boat", Join(One(G3(-88, 27.6f)), Road("dock"), lake, One(G3(4.0f, 13.9f)))),
         };
         var g = new GameObject("案内").AddComponent<Guide>();
         g.chapter = ch; g.shutter = shutter; g.bridge = bridge;
-        g.goals = all.Select(q => new Guide.Goal { name = q.name, text = Tex("ui_goal_" + q.name), way = q.way }).ToArray();
+        g.goals = all.Select(q => new Guide.Goal { name = q.name, text = Tex("ui_goal_" + (q.name == "marsh2" ? "marsh" : q.name)), way = q.way }).ToArray();
         g.tips = new[] { "door", "door_keys", "stones", "deck", "deck_keys", "court", "court_lost", "back" }.Select(n => new Guide.Tip { name = n, text = Tex("ui_tip_" + n) }).ToArray();
         // 導きの灯り: 敵の青い狐火と取り違えないよう、桜色にする
         var mat = Mat("guide_light", "Fx", ("_Mode", 0f), ("_Color", C(1.9f, .42f, .95f)), ("_Core", C(2.2f, 1.6f, 1.5f)), ("_Speed", .7f));
         g.lights = Enumerable.Range(0, 5).Select(i => MeshObj("導きの灯り", Save(Cards(new[] { (Vector3.zero, new Vector2(.62f, .86f), i * .19f, 1f) }), "guide_light" + i), mat, NoReflect).transform).ToArray();
         foreach (var l in g.lights) l.SetParent(g.transform, false);
+        return g;
     }
 }

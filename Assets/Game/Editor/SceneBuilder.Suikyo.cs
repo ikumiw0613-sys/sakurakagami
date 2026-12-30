@@ -148,12 +148,13 @@ public static partial class SceneBuilder
           foreach (int k in new[] { -1, 1 }) { var r = Add("rock" + (k + 1), at + turn * new Vector3(k * 3.2f, -.2f, 0), 40 * k, 1.35f, props); r.AddComponent<MeshCollider>().sharedMesh = Me("rock" + (k + 1)); Wall("戸のわき", at + turn * new Vector3(k * 3.4f, 1.6f, 0), yaw, new Vector3(2.8f, 5, .8f)); } }
 
         // 里と大水門前をつなぐ桟橋: 中ほどは大水門前から下ろす
+        Swing pier;
         { Vector3 a = new Vector3(-74, 4.22f, 60.5f), b = new Vector3(-58, 3.95f, 70.8f); var d = b - a; float len = d.magnitude / 10; var turn = Quaternion.LookRotation(d); Vector3 On(float t) => Vector3.Lerp(a, b, t / 10);
           GameObject Deck_(Transform par, Vector3 p, Quaternion r) { var g = Add("mizu_deck", p, 0, 1, par); g.transform.rotation = r; g.transform.localScale = new Vector3(1, 1, len / 2); Box(g, new Vector3(0, -.12f, 1), new Vector3(2.7f, .24f, 2.02f)); return g; }
           for (int i = 0; i < 10; i++) if (i < 3 || i > 5) Deck_(props, On(i), turn);
           foreach (var t in new[] { 0f, 1.5f, 2.95f, 6.05f, 8f, 10f }) { var g = Add("mizu_leg", On(t), 0, 1, props); g.transform.rotation = Quaternion.Euler(0, turn.eulerAngles.y, 0); }
           var hinge = Node("下ろす桟橋"); hinge.transform.SetPositionAndRotation(On(6), Quaternion.LookRotation(-d)); for (int i = 0; i < 3; i++) Deck_(hinge.transform, hinge.transform.position - d.normalized * len * i, hinge.transform.rotation);
-          var s = hinge.AddComponent<Swing>(); s.raised = new Vector3(-72, 0, 0); s.seconds = 2; s.hooks = new[] { Hang("桟橋の縄", "pier", On(7.0f), null, 2.4f, 1.4f) }; s.bar = Wall("桟橋の切れ目", On(4.5f) + Vector3.up * 1.6f, turn.eulerAngles.y, new Vector3(3.4f, 4, len * 3 + .2f)).GetComponent<Collider>();
+          var s = pier = hinge.AddComponent<Swing>(); s.raised = new Vector3(-72, 0, 0); s.seconds = 2; s.hooks = new[] { Hang("桟橋の縄", "pier", On(7.0f), null, 2.4f, 1.4f) }; s.bar = Wall("桟橋の切れ目", On(4.5f) + Vector3.up * 1.6f, turn.eulerAngles.y, new Vector3(3.4f, 4, len * 3 + .2f)).GetComponent<Collider>();
           foreach (int k in new[] { -1, 1 }) Wall("桟橋の縁", On(5) + turn * Vector3.right * (k * 1.42f) + Vector3.up * 1.2f, turn.eulerAngles.y, new Vector3(.14f, 3.2f, len * 10 - .8f)); }
 
         // 西の川の橋: 里の木橋を、川幅に合わせて長くする
@@ -193,7 +194,8 @@ public static partial class SceneBuilder
         ch.cave = new SakuraWorld.Mood { fogAway = C(.010f, .018f, .030f), fogToward = C(.010f, .018f, .030f), sky = C(.16f, .20f, .28f), ground = C(.09f, .10f, .12f), fill = C(.05f, .06f, .08f), sun = Color.black, fire = C(1.0f, .50f, .20f), density = .020f, low = 0, height = .05f, start = 6, people = 3.2f };
         ch.shotAt = new[] { new Vector3(60, 14, 74), new Vector3(66, 14, 40), new Vector3(-3, 24, -66), new Vector3(-80, 7.5f, -8) }; ch.shotLook = new[] { new Vector3(75, 6, 79), new Vector3(66, 3, 64), new Vector3(0, 0, 14), new Vector3(-93, 4, 8) }; ch.shotFrom = new[] { 0f, 2.6f, 5.6f, 12.2f };
 
-        Lead(ch, shutter, bridge, plan, At, Ground);
+        var tale = Tale(ch, pc, hud, sun, bridge, ladder, pier, shutter, shrine, At, (n, key, at, reach) => Hang(n, key, at, null, reach, 1.3f)); ch.hooks = hooks.ToArray();
+        tale.guide = Lead(ch, shutter, bridge, plan, At, Ground);
 
         var vol = new GameObject("Post").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = DayPost();
         var qg = new GameObject("Quality").AddComponent<Quality>(); qg.reflection = refl; qg.scatter = scat; qg.others = new Scatter[0]; qg.cam = cam; qg.mirror = mirror; qg.highOnly = new[] { mist }; qg.player = pc; cam.farClipPlane = mirror.farClipPlane = 900;

@@ -27,7 +27,7 @@ public class Guide : MonoBehaviour
     float best, idle, litFrom, glow, stay;
     int tip = -1;
     float tipTime;
-    bool[] told;
+    bool[] heard;
     float[] toldAt;
 
     public string Now => index < 0 ? null : goals[index].name;
@@ -39,7 +39,7 @@ public class Guide : MonoBehaviour
     void Start()
     {
         player = chapter.player;
-        told = new bool[tips.Length];
+        heard = new bool[tips.Length];
         toldAt = new float[tips.Length];
         for (int i = 0; i < toldAt.Length; i++) toldAt[i] = -999;
         foreach (var l in lights) l.localScale = Vector3.zero;
@@ -49,16 +49,25 @@ public class Guide : MonoBehaviour
     {
         var hud = chapter.hud;
         bool playing = player.Session.Playing || player.Controls.scripted;
-        bool quiet = !playing || chapter.water.Running || chapter.Rescuing || chapter.Away || Foe.AnyFighting;
-        if (playing && !chapter.water.Running) Advance();
+        var told = Told;
+        bool quiet = !playing || told && (told.Filming || told.story.Talking) || chapter.water.Running || chapter.Rescuing || chapter.Away || Foe.AnyFighting;
+        if (told) Follow_(told.Goal); else if (playing && !chapter.water.Running) Advance();
         hud.Goal = playing && !chapter.water.Running && index >= 0 ? goals[index].text : null;
-        if (!quiet) { Seek(); Teach(); }
+        if (!quiet && index >= 0) { Seek(); Teach(); }
         hud.Tip = quiet || tip < 0 ? null : tips[tip].text;
         glow = Mathf.MoveTowards(glow, Lit && !quiet ? 1 : 0, Time.deltaTime * 1.5f);
         Flow();
     }
 
     // ---- 目的 ----
+    SuikyoStory Told => chapter.story && chapter.story.Active ? chapter.story : null;
+    // 物語が進めているあいだは、進行役の決めた目的に従う
+    void Follow_(string goal)
+    {
+        int want = goal == null ? -1 : Array.FindIndex(goals, g => g.name == goal);
+        if (goal != null && want < 0) throw new ArgumentException("第二章にない目的: " + goal);
+        Turn(want);
+    }
     bool At(string place) => chapter.Here != null && chapter.Here.name == place;
     float Beyond => Vector3.Dot(player.transform.position - shutter.transform.position, shutter.transform.forward);
     bool ByDoor(float r) { var d = player.transform.position - shutter.transform.position; return Mathf.Abs(d.y) < 4 && d.magnitude < r; }
@@ -88,6 +97,11 @@ public class Guide : MonoBehaviour
             want = dry;
         }
         else want = LastDry + (int)chapter.Stage;
+        Turn(want);
+    }
+
+    void Turn(int want)
+    {
         if (want == index) return;
         index = want;
         tip = -1;   // 前の仕掛けのひとことは、持ち越さない
@@ -171,9 +185,9 @@ public class Guide : MonoBehaviour
     void Tell(string name, bool again = false)
     {
         int i = Array.FindIndex(tips, t => t.name == name);
-        if (again ? Time.time - toldAt[i] < Again : told[i]) return;
+        if (again ? Time.time - toldAt[i] < Again : heard[i]) return;
         if (tip >= 0 && tip != i && tipTime < 2.5f) return;   // 読み始めたばかりの文は、消さない
-        told[i] = true;
+        heard[i] = true;
         toldAt[i] = Time.time;
         tip = i;
         tipTime = 0;
@@ -200,6 +214,7 @@ public class Guide : MonoBehaviour
                 else if (Court(p)) Tell(image ? "court" : "court_lost");
                 break;
             case "shrine":
+            case "view":
                 if (Court(p) && image) Tell("back", true);
                 break;
         }

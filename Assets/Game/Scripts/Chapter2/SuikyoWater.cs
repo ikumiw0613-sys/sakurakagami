@@ -18,6 +18,7 @@ public class SuikyoWater : MonoBehaviour
     public Transform[] boats;               // 川底に座っている小舟。水が来ると浮く
     public AudioSource falls, flow;
     public PlanarReflection reflection;
+    public bool ReflectPond { get; set; }
     public PlayerController player;
     public TextAsset zones;
     public Vector4 zoneRect;                // x0, z0, 幅, 奥行き (1 m の升目)
@@ -37,7 +38,9 @@ public class SuikyoWater : MonoBehaviour
 
     /// <summary>通水が済んだか</summary>
     public bool Flooded { get; private set; }
-    public bool Running => running;
+    public bool Running => running && time < Limit;
+    /// <summary>水を進めるのは、この秒数まで。物語が堰を外してから、大蛇との決着がつくまで、流れをそこで待たせる</summary>
+    public float Limit { get; set; } = 99;
     public float Clock => time;
     public float Lake { get; private set; }
     public float Marsh => Mathf.Max(marshDry, Lake);
@@ -65,6 +68,15 @@ public class SuikyoWater : MonoBehaviour
         time = 0;
     }
 
+    /// <summary>堰を開いてから at 秒たった姿にして、そこから先へ流す</summary>
+    public void Begin(float at)
+    {
+        running = true;
+        Flooded = false;
+        time = at;
+        Pose();
+    }
+
     /// <summary>途中を飛ばして、渇水(false)か通水後(true)にする。確認用と、見せ場を飛ばすとき</summary>
     public void Set(bool wet)
     {
@@ -81,7 +93,7 @@ public class SuikyoWater : MonoBehaviour
 
     void Update()
     {
-        if (running && (time += Time.deltaTime) >= Length) { running = false; time = Length; Flooded = true; Pose(); Filled?.Invoke(); }
+        if (Running && (time += Time.deltaTime) >= Length) { running = false; time = Length; Flooded = true; Pose(); Filled?.Invoke(); }
         Pose();
         spin += Turning * 26 * Time.deltaTime;
         wheel.localRotation = Quaternion.Euler(0, 0, spin);
@@ -120,7 +132,7 @@ public class SuikyoWater : MonoBehaviour
         Shader.SetGlobalFloat("_SkShore", Lake);
         if (flow) flow.volume = .7f * run;
         // 映り込みは1つの高さしか描けないので、いまいる所の水面に合わせる
-        if (reflection && player) { var b = At(player.transform.position); reflection.height = b is Body.Marsh or Body.Inlet ? Marsh : Lake; }
+        if (reflection && player) { var b = At(player.transform.position); reflection.height = ReflectPond ? pond.position.y : (b is Body.Marsh or Body.Inlet ? Marsh : Lake); }
     }
 
     /// <summary>その場所は、どの水面の範囲か</summary>

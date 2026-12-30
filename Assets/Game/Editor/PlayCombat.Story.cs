@@ -380,6 +380,15 @@ public static partial class PlayCombat
         foreach (var w in Go(People.uro.transform.position, 2.2f, 900)) yield return w;
         foreach (var w in Scene("depart", read)) yield return w;
         for (int i = 0; i < 9; i++) { Shot("story_leave" + i); yield return 60; }
+        if (Has("-onward"))
+        {
+            // 第一章の終わりから、画面を選び直さずに第二章へ
+            for (int i = 0; i < 900 && !Object.FindFirstObjectByType<Suikyo>(); i++) yield return 1;
+            yield return 3;
+            Check("第一章の終わりから、第二章へ移る", Object.FindFirstObjectByType<Suikyo>(), "");
+            foreach (var w in SuikyoTest.Onward(n => fails += n)) yield return w;
+            yield break;
+        }
         for (int i = 0; i < 400 && Tome.Now != Chapter.Step.Done; i++) yield return 1;
         yield return 20;
         Check("章が終わり、社に戻って動ける", Tome.Now == Chapter.Step.Done && duel.Now == Duel.Phase.Won && !duel.hud.Hidden && duel.hud.Fade == 0 && Away(P, People.stand) < .6f, $"{Tome.Now} {duel.Now} {P}");

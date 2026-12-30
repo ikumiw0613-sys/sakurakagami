@@ -21,6 +21,9 @@ public class Atori : MonoBehaviour
     /// <summary>ついていくあいだ、この場所へ向かって先を飛ぶ</summary>
     public Vector3? Ahead { get; set; }
 
+    /// <summary>話しているあいだ、つぐみのどちら側にいるか(-1 左、1 右)</summary>
+    public int Side { get; set; } = -1;
+
     Vector3 goal, velocity;
     Vector3? look;
     float landed, beat, folded, glance, glanceTime, bank, bellTime;
@@ -73,7 +76,7 @@ public class Atori : MonoBehaviour
     {
         var t = player.transform;
         if (Foe.AnyFighting && !story.Talking && !Ahead.HasValue) return t.position + new Vector3(Mathf.Sin(Time.time * .4f) * 2.5f, 3.6f, Mathf.Cos(Time.time * .4f) * 2.5f);
-        if (story.Talking) return t.position - t.right * .60f - t.forward * .30f + Vector3.up * (1.10f + .04f * Mathf.Sin(Time.time * 1.9f));   // 顔の横に収まる高さ
+        if (story.Talking) return t.position + t.right * (.60f * Side) - t.forward * .30f + Vector3.up * (1.10f + .04f * Mathf.Sin(Time.time * 1.9f));   // 顔の横に収まる高さ
         if (Ahead.HasValue)
         {
             var to = Ahead.Value - t.position;

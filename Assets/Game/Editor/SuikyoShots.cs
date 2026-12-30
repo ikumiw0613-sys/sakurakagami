@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 public static class SuikyoShots
 {
     static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
-    public static void Run() { EditorSceneManager.OpenScene(SceneBuilder.SuikyoPath); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; frame = idx = fails = 0; todo = null; EditorApplication.update += Tick; EditorApplication.EnterPlaymode(); }
+    public static void Run() { SuikyoStory.Silent = true; EditorSceneManager.OpenScene(SceneBuilder.SuikyoPath); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; frame = idx = fails = 0; todo = null; EditorApplication.update += Tick; EditorApplication.EnterPlaymode(); }
     public static void BuildAndRun() { SceneBuilder.BuildSuikyo(); Run(); }
     static int frame, idx, fails, settle; static List<string> todo;
     // つぐみの位置(場所の名前か座標)と、向き。座標のあとに見る先があれば、つぐみを写さない決まった視点
