@@ -42,7 +42,11 @@ public class FlipAction : PlayerAction
     {
         bool had = cooldownRemaining > 0;
         cooldownRemaining = 0;
-        if (notify && had) CooldownCleared?.Invoke();
+        if (notify && had)
+        {
+            CombatSound.Play("mirror", .45f);
+            CooldownCleared?.Invoke();
+        }
     }
 
     /// <summary>いま押せば出るか。画面の案内も、同じ条件で出す</summary>
