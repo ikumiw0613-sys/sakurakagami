@@ -175,6 +175,7 @@ public partial class SuikyoStory
         void Swept() { }
         void Miss() { pressed = false; slip = 4.5f; story.Note("note_hold", 6); CombatSound.Play("growl", .8f); }
         orochi.GemCut += Cut_; orochi.Aimed += Aim; orochi.Swept += Swept; orochi.Missed += Miss;
+        unhook = () => { orochi.GemCut -= Cut_; orochi.Aimed -= Aim; orochi.Swept -= Swept; orochi.Missed -= Miss; };
         player.Combat.Foe = orochi;
         player.Combat.PrepareFight();
         player.Combat.Draw();
@@ -189,7 +190,7 @@ public partial class SuikyoStory
             if (quiet > 22 && slip <= 0 && orochi.Now == Orochi.Act.Watch) { quiet = 0; story.Note("note_last", 8); }
             yield return null;
         }
-        orochi.GemCut -= Cut_; orochi.Aimed -= Aim; orochi.Swept -= Swept; orochi.Missed -= Miss;
+        Unhook();
         Beat = "決着";
         orochi.Halt();
         CombatTime.Slow(.8f, .2f);
@@ -308,7 +309,7 @@ public partial class SuikyoStory
         return mesh;
     }
 
-    void OnDisable() => EndGlimpse();
+    void OnDisable() { Unhook(); EndGlimpse(); }
     void EndGlimpse()
     {
         if (!glimpse) return;

@@ -33,6 +33,15 @@ public class Shutter : MonoBehaviour
         unbar.Used += () => { Unbarred = true; CombatSound.Play("garden_door", .8f); };
     }
 
+    /// <summary>閂を掛け直し、閉じた姿へ戻す(章を初めからやり直すとき)</summary>
+    public void Bar()
+    {
+        Unbarred = false;
+        time = 99;
+        open = 0;
+        board.localPosition = closed;
+    }
+
     void Update()
     {
         time += Time.deltaTime;

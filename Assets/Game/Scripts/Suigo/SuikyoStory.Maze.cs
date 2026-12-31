@@ -146,6 +146,7 @@ public partial class SuikyoStory
         yield return Crab();
         yield return Reach(chapter.Find("gate").at, 6);
         Away(kasa);
+        player.Combat.Health.floor = 0;   // 蟹のあとで傘海月に触れると、また下限が付く。決戦まで持ち越さない
     }
     Quaternion? shut;
 
