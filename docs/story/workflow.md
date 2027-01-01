@@ -41,7 +41,7 @@ bash Tools/unity.sh SuikyoTest.Run -parts long,longretry           # 白蛇と�
 bash Tools/unity.sh PlayCombat.Run -story -late -onward             # 第一章から第二章の終わりまで続けて
 bash Tools/unity.sh HyakkiTest.Run -parts tale -snap                # 第三章の、いまある所を通しで。tale_Cliff のように幕を選べる
 bash Tools/unity.sh HyakkiTest.Run -parts walk                      # 第三章のすべての道と橋
-bash Tools/unity.sh HyakkiTest.Run -parts fight,miss,retry,save     # 立ち合い、しくじり、やり直し、保存
+bash Tools/unity.sh HyakkiTest.Run -parts fight,miss,retry,stairs,save # 立ち合い、しくじり、やり直し、石段の戻り方、保存
 bash Tools/unity.sh HyakkiTest.Run -parts link                      # 第二章の終わりから第三章へ
 bash Tools/unity.sh HyakkiTest.Run -parts views -snap               # 各地の眺め
 ```

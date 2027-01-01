@@ -199,13 +199,9 @@ public partial class HyakkiStory
         Aim("brawl", HyakkiMap.Below);
         player.Combat.PrepareFight();
         band.Rouse(1.8f);
-        bool clear = false;
-        void Won() => clear = true;
-        band.Cleared += Won;
         yield return Pause(1.3f);
         player.Combat.LockOn();
-        while (!clear && !band.Done) yield return null;
-        band.Cleared -= Won;
+        yield return Until(() => band.Done);   // 勝つまで残る印だけを見る。Cleared を購読すると、倒れて流れが止まったときに外せない
         Beat = "勝ち";
         player.Combat.Health.Restore();
         Mirror.LeaveCombat();

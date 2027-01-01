@@ -38,19 +38,31 @@ public partial class HyakkiStory
         yield return Talk("c3_drop");
         atori.Perch(drop + Vector3.up * .28f, P);   // 大きい包みを、アトリが踏んでいる
         Aim("return", top, Left(top, 8) ? "return" : null, 20);
-        yield return Until(() => P.y > top.y - 2.5f && Far(P, top) < 8 && player.Motor.OnGround);
+        // 鏡影を失っても、歩いて上れば進む。鏡転で上に着いたときだけ、着地の演出を出す
+        bool flipped = false;
+        yield return Until(() =>
+        {
+            bool up = P.y > top.y - 2.5f && Far(P, top) < 8;
+            if (player.Action is FlipAction) flipped = up;
+            return up && player.Motor.OnGround && (flipped || Far(P, top) < 4.5f);
+        });
         Beat = "戻り";
         bag.gameObject.SetActive(false);
-        // 着地のずれたつぐみを、澪が片腕で受ける
-        mio.Place(G(P + player.transform.forward * .9f), P);
-        Vector3 side = player.transform.right, mid = P + player.transform.forward * .45f;
-        step = 0;
-        yield return Film(1.3f, t =>
+        Vector3 side = player.transform.right;
+        if (flipped)
         {
-            if (Once(ref step, 1, true)) { player.Anim.Play("StepBack", .05f); CombatSound.Play("step_soil", .8f); player.View.Shake(.05f); }
-            Shoot(mid + side * 2.4f + Vector3.up * 1.25f, mid + Vector3.up * 1.05f, 42);
-        }, 4);
-        player.Anim.Play(PlayerAnimation.Locomotion, .2f);
+            // 着地のずれたつぐみを、澪が片腕で受ける
+            mio.Place(G(P + player.transform.forward * .9f), P);
+            var mid = P + player.transform.forward * .45f;
+            step = 0;
+            yield return Film(1.3f, t =>
+            {
+                if (Once(ref step, 1, true)) { player.Anim.Play("StepBack", .05f); CombatSound.Play("step_soil", .8f); player.View.Shake(.05f); }
+                Shoot(mid + side * 2.4f + Vector3.up * 1.25f, mid + Vector3.up * 1.05f, 42);
+            }, 4);
+            player.Anim.Play(PlayerAnimation.Locomotion, .2f);
+        }
+        else mio.Stay(P);
         yield return Talk("c3_back");
 
         // 握り飯の小さな指の跡。稜線を、油紙の鯉が横切る

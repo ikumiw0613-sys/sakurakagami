@@ -83,7 +83,7 @@
 
 | 幕(`Maku`) | 場面ID | 維持する出来事と演出 |
 | --- | --- | --- |
-| `Stairs` 石段 | `c3_hundred` → `c3_stay` → `c3_drop` → `c3_back` `c3_fish` | 上に鏡影を残し、下の松まで下りて、鏡転で戻る。着地のずれを澪が受ける。 |
+| `Stairs` 石段 | `c3_hundred` → `c3_stay` → `c3_drop` → `c3_back` `c3_fish` | 上に鏡影を残し、下の松まで下りて、鏡転で戻る。着地のずれを澪が受ける。歩いて戻っても進み、そのときは受け止める演出を出さない。 |
 | `Tea` 茶屋 | `c3_kite` → `c3_tea` `c3_tea2` → `c3_castle` `c3_promise` | 鈴の音を追って鯉を見つけ、六郎に返す。城と大橋を、ここで遠くに見せる。 |
 | `Avenue` 並木 | `c3_cold` `c3_white` → 立ち合い → `c3_slow` `c3_river` `c3_sheath` | 白衣の女には勝てない。刃が届くか、しのぎ切るかで終わり、倒れた扱いにはしない。二刀が流れを断つ。 |
 | `Letters` `Cliff` `Slide` `Brawl` | `c3_tube` `c3_tilt` `c3_hang` `c3_cord` `c3_phew` `c3_board` `c3_wow` | 吊られた千鳥を、崖の上の鏡影へ鏡転して助ける。橇で下り、太鼓の台を斬る。崖下で三人と戦う。 |
