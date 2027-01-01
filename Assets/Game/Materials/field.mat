@@ -37,9 +37,13 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Autumn: 0
     - _Dried: 0
     m_Colors:
     - _Earth: {r: 0.29999998, g: 0.23999995, b: 0.16999996, a: 1}
+    - _LeafA: {r: 0.86, g: 0.44, b: 0.56, a: 0}
+    - _LeafB: {r: 0.98, g: 0.74, b: 0.8, a: 0}
+    - _LeafFar: {r: 0.92, g: 0.6, b: 0.68, a: 0}
     - _Mud: {r: 0.62, g: 0.52, b: 0.39999998, a: 1}
     - _Shade: {r: 0.6, g: 0.7, b: 0.95, a: 1}
   m_BuildTextureStacks: []

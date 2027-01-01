@@ -1,4 +1,4 @@
-# 台本 Assets/Game/Story/story.txt と story2.txt を、字幕の画像 ui_*.png と .json に直す: python Tools/make_story.py  (フォントは make_words.py と同じ Noto Serif JP)
+# 台本 Assets/Game/Story/story.txt・story2.txt・story3.txt を、字幕の画像 ui_*.png と .json に直す: python Tools/make_story.py  (フォントは make_words.py と同じ Noto Serif JP)
 from PIL import Image, ImageDraw, ImageFont
 import json, os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Game'); FONT = os.environ.get('SAKURA_FONT', 'C:/Windows/Fonts/NotoSerifJP-VF.ttf')
@@ -18,7 +18,7 @@ def put(d, x, y, t):
 def make(file, WHO, views=None):
     rows, lines, scene = [], [], None
     def row(t): rows.append(t); return len(rows) - 1, int(f.getlength(t)) + PAD * 2   # 置き場所は、あとで詰める
-    names = [dict(zip(('row', 'width'), row(n))) for n in WHO[:-2]]; hint = dict(zip(('row', 'width'), row('クリックで次へ　　Enter でとばす')))
+    names = [dict(zip(('row', 'width'), row(n))) for n in (WHO[:-2] if WHO[-1] == '案内' else WHO)]; hint = dict(zip(('row', 'width'), row('クリックで次へ　　Enter でとばす')))
     for no, s in enumerate(open(os.path.join(ROOT, 'Story', file + '.txt'), encoding='utf8'), 1):
         s = s.strip()
         if not s or s[0] == '#': continue
@@ -44,3 +44,5 @@ def make(file, WHO, views=None):
 make('story', WHO)
 # 第二章。語り手の番号は、第一章までと同じ所に置く(Story.cs の Guide と Voice)。構図は番号ではなく、名前で書く
 make('story2', ['つぐみ', '澪', '大蛇', 'ナギ', 'アトリ', 'シズク', '河童', '鏡獺', '傘海月', '水門蟹', '？？？', '語り', '案内'], True)
+# 第三章。話す人が多いので、語り(11)と案内(12)のあとにも名前が続く
+make('story3', ['つぐみ', '澪', '白衣の女', '六郎', 'アトリ', '千鳥', '烏丸', '紅葉', '山獄', '小太郎', '百鬼衆', '語り', '案内', '里の天狗', '紅葉たち'], True)

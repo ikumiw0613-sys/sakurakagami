@@ -40,6 +40,7 @@ public class Story : MonoBehaviour
     static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f), new Color(1, .90f, .55f), new Color(1, .84f, .30f), new Color(1, .72f, .52f), new Color(.72f, .88f, .58f), new Color(.84f, .96f, .66f), new Color(.90f, .80f, .96f), new Color(1, .86f, .62f), new Color(1, .84f, .30f) };
     public const int Mino = 5, Uro = 6, Mame = 7, Mother = 8;
     const int Guide = 12, Voice = 11;   // 案内と地の文。名前を出さない
+    bool Named(int who) => who != Voice && who != Guide && who < script.names.Length;
 
     public bool Talking { get; private set; }
     /// <summary>自動テスト用: 物語を出さない</summary>
@@ -357,9 +358,9 @@ public class Story : MonoBehaviour
     {
         float w = l.width * Scale, x = -w / 2, y = 128;
         bool guide = l.who == Guide;
-        Ground(w + 150, y, l.who < Voice ? 108 : 66);
+        Ground(w + 150, y, Named(l.who) ? 108 : 66);
         Put(words, l, x, y, Scale, Mathf.Clamp01(shown / l.letters), guide ? new Color(1, .90f, .62f) : l.who == Voice ? new Color(.86f, .88f, 1) : Color.white);
-        if (l.who < script.names.Length) Put(who, script.names[l.who], x, y + 42, .62f, 1, Dye(l.who)); else who.enabled = false;
+        if (Named(l.who)) Put(who, script.names[l.who], x, y + 42, .62f, 1, Dye(l.who)); else who.enabled = false;
         Put(hint, script.hint, 800 - script.hint.width * .42f - 40, 31, .42f, 1, new Color(1, 1, 1, .55f));
         next.enabled = full;
         next.rectTransform.anchoredPosition = new Vector2(x + w + 28, y - 4 + Mathf.Sin(Time.time * 5) * 4);
@@ -381,7 +382,7 @@ public class Story : MonoBehaviour
         group.alpha = Mathf.MoveTowards(group.alpha, on ? 1 : 0, dt * 4);
         if (!on) return;
         float w = tip.width * Scale;
-        bool spoken = tip.who < script.names.Length;   // 歩きながらの、ひとこと
+        bool spoken = Named(tip.who);   // 歩きながらの、ひとこと
         Ground(w + 90, 168, spoken ? 96 : 54);
         Put(words, tip, -w / 2, 168, Scale, 1, spoken ? Color.white : new Color(1, .90f, .62f));
         if (spoken) Put(who, script.names[tip.who], -w / 2, 210, .62f, 1, Dye(tip.who)); else who.enabled = false;

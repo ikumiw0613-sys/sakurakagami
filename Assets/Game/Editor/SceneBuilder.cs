@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 using Random = UnityEngine.Random;
 public static partial class SceneBuilder
 {
-    const string G = "Assets/Game/", M = G + "Models/", MT = G + "Materials/"; public const string ScenePath = G + "Scenes/Sakura.unity", SuikyoPath = G + "Scenes/Suikyo.unity"; const int NoReflect = 8, WaterL = 4, PlayerL = 9;
+    const string G = "Assets/Game/", M = G + "Models/", MT = G + "Materials/"; public const string ScenePath = G + "Scenes/Sakura.unity", SuikyoPath = G + "Scenes/Suikyo.unity", HyakkiPath = G + "Scenes/Hyakki.unity"; const int NoReflect = 8, WaterL = 4, PlayerL = 9;
     [Serializable] class Item { public string name; public float[] p; } [Serializable] class Layout { public float[] steps; public Item[] items; public float top, yTop; }
     static Dictionary<string, Material> mats; static Transform root; static Material water;
     static Mesh Me(string n) => AssetDatabase.LoadAssetAtPath<Mesh>(M + n + ".smsh"); static ModelInfo Info(string n) => AssetDatabase.LoadAllAssetsAtPath(M + n + ".smsh").OfType<ModelInfo>().First(); static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(G + "Textures/" + n + ".png");
@@ -65,7 +65,7 @@ public static partial class SceneBuilder
         using var r = new BinaryReader(File.OpenRead(path)); int nv = r.ReadInt32(), ns = r.ReadInt32(); r.ReadInt64(); Vector3 V3() => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); var d = new Raw { p = new Vector3[nv], n = new Vector3[nv], c = new Color32[nv], u = new Vector2[nv], t = new int[ns][] };
         for (int i = 0; i < nv; i++) d.p[i] = V3(); for (int i = 0; i < nv; i++) d.n[i] = V3(); for (int i = 0; i < nv; i++) d.c[i] = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte()); for (int i = 0; i < nv; i++) d.u[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); for (int s = 0; s < ns; s++) { r.ReadBytes(r.ReadInt32()); d.t[s] = new int[r.ReadInt32()]; for (int i = 0; i < d.t[s].Length; i++) d.t[s][i] = r.ReadInt32(); } return d;
     }
-    static Mesh Save(Mesh m, string n) { Directory.CreateDirectory(G + "Meshes"); m.name = n; var p = G + "Meshes/" + n + ".asset"; AssetDatabase.DeleteAsset(p); AssetDatabase.CreateAsset(m, p); return m; }
+    static Mesh Save(Mesh m, string n) { Directory.CreateDirectory(G + "Meshes"); m.name = n; var p = G + "Meshes/" + n + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(p); if (old) { MeshForge.Refill(m, old); EditorUtility.SetDirty(old); return old; } AssetDatabase.CreateAsset(m, p); return m; }   // 中身だけを入れ替え、ほかの章のシーンからのつながり(GUID)を保つ
     static GameObject MeshObj(string n, Mesh m, Material mat, int layer = 0) { var g = Node(n); g.layer = layer; g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; return g; }
     // 四角い札の集まり(uv2 に中心の位置を入れ、シェーダーで正面を向かせる)
     static Mesh Cards(IEnumerable<(Vector3 c, Vector2 size, float seed, float a)> L)
@@ -178,7 +178,7 @@ public static partial class SceneBuilder
         var ps = new GameObject("Splash").AddComponent<ParticleSystem>(); ps.Stop(); var mn = ps.main; mn.loop = false; mn.playOnAwake = false; mn.startLifetime = new ParticleSystem.MinMaxCurve(.22f, .5f); mn.startSpeed = new ParticleSystem.MinMaxCurve(.7f, 2.1f); mn.startSize = new ParticleSystem.MinMaxCurve(.012f, .040f); mn.gravityModifier = .8f; mn.simulationSpace = ParticleSystemSimulationSpace.World; mn.maxParticles = 300; var em = ps.emission; em.enabled = false; var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 38; sh.radius = .07f; sh.rotation = new Vector3(-90, 0, 0); var pr = ps.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = Mat("splash", "Fx", ("_Mode", 5f), ("_Color", C(.75f, .88f, 1.2f))); pr.renderMode = ParticleSystemRenderMode.Stretch; pr.velocityScale = .035f; pr.lengthScale = 1; ps.gameObject.layer = NoReflect; return ps;
     }
     /// <summary>書き出すシーン。起動するのは先頭の「桜の社」</summary>
-    static void BuildList() => EditorBuildSettings.scenes = new[] { ScenePath, SuikyoPath }.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+    static void BuildList() => EditorBuildSettings.scenes = new[] { ScenePath, SuikyoPath, HyakkiPath }.Where(File.Exists).Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
     /// <summary>刀か鞘を、取り付け場所の子として作る</summary>
     public static Transform SwordPart(string model, Transform socket)
     {

@@ -16,6 +16,9 @@
 | 第二章の進行と演出 | [SuikyoStory.cs](../../Assets/Game/Scripts/Suigo/SuikyoStory.cs)（幕の順番とやり直し）、`SuikyoStory.Opening.cs`（一〜六幕）、`.Lessons.cs`（七幕）、`.Maze.cs`（八幕）、`.Finale.cs`（九〜十二幕）。人物と小物の置き場所は [SceneBuilder.Suigo.cs](../../Assets/Game/Editor/SceneBuilder.Suigo.cs) |
 | 大蛇の戦い方、白蛇と龍の動き | 戦いは [Orochi.cs](../../Assets/Game/Scripts/Suigo/Orochi.cs)、骨の動かし方は [SerpentRig.cs](../../Assets/Game/Scripts/Suigo/SerpentRig.cs) と [DragonRig.cs](../../Assets/Game/Scripts/Suigo/DragonRig.cs)、変換は [longs.py](../../Tools/blender/longs.py) |
 | 第二章のマップ、水位、仕掛け | 寸法は [suikyo_plan.py](../../Tools/blender/suikyo_plan.py)、進行は [Suikyo.cs](../../Assets/Game/Scripts/Chapter2/Suikyo.cs)、水位は [SuikyoWater.cs](../../Assets/Game/Scripts/Chapter2/SuikyoWater.cs)、目的と手がかりは [Guide.cs](../../Assets/Game/Scripts/Chapter2/Guide.cs)（文は [make_words.py](../../Tools/make_words.py)） |
+| 第三章の台詞、表情、カメラの指定 | [story3.txt](../../Assets/Game/Story/story3.txt)。決まった場所のカメラは [HyakkiStory.Stage.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.Stage.cs) |
+| 第三章の進行と演出 | [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs)（幕の順番、保存、やり直し）、`.Pass.cs` `.White.cs`（第一幕）、`.Letters.cs` `.Village.cs`（第二幕）。立ち合いは [Executioner.cs](../../Assets/Game/Scripts/Chapter3/Executioner.cs)、橇は [SledRun.cs](../../Assets/Game/Scripts/Chapter3/SledRun.cs)、太鼓は [DrumBeat.cs](../../Assets/Game/Scripts/Chapter3/DrumBeat.cs) |
+| 第三章のマップ | 要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)、道と草木は [SceneBuilder.HyakkiLand.cs](../../Assets/Game/Editor/SceneBuilder.HyakkiLand.cs)、建物と橋は `.HyakkiTown.cs`、人と小物は `.HyakkiCast.cs`、空と地域の空気は `.Hyakki.cs` |
 | 会話素材の生成 | [make_story.py](../../Tools/make_story.py) |
 
 ## 作業の流れ
@@ -36,7 +39,18 @@ bash Tools/unity.sh SuikyoTest.Run -parts tale                    # 第二章を
 bash Tools/unity.sh SuikyoTest.Run -parts tale_Weir -through 2 -snap # 幕を選ぶ。-snap で会話と演出を Shots/ に撮る
 bash Tools/unity.sh SuikyoTest.Run -parts long,longretry           # 白蛇と龍の見た目と、判定・石・尾のずれ
 bash Tools/unity.sh PlayCombat.Run -story -late -onward             # 第一章から第二章の終わりまで続けて
+bash Tools/unity.sh HyakkiTest.Run -parts tale -snap                # 第三章の、いまある所を通しで。tale_Cliff のように幕を選べる
+bash Tools/unity.sh HyakkiTest.Run -parts walk                      # 第三章のすべての道と橋
+bash Tools/unity.sh HyakkiTest.Run -parts fight,miss,retry,save     # 立ち合い、しくじり、やり直し、保存
+bash Tools/unity.sh HyakkiTest.Run -parts link                      # 第二章の終わりから第三章へ
+bash Tools/unity.sh HyakkiTest.Run -parts views -snap               # 各地の眺め
 ```
+
+第三章を好きな幕から遊ぶには、Unity のメニュー「桜鏡 → 第三章から始める」を使う。書き出したものでは、アドレスに `?ch=3&dev=1&act=Gate` をつける。
+
+## 第三章の仮の体を、正式なモデルに替える
+
+シーンの「物語の人と物」にある人物を選び、`PuppetActor` の `formal` に Humanoid のプレハブを入れる。仮の体は消え、同じ動きと立ち位置で差し替わる。シーンを作り直しても残すには、`SceneBuilder.HyakkiCast.cs` の `Puppet` で入れる。
 
 ## 第二章のモデルを入れ替える
 

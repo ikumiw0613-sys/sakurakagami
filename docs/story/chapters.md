@@ -77,3 +77,19 @@
 
 白蛇(大蛇)と澪の人・龍の姿は専用のモデル。
 
+## 第三章　百鬼夜行
+
+**現行**　峠から天狗の里に着くまで(03-01〜03-07)。第二章の旅立ちから続けて始まり、起動画面から直接始めることもできる。その先はまだ作っておらず、最後は里と周りを自由に歩ける。進行は [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs) と `HyakkiStory.*.cs`、台本は [story3.txt](../../Assets/Game/Story/story3.txt)、要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)。
+
+| 幕(`Maku`) | 場面ID | 維持する出来事と演出 |
+| --- | --- | --- |
+| `Stairs` 石段 | `c3_hundred` → `c3_stay` → `c3_drop` → `c3_back` `c3_fish` | 上に鏡影を残し、下の松まで下りて、鏡転で戻る。着地のずれを澪が受ける。 |
+| `Tea` 茶屋 | `c3_kite` → `c3_tea` `c3_tea2` → `c3_castle` `c3_promise` | 鈴の音を追って鯉を見つけ、六郎に返す。城と大橋を、ここで遠くに見せる。 |
+| `Avenue` 並木 | `c3_cold` `c3_white` → 立ち合い → `c3_slow` `c3_river` `c3_sheath` | 白衣の女には勝てない。刃が届くか、しのぎ切るかで終わり、倒れた扱いにはしない。二刀が流れを断つ。 |
+| `Letters` `Cliff` `Slide` `Brawl` | `c3_tube` `c3_tilt` `c3_hang` `c3_cord` `c3_phew` `c3_board` `c3_wow` | 吊られた千鳥を、崖の上の鏡影へ鏡転して助ける。橇で下り、太鼓の台を斬る。崖下で三人と戦う。 |
+| `Broker` 情報屋 | `c3_pinch` `c3_card` `c3_hand` `c3_hurt` `c3_brave` | 散った荷を拾い、傷の手当てで手を握り返す。 |
+| `Gate` 里の門 | `c3_gate` → 楔 → `c3_gate2`〜`c3_gate4` | 山獄が担いだ門に、つぐみが楔を入れて据える。 |
+| `Drum` 太鼓の家 | `c3_tub` `c3_beat` `c3_done` `c3_song` `c3_roof` `c3_tri` | 桶を太鼓に見立てて打つ。うまく打てなくても先へ進む。 |
+
+**仮**　白衣の女、六郎、千鳥、烏丸、紅葉、山獄、小太郎、百鬼衆、里の住人は、色と小物で見分ける仮の体。崖下の百鬼衆は、第一章の小妖の体と動きを借りている。短い案内文も仮。
+
