@@ -126,7 +126,7 @@ public partial class HyakkiStory : StoryStage
         band.Passive = false;
         yield return null;
         if (!Active) { Vacant(); yield break; }
-        if (Onward || fresh) Save?.ClearFlags(Flag);
+        if (fresh) Save?.ClearFlags(Flag);   // 消すのは「初めから」を選んだときだけ。第二章から続けて来ても、保存した幕から始める
         Now = Saved();
         if (!string.IsNullOrEmpty(StartAt)) { if (Enum.TryParse(StartAt, true, out Maku a)) Now = a; StartAt = null; }
         SkResume((int)Now);

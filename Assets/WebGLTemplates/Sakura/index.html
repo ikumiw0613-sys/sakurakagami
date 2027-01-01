@@ -76,8 +76,9 @@ wear(outfit);
 let chapter = Math.round(num('ch', 0, 0, 3)), begun = false, scene = 1;
 // 第二章と第三章は途中から続けられる。どの幕まで進んだかは、その章の場面が知らせてくる
 const acts = { 2: Math.round(num('act', 0, 0, 30)), 3: Math.round(num('act3', 0, 0, 30)) }, story = { 2: 'SuikyoStory', 3: 'HyakkiStory' }, place = { 2: 'Suikyo', 3: 'Hyakki' };
-let resume = true; const where = () => { $('where').style.display = acts[chapter] > 0 && !begun ? '' : 'none'; $('where').firstChild.textContent = chapter === 3 ? '第三章' : '第二章' };
-window.onResume = n => { acts[scene] = n; store.set(scene === 3 ? 'act3' : 'act', n); where() }; $('w').onclick = e => { const v = e.target.dataset.w; if (v) { resume = v === '1'; document.querySelectorAll('#w button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === v)) } };
+const resume = { 2: true, 3: true };   // 「続きから」か「初めから」かは、章ごとに持つ
+const where = () => { $('where').style.display = acts[chapter] > 0 && !begun ? '' : 'none'; $('where').firstChild.textContent = chapter === 3 ? '第三章' : '第二章'; document.querySelectorAll('#w button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.w === '1') === (resume[chapter] ?? true))) };
+window.onResume = n => { acts[scene] = n; store.set(scene === 3 ? 'act3' : 'act', n); where() }; $('w').onclick = e => { const v = e.target.dataset.w; if (v && !opening) { resume[chapter] = v === '1'; where() } };
 // 住所の末尾に ?ch=2 か ?ch=3 を付けると、その章をじかに開く。&dev=1 で確認用のキーが使え、第三章は &act=Gate のように幕も選べる。保存した章は変えない
 const ask = new URLSearchParams(location.search), straight = ['2', '3'].includes(ask.get('ch')) ? +ask.get('ch') : 0, apply = () => { quality(q); wear(outfit); game.SendMessage('Tsugumi', 'SetSensitivity', sens) };
 const ready = () => { apply(); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' };
@@ -86,7 +87,7 @@ window.onScene = n => { scene = n; if (!story[n]) return; const wait = () => { i
   apply(); if (opening) { opening = false; start() } else { game.SendMessage('Tsugumi', 'Begin'); game.SendMessage('Tsugumi', 'SetLocked', document.pointerLockElement ? 1 : 0) } }; setTimeout(wait, 0) };   // 起動画面で選んだときはそのまま始め、第一章から続けて来たときは画面を出さずに進む
 let opening = false;
 const from = v => { chapter = +v; document.querySelectorAll('#n button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n == chapter)); where(); if (game && scene === 1 && chapter < 2) game.SendMessage('Prologue', 'Choose', chapter) };
-$('n').onclick = e => { const v = e.target.dataset.n; if (v && !begun) from(v) }; window.onChapter = v => store.set('ch', v); from(chapter);
+$('n').onclick = e => { const v = e.target.dataset.n; if (v && !begun && !opening) from(v) }; window.onChapter = v => store.set('ch', v); from(chapter);
 const unlock = () => { if (document.pointerLockElement) document.exitPointerLock() };
 // マウスの固定: 1=する 0=しない(リモートデスクトップ向け)
 let held = Math.round(num('hold', 1, 0, 1)); const hold = v => { held = +v; store.set('hold', held); document.querySelectorAll('#h button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h == held)) };
@@ -95,7 +96,7 @@ const lock = async () => { if (!held) return; try { await $('c').requestPointerL
 function start() {
   if (!game || opening) return;
   if (!begun && scene === 1 && chapter > 1) { opening = true; $('go').disabled = true; $('go').textContent = '読み込み中'; lock(); return setTimeout(() => game.SendMessage('Prologue', 'Choose', chapter), 60) }   // 第二章からは別の場面。読み終えたら onScene が始める
-  if (!begun) { begun = true; if (scene === 1) from(chapter); else if (!resume) game.SendMessage(story[scene], 'Restart'); $('from').style.display = $('where').style.display = 'none' } $('go').disabled = false; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
+  if (!begun) { begun = true; if (scene === 1) from(chapter); else if (!resume[scene]) game.SendMessage(story[scene], 'Restart'); $('from').style.display = $('where').style.display = 'none' } $('go').disabled = false; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
 function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
 // リモートデスクトップなどでは、固定したマウスを画面の中央へ戻せず、中央からのずれが「動き」として届き続けて視点が回る。
 // かけ離れた動きや、同じ大きな動きの繰り返しは Unity に渡さない。続くようなら、マウスを固定しない遊び方へ切り替える
