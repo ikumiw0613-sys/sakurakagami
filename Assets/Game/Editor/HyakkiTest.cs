@@ -1,6 +1,7 @@
 // 第三章の自動テスト: bash Tools/unity.sh HyakkiTest.Run -parts tale,walk,save,retry,stairs,fight,miss,link,views [-snap]
 //   tale … 03-01〜03-31 を初めから通す(tale_Cliff なら、その幕だけ)  walk … すべての道と橋を歩く  save … 途中の保存と再開
-//   fest … 祭りの寄り道の順番、もらった物、池と百段の鏡影、章の終わりの保存
+//   relay … 第三章の保存を残して、第二章を「初めから」最後まで遊び、保存した幕へ移る(長い)
+//   fest …祭りの寄り道の順番、もらった物、池と百段の鏡影、章の終わりの保存
 //   retry … 倒れたときのやり直し  stairs … 石段へ、歩いて・鏡影を失って・鏡転で戻る  fight … 勝てない立ち合いを、受け続け・避け続け・触れない の3通り  miss … 橇と太鼓のしくじり  link … 第二章の終わりからの移動  views … 各地の眺めを撮る
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.SceneManagement;
 using Map = HyakkiMap; using Maku = HyakkiStory.Maku;
@@ -14,7 +15,7 @@ public static partial class HyakkiTest
 
     public static void Run()
     {
-        SceneBuilder.WakeModels(); string first = Arg("-parts", "tale").Split(',')[0]; EditorSceneManager.OpenScene(first == "link" ? SceneBuilder.SuikyoPath : SceneBuilder.HyakkiPath); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; HyakkiStory.Silent = first is "walk" or "views"; HyakkiStory.StartAt = null; HyakkiStory.Onward = HyakkiStory.Linked = false;
+        SceneBuilder.WakeModels(); string first = Arg("-parts", "tale").Split(',')[0]; EditorSceneManager.OpenScene(first is "link" or "relay" ? SceneBuilder.SuikyoPath : SceneBuilder.HyakkiPath); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; HyakkiStory.Silent = first is "walk" or "views"; HyakkiStory.StartAt = null; HyakkiStory.Onward = HyakkiStory.Linked = false;
         stack.Push(Steps()); Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception && !st.Contains("UnityEditor.Search.") || t == LogType.Error && (st.Contains("Assets/Game") || m.Contains("Assets/Game"))) fails++; }; EditorApplication.update += Tick; EditorApplication.EnterPlaymode();
     }
     static void Tick()
@@ -40,7 +41,8 @@ public static partial class HyakkiTest
         var parts = Arg("-parts", "tale").Split(','); yield return 30;
         for (int i = 0; i < parts.Length; i++)
         {
-            Debug.Log("SAKURA --- " + parts[i]); pump = false; o = null; HyakkiStory.Silent = parts[i] is "walk" or "views"; if (i > 0) { if (GameProgress.I) GameProgress.I.State.ClearFlags("ch3.act."); p = null; SceneManager.LoadScene(parts[i] == "link" ? "Suikyo" : "Hyakki"); yield return 30; }
+            Debug.Log("SAKURA --- " + parts[i]); pump = false; o = null; HyakkiStory.Silent = parts[i] is "walk" or "views"; if (i > 0) { if (GameProgress.I) GameProgress.I.State.ClearFlags("ch3.act."); p = null; SceneManager.LoadScene(parts[i] is "link" or "relay" ? "Suikyo" : "Hyakki"); yield return 30; }
+            if (parts[i] == "relay") { yield return Do(Relay()); continue; }
             if (parts[i] == "link") { yield return Do(Link()); continue; }
             Find(); yield return 20; yield return Do(parts[i] switch { "walk" => Roads(), "views" => Views(), "save" => Save(), "retry" => Retry(), "stairs" => Return(), "fight" => Fight(), "miss" => Miss(), "each" => Each(), "ledger" => Ledger(), "record" => Record(), "camp" => Camps3(), "crowd" => Crowd(), "bank" => Bank(),"hurry" => Hurry(), "corner" => Corner(), "words" => Words(), "siege" => Siege9(), "king" => King9(), "fest" => Fest12(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
         }

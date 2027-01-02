@@ -49,9 +49,22 @@ bash Tools/unity.sh HyakkiTest.Run -parts each -from Raid -to Ox -snap # 幕ご�
 bash Tools/unity.sh HyakkiTest.Run -parts ledger,record,camp,crowd,hurry # 討伐の記録、影の成長、拠点、群れの重さ、会話と演出の飛ばし
 bash Tools/unity.sh HyakkiTest.Run -parts siege,king                # 再戦と弁当の両方の結果、前夜の保存、一騎打ちのやり直しと一拍
 bash Tools/unity.sh HyakkiTest.Run -parts fest                      # 祭りの寄り道、もらった物、池と百段の鏡影、章の終わりの保存
+bash Tools/unity.sh HyakkiTest.Run -parts relay                     # 第三章の保存を残して第二章を初めから遊びきり、保存した幕へ移る。-at Gate で幕を選べる
 bash Tools/unity.sh HyakkiTest.Run -parts link                      # 第二章の終わりから第三章へ
 bash Tools/unity.sh HyakkiTest.Run -parts views -snap               # 各地の眺め
 ```
+
+### 新しい作業ツリーからの WebGL ビルド
+
+初回の VRM 取り込みに失敗すると、WebGL の BuildReport が Succeeded でもエラー件数が残り、モデルの欠けたビルドができることがある。新規 Library では、Unity の取り込みを済ませた後に別のバッチ起動で以下を実行する。
+
+```bash
+bash Tools/unity.sh SceneBuilder.WakeModels -quit
+bash Tools/unity.sh WebBuild.Run
+```
+
+終了コード 0、BuildReport の errors 0、ブラウザでのキャラクター表示と操作を確認する。失敗したビルドは公開しない。
+
 
 第三章を好きな幕から遊ぶには、Unity のメニュー「桜鏡 → 第三章から始める」を使う。書き出したものでは、アドレスに `?ch=3&dev=1&act=Gate` をつける。
 
