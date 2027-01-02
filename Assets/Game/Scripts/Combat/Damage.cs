@@ -10,6 +10,8 @@ public struct Damage
     public bool unblockable;
     /// <summary>不意打ち。来る方を向いていないと防げない</summary>
     public bool sneak;
+    /// <summary>鏡影の斬撃か(source はつぐみのままなので、討伐の記録ではこれで見分ける)</summary>
+    public bool echo;
     public Vector3 point, direction;
     public GameObject source;
 }

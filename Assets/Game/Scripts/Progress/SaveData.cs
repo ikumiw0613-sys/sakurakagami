@@ -53,6 +53,8 @@ public sealed class SaveData
     public int wins;
     public float bestTime;
     public int bestHits = -1;
+    /// <summary>戦いの場ごとの、討伐の記録。画面には出さない。古い保存には無く、そのときは空になる</summary>
+    public WarRow[] wars = Array.Empty<WarRow>();
 
     public string ToJson() => JsonUtility.ToJson(this);
 
@@ -80,6 +82,7 @@ public sealed class SaveData
         relics = Clean(relics);
         blessings = Clean(blessings);
         outfits = Clean(outfits);
+        wars = WarRow.Clean(wars);
         if (wins < 0) wins = 0;
         if (float.IsNaN(bestTime) || float.IsInfinity(bestTime) || bestTime < 0) bestTime = 0;
         if (bestHits < -1) bestHits = -1;

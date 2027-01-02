@@ -79,7 +79,7 @@
 
 ## 第三章　百鬼夜行
 
-**現行**　峠から天狗の里に着くまで(03-01〜03-07)。第二章の旅立ちから続けて始まり、起動画面から直接始めることもできる。その先はまだ作っておらず、最後は里と周りを自由に歩ける。進行は [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs) と `HyakkiStory.*.cs`、台本は [story3.txt](../../Assets/Game/Story/story3.txt)、要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)。
+**現行**　峠から天狗の里に着き、四人の将を退けるまで(03-01〜03-31)。第二章の旅立ちから続けて始まり、起動画面から直接始めることもできる。その先はまだ作っておらず、最後(`Camp`)は里と周りを自由に歩ける。続きは `Maku` に幕を足し、`Camp` で目的を出してつなぐ。進行は [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs) と `HyakkiStory.*.cs`、台本は [story3.txt](../../Assets/Game/Story/story3.txt)、要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)。
 
 | 幕(`Maku`) | 場面ID | 維持する出来事と演出 |
 | --- | --- | --- |
@@ -90,6 +90,14 @@
 | `Broker` 情報屋 | `c3_pinch` `c3_card` `c3_hand` `c3_hurt` `c3_brave` | 散った荷を拾い、傷の手当てで手を握り返す。 |
 | `Gate` 里の門 | `c3_gate` → 楔 → `c3_gate2`〜`c3_gate4` | 山獄が担いだ門に、つぐみが楔を入れて据える。 |
 | `Drum` 太鼓の家 | `c3_tub` `c3_beat` `c3_done` `c3_song` `c3_roof` `c3_tri` | 桶を太鼓に見立てて打つ。うまく打てなくても先へ進む。 |
+| `Supper`〜`Pardon` 第三幕 | `c3_supper`〜`c3_pardon2` | 膳の席、寝間、夜襲。見張りを引き、屋根の道を渡り、子供を受け止め、紅葉たちと門へ出る。回想は刃と膝だけを見せる。 |
+| `Castle` `Market` `Chores` 第四幕 | `c3_pot`〜`c3_rice2` | 城の膳、四枚の扇の地図、里の手伝い。湯と滑車は好きな順。 |
+| `Bridge`〜`Cart` 第五幕 | `c3_ford*` `c3_run*` `c3_hakuja`〜`c3_nap2` | 橋、瓢箪、川筋の三つの旗、白蛇。最後の爪は石の上の影が受け、本体の一太刀で決まる。 |
+| `Bamboo`〜`Watch` 第六幕 | `c3_yokan2` `c3_rear`〜 | 糸の罠、荷車、絡繰蜘蛛。三拍目に紅葉が歯車を止め、つぐみが石を割る。 |
+| `Iron`〜`Reply` 第七幕 | `c3_peep`〜 | 鉄扉、札の坑道、獄門。山獄が両腕を止めたところで錠前を斬る。 |
+| `Leftover`〜`Tiles` 第八幕 | `c3_mark`〜 | 影への鏡転、谷の救助、夜叉鴉との三本。下の翼を縫うと風がまっすぐになる。 |
 
-**仮**　白衣の女、六郎、千鳥、烏丸、紅葉、山獄、小太郎、百鬼衆、里の住人は、色と小物で見分ける仮の体。崖下の百鬼衆は、第一章の小妖の体と動きを借りている。短い案内文も仮。
+雑兵の群れは体を使い回し([Horde.cs](../../Assets/Game/Scripts/Chapter3/Horde.cs))、画面に出るのは14体まで。討った数は本人・鏡影・仲間と幹部に分けて内部だけに残し([WarRecord.cs](../../Assets/Game/Scripts/Progress/WarRecord.cs))、画面には出さない。同じ場は多いほうの結果を1つだけ残す。鏡影は討った数で、向き直る・斬る・続けて斬る、と働きが増えるが、置いた所からは動かない。白蛇・絡繰蜘蛛・獄門の最後の一撃は、つぐみ本人だけが通せる。寄り道の拠点は3つで、落とさなくても話は進む。
+
+**仮**　白衣の女、六郎、千鳥、烏丸、紅葉、山獄、小太郎、玄風、四人の将と羅刹、雑兵、隊士、百鬼衆、里の住人は、色と小物で見分ける仮の体。崖下の百鬼衆は、第一章の小妖の体と動きを借りている。短い案内文も仮。
 

@@ -53,7 +53,7 @@ public class OugiAction : PlayerAction
         time = 0;
         slashes = step = 0;
         centre = fox.transform.position;
-        centre.y = 0;
+        centre.y = centre.y > 12 ? MirrorSelf.Floor(centre, combat.Mirror.Solid) : 0;   // 第三章の高い土地では、足もとの高さで。低い土地は、これまでどおり水面
         combat.Protect(End + .6f);
         combat.LockOn();
         Player.Motor.Settle();

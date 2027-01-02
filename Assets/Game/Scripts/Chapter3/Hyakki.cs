@@ -204,8 +204,42 @@ public class Hyakki : MonoBehaviour
         float F(float a, float b) => Mathf.Lerp(a, b * n, k);
         shown.fogAway = L(shown.fogAway, mood.fogAway); shown.fogToward = L(shown.fogToward, mood.fogToward); shown.sky = L(shown.sky, mood.sky); shown.ground = L(shown.ground, mood.ground); shown.fill = L(shown.fill, mood.fill); shown.sun = L(shown.sun, mood.sun); shown.fire = L(shown.fire, mood.fire);
         shown.density = F(shown.density, mood.density); shown.low = F(shown.low, mood.low); shown.height = F(shown.height, mood.height); shown.start = F(shown.start, mood.start); shown.people = F(shown.people, mood.people);
-        world.Place = shown;
-        world.moon.intensity = F(now ? 0 : world.moon.intensity, sun);
+        Darken(sun * n, now);
+    }
+
+    // ---- 夜 ----
+    /// <summary>夜の深さ。0 は昼、1 は夜更け。幕の初めに物語が決める</summary>
+    public float Night { get; set; }
+    /// <summary>屋根の下か。行灯の色に寄せ、霧を消す</summary>
+    public float Indoor { get; set; }
+    float night, indoor, light = 1.5f;
+    Material sky;
+    Color day;
+    readonly SakuraWorld.Mood seen = new SakuraWorld.Mood();
+
+    void Darken(float sun, bool now)
+    {
+        if (!sky) { sky = RenderSettings.skybox = new Material(RenderSettings.skybox); day = world.moon.color; }   // 元のマテリアルは書き換えない
+        light = now ? sun : Mathf.Lerp(light, sun, 1 - Mathf.Exp(-1.2f * Time.deltaTime));
+        bool cut = now || hud.Fade > .9f;   // 暗転のあいだに、時刻を切り替える
+        night = cut ? Night : Mathf.MoveTowards(night, Night, Time.deltaTime * .25f);
+        indoor = cut ? Indoor : Mathf.MoveTowards(indoor, Indoor, Time.deltaTime);
+        if (night <= 0 && indoor <= 0) { world.Place = shown; world.moon.intensity = light; world.moon.color = day; sky.SetFloat("_Night", 0); return; }
+        float n = night;
+        Color C(Color a, Color dark, Color lamp) => Color.Lerp(Color.Lerp(a, dark, n), lamp, indoor * .8f);
+        seen.fogAway = C(shown.fogAway, new Color(.05f, .08f, .19f), new Color(.20f, .15f, .12f));
+        seen.fogToward = C(shown.fogToward, new Color(.13f, .14f, .26f), new Color(.34f, .22f, .14f));
+        seen.sky = C(shown.sky, new Color(.34f, .38f, .54f), new Color(.66f, .56f, .46f));
+        seen.ground = C(shown.ground, new Color(.20f, .19f, .24f), new Color(.52f, .38f, .26f));
+        seen.fill = C(shown.fill, new Color(.06f, .06f, .09f), new Color(.24f, .17f, .10f));
+        seen.sun = C(shown.sun, new Color(.70f, .76f, .96f), new Color(1, .80f, .54f));
+        seen.fire = shown.fire;
+        seen.density = Mathf.Lerp(Mathf.Lerp(shown.density, .0016f, n), 0, indoor);
+        seen.low = shown.low; seen.height = shown.height; seen.start = shown.start; seen.people = shown.people;
+        world.Place = seen;
+        world.moon.color = Color.Lerp(day, new Color(.72f, .80f, 1), n);
+        world.moon.intensity = Mathf.Lerp(Mathf.Lerp(light, .62f, n), .75f, indoor);
+        sky.SetFloat("_Night", n);
     }
     SakuraWorld.Mood shown;
     void Clear() { mood.fogAway = mood.fogToward = mood.sky = mood.ground = mood.fill = mood.sun = mood.fire = Color.clear; mood.density = mood.low = mood.height = mood.start = mood.people = 0; }

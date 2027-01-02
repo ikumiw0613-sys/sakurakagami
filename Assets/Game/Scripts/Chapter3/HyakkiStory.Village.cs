@@ -235,12 +235,15 @@ public partial class HyakkiStory
         yield return Pause(.35f);
     }
 
-    // いま作ってあるのは、ここまで。里と周りを自由に歩ける
+    // 夕餉まで、里と周りを自由に歩ける。屋敷の戸を開けると、第三幕へ
     IEnumerator Free()
     {
-        Aim("free", null);
         mio.Walk(HyakkiMap.Plaza + new Vector3(7, 0, -7), HyakkiMap.Plaza, 2.4f);
         kotaro.Play(PlayerAnimation.Sit, .2f);
-        yield break;
+        Aim("supper", Door);
+        Place("屋敷の戸", Door);
+        yield return Use("屋敷の戸");
+        CombatSound.Play("garden_door", .6f);
     }
+    static Vector3 Door => G(new Vector3(-8, 30, 33.6f));
 }

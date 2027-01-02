@@ -28,6 +28,13 @@ public static class HyakkiMap
         Gorge = new Vector3(-20, 27, -152), GorgeSouth = new Vector3(-30, 27, -226),
         BridgeEast = new Vector3(-90, 16, 130), CastleGate = new Vector3(-168, 18, 130), Castle = new Vector3(-198, 36, 166), Shrine = new Vector3(-240, 60, 228);
 
+    /// <summary>白椿の河原(平原の南西)</summary>
+    public static readonly Vector3 Camellia = new Vector3(-218, 5.5f, -96);
+    /// <summary>竹の舞台(庵の横)</summary>
+    public static readonly Vector3 Theater = new Vector3(211.5f, 23, 91);
+    /// <summary>部屋の中。地形と混ざらないよう、ずっと上に組んであり、使う幕だけ出す</summary>
+    public static readonly Vector3 Zashiki = new Vector3(0, 200, 40), Loft = new Vector3(30, 200, 40), Council = new Vector3(-198, 200, 166), Memory = new Vector3(70, 200, 40);
+
     /// <summary>橇で下る斜面の、まん中の線</summary>
     public static readonly Vector3[] Slide = { SledTop, new Vector3(150, 50.5f, -94), new Vector3(124, 41, -78), new Vector3(106, 34.5f, -67), SledEnd };
 }

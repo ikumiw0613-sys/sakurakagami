@@ -84,6 +84,21 @@ public partial class HyakkiStory
 
     void Shoot(Vector3 at, Vector3 look, float fov = 40) { if ((look - at).magnitude > 4) look = at + (look - at).normalized * 1.3f; player.View.Stage(at, look, fov, 99); }
 
+    /// <summary>who を前から撮る向き。正面に人がいて隠れるなら、間の空いた斜めへ回る。立ち位置は遊ぶ人しだいなので、撮り始めに選ぶ</summary>
+    Vector3 Front(Actor who, float away)
+    {
+        var o = who.transform.position;
+        foreach (float turn in new[] { 0f, 30, -30, 50, -50, 70, -70 })
+        {
+            var d = Quaternion.Euler(0, turn, 0) * who.Forward;
+            bool Hides(Vector3 p) { var q = Flat(p - o); return (q - d * Mathf.Clamp(Vector3.Dot(q, d), 0, away)).magnitude < 1; }
+            bool hidden = Hides(P);
+            foreach (var a in Everyone()) hidden |= a != who && a.Shown && Hides(a.transform.position);
+            if (!hidden) return d;
+        }
+        return who.Forward;
+    }
+
     /// <summary>秒数 t が at を過ぎた最初の1回だけ true</summary>
     bool Once(ref int step, int mine, bool now) { if (step >= mine || !now) return false; step = mine; return true; }
 

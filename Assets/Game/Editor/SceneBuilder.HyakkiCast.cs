@@ -55,14 +55,14 @@ public static partial class SceneBuilder
     static HyakkiStory HyakkiTale(Hyakki ch, PlayerController pc, CombatHud hud, Transform roofless, KoyoPack band)
     {
         var o = new GameObject("HyakkiStory").AddComponent<HyakkiStory>();   // 起動画面(HTML)が、この名前で呼ぶ
-        var home = Node("物語の人と物").transform; o.chapter = ch; o.player = pc; o.hud = hud; o.band = band;
+        var home = taleHome = Node("物語の人と物").transform; o.chapter = ch; o.player = pc; o.hud = hud; o.band = band;
         mats["yokai"] = Mat("yokai", "Environment", ("_Rim", .55f), ("_Soft", .16f), ("_Spec", .35f), ("_Gloss", 40f), ("_Shade", C(.66f, .68f, .92f)));
 
         // ---- 会話 ----
         var story = o.story = new GameObject("Story").AddComponent<Story>(); story.player = pc; story.hud = hud; story.stage = o; story.letters = Tex("ui_story3"); story.petal = Tex("petal"); story.script = JsonUtility.FromJson<Story.Script>(File.ReadAllText(G + "Story/story3.json")); if (story.script.lines.Length == 0) throw new Exception("第三章の台本がありません。python Tools/make_story.py");
         // つぐみ 澪 白衣の女 六郎 アトリ 千鳥 烏丸 紅葉 山獄 小太郎 百鬼衆 語り 案内 里の天狗 紅葉たち
         story.tints = new[] { C(.72f, .90f, 1), C(.56f, .92f, .96f), C(.96f, .94f, 1), C(.96f, .80f, .58f), C(1, .84f, .30f), C(1, .56f, .44f), C(.72f, .74f, .96f), C(1, .66f, .34f), C(.94f, .48f, .44f), C(.86f, .74f, .54f), C(.80f, .72f, .68f), Color.white, Color.white, C(.84f, .88f, .74f), C(1, .72f, .46f) };
-        var (wing, feathers, coat) = Skinned("atori", "アトリ", new Bounds(new Vector3(0, .5f, 0), Vector3.one * 2.6f)); coat.shadowCastingMode = ShadowCastingMode.Off; wing.transform.position = pc.transform.position + new Vector3(-.6f, 1.4f, 0); var bird = wing.AddComponent<Atori>(); bird.bones = feathers; bird.player = pc; bird.story = story; story.atori = o.atori = bird;
+        LaterLines(story); var (wing, feathers, coat) = Skinned("atori", "アトリ", new Bounds(new Vector3(0, .5f, 0), Vector3.one * 2.6f)); coat.shadowCastingMode = ShadowCastingMode.Off; wing.transform.position = pc.transform.position + new Vector3(-.6f, 1.4f, 0); var bird = wing.AddComponent<Atori>(); bird.bones = feathers; bird.player = pc; bird.story = story; story.atori = o.atori = bird;
         Roomy(pc.gameObject); foreach (var look in pc.GetComponent<Wardrobe>().looks) Roomy(look.gameObject); o.mio = Mio(pc, home);
 
         // ---- 仮の体の人々 ----
@@ -80,7 +80,7 @@ public static partial class SceneBuilder
         o.executioner = o.white.gameObject.AddComponent<Executioner>(); o.executioner.player = pc; o.executioner.actor = o.white;
 
         // ---- 仕掛けの案内 ----
-        var hooks = new List<Hook>(); Hook Hang(string n, string key, Vector3 at, float reach = 2.3f, float rise = 1.3f) { var h = Node(n, home).AddComponent<Hook>(); h.transform.position = at; h.key = Tex("ui_key_" + key) ?? throw new Exception("案内の絵がありません: " + key); h.reach = reach; h.rise = rise; hooks.Add(h); return h; }
+        var hooks = taleHooks = new List<Hook>();
         // ---- 里に暮らす者。名前と台詞は、次の段階で足す ----
         var posts = new List<HyakkiStory.Post>(); Color[] cloth = { C(.56f, .30f, .20f), C(.26f, .38f, .52f), C(.52f, .50f, .26f), C(.42f, .26f, .42f), C(.30f, .46f, .38f), C(.66f, .52f, .32f), C(.34f, .30f, .28f), C(.70f, .40f, .34f) };
         void Lives(string name, string id, Vector3 at, Vector3 toward, string doing, float tall, int look, HyakkiStory.Maku from = HyakkiStory.Maku.Stairs)
@@ -93,9 +93,7 @@ public static partial class SceneBuilder
         Lives("里の者・荷運び", "villager7", new Vector3(-12.2f, 24, -6.6f), new Vector3(-14, 24, -9), "", 1.06f, 6); Lives("里の者・稲刈り", "villager8", new Vector3(-183, 5, -63), new Vector3(-190, 5, -58), "", 1.0f, 8); o.posts = posts.ToArray();
 
         // ---- 小物 ----
-        var list = new List<HyakkiStory.Prop>(); Transform Name(string n, Transform t, bool always = false) { t.name = n; list.Add(new HyakkiStory.Prop { name = n, at = t, always = always }); return t; } Transform Group(string n, Vector3 p, bool always = false) { var g = Node(n, home); g.transform.position = p; return Name(n, g.transform, always); }
-        Transform Forged(string file, Action<MeshForge> draw, Transform par = null) { var f = new MeshForge(); draw(f); var g = MeshObj(file, Save(f.Make(), "hyakki_" + file), mats["hyakki_plain"]); g.transform.SetParent(par ? par : home, false); g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.identity; g.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On; return g.transform; }
-        GameObject Thing(string model, Vector3 p, float yaw = 0, float s = 1, Transform par = null) { var g = Put(model, p, yaw, s, par ? par : home); g.GetComponent<MeshRenderer>().sharedMaterials = Wet(model); return g; }
+        var list = taleProps = new List<HyakkiStory.Prop>();
         void Tree(Vector3 p, string leaf, float s, float yaw) { var g = MeshObj("目印の木", Thin("sakura0"), null); g.transform.SetParent(home, true); g.transform.SetPositionAndRotation(OnLand(p, -.1f), Quaternion.Euler(0, yaw, 0)); g.transform.localScale = Vector3.one * s; var r = g.GetComponent<MeshRenderer>(); r.sharedMaterials = Info("sakura0").materials.Select(x => x == "blossom" ? AssetDatabase.LoadAssetAtPath<Material>(MT + "hyakki_" + leaf + ".mat") : mats["bark2"]).ToArray(); r.shadowCastingMode = ShadowCastingMode.On; Cap(g, new Vector3(0, 1.5f, 0), .45f, 5); }
 
         // 鯉のぼりに似た、油紙の鯉(鈴つき)
@@ -129,7 +127,7 @@ public static partial class SceneBuilder
             }
             var trunk = Map.White + aside * 10.6f + upward * 2.4f; Tree(trunk, "maple", 1.15f, 70); var stuck = Group("刺さった薙刀", OnLand(trunk, 1.5f) - aside * .5f); var blade = Put("naginata", Vector3.zero, 0, 1, stuck); blade.transform.localPosition = Vector3.zero; blade.transform.localRotation = Quaternion.LookRotation(aside + Vector3.up * .12f);
         }
-        Name("屋根のない家", roofless, true); roofless.SetParent(home, true); o.props = list.ToArray();
+        Name("屋根のない家", roofless, true); roofless.SetParent(home, true); HyakkiWar(o, pc, hud); HyakkiProps(); o.props = list.ToArray();
 
         // ---- 橇と太鼓 ----
         {
@@ -141,8 +139,8 @@ public static partial class SceneBuilder
 
         Hang("手拭い", "pick", OnLand(Map.Pine)); Hang("枝の鯉", "touch", OnLand(Map.Branch), 2.6f, 1.7f); Hang("六郎", "give", OnLand(Map.Tea), 2.4f, 1.5f); Hang("獣", "hyakki_carry", OnLand(Map.White), 2.2f, .8f); Hang("千鳥", "hyakki_hold", OnLand(Map.Ledge), 2.6f, 1.1f); Hang("橇の板", "hyakki_board", OnLand(Map.SledTop), 2.4f, .9f); Hang("荷", "pick", OnLand(Map.Below), 2.2f, .8f); Hang("楔", "hyakki_wedge", OnLand(Map.Gate), 2.6f, 1.0f); Hang("桶", "hyakki_drum", tub.position, 2.4f, 1.0f);
         ch.hooks = hooks.ToArray(); o.hooks = hooks.Where(h => posts.All(p => p.hook != h)).ToArray(); o.keySqueeze = Tex("ui_key_hyakki_squeeze"); o.keyCut = Tex("ui_key_hyakki_cut");
-        var guide = o.guide = o.gameObject.AddComponent<HyakkiGuide>(); guide.story = o; HyakkiGuide.Note[] Notes(string kind, string all) => all.Split(' ').Select(n => new HyakkiGuide.Note { name = n, text = Tex($"ui_{kind}_hyakki_{n}") ?? throw new Exception("文字の絵がありません: " + n) }).ToArray();
-        guide.goals = Notes("goal", "climb anchor towel return koi branch rokuro skewer chase guard beast atori cliff ledge flip board sled brawl broker parcels hand gate wedge drum beat free"); guide.tips = Notes("tip", "anchor return cliff sled duel drum right");
+        var guide = o.guide = o.gameObject.AddComponent<HyakkiGuide>(); guide.story = o; o.keys = Notes("key", "plank pinky fan rope heave reel wedge3");
+        guide.goals = Notes("goal", "climb anchor towel return koi branch rokuro skewer chase guard beast atori cliff ledge flip board sled brawl broker parcels hand gate wedge drum beat free" + LaterGoals); guide.tips = Notes("tip", "anchor return cliff sled duel drum right" + LaterTips);
         var gp = new GameObject("Progress").AddComponent<GameProgress>(); gp.player = pc; gp.story = story; gp.wardrobe = pc.GetComponent<Wardrobe>(); return o;
     }
 }
