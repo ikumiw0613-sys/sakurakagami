@@ -102,6 +102,7 @@ public partial class HyakkiStory
             {
                 yield return Slash("flasks", gourd, 1.1f, 7, i == 0 ? "flasks" : null);
                 if (sliced) break;
+                if (P.y < near.y - 2.5f) { yield return Dark(() => Put(near, hang.position), .35f); continue; }   // 急な川岸を滑り落ちると、瓢箪に手が届かない
                 yield return Smoke(gourd.position);
             }
             gourd.gameObject.SetActive(false);

@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public class Grunt : Foe
 {
-    public enum Kind { Blade, Spear, Bow, Captain }
+    public enum Kind { Blade, Spear, Bow, Captain, Shield }
     enum Act { Off, Come, Wind, Recover, Stagger, Fall }
 
     public PuppetActor actor;
@@ -30,6 +30,7 @@ public class Grunt : Foe
     Collider body;
     float time, rest, glide;
     bool glinted;
+    int braced;
     Vector3 push, aim, shot;
 
     void Awake()
@@ -64,6 +65,7 @@ public class Grunt : Foe
         Health = maxHealth;
         Seat = seat;
         Turn = glinted = false;
+        braced = 0;
         push = Vector3.zero;
         rest = Random.Range(.3f, 1.2f);
         if (arrow) arrow.gameObject.SetActive(false);
@@ -118,7 +120,8 @@ public class Grunt : Foe
         if (Turn && d < reach || kind == Kind.Bow && Turn) { actor.Stay(me); actor.Play(kind == Kind.Bow ? "Reach" : kind == Kind.Spear ? "Slash5" : "Slash3", .12f, .12f); Go(Act.Wind); return; }
         if (Turn) { actor.Walk(me - to.normalized * keep, me, pace + 1.4f); if (time > 5) Turn = false; return; }
         // 番が来るまでは、それぞれの方角から取り囲む。踏み込まれたら、逃げずにその場で受ける(逃げると、追う側がどこまでも引き離される)
-        if (d > keep + 1.5f) actor.Walk(me + Quaternion.Euler(0, Seat, 0) * Vector3.forward * keep, me, d > 9 ? pace + 1.5f : pace);
+        if (Pack && Pack.Still && kind == Kind.Bow) actor.Stay(me);   // 屋根や狭間の射手は、持ち場を動かない
+        else if (d > keep + 1.5f) actor.Walk(me + Quaternion.Euler(0, Seat, 0) * Vector3.forward * keep, me, d > 9 ? pace + 1.5f : pace);
         else actor.Stay(me);
     }
 
@@ -160,6 +163,20 @@ public class Grunt : Foe
     public override bool TakeDamage(in Damage d)
     {
         if (!Alive) return false;
+        // 盾は、構えているあいだ、正面からの刃を受け止める。横と後ろ、振りかぶりと、よろけたところは空いている
+        if (kind == Kind.Shield && act is Act.Come or Act.Recover && !d.unblockable && d.amount < 90 && Vector3.Angle(transform.forward, -Flat(d.direction)) < 62)
+        {
+            CombatFx.Sparks(d.point, -d.direction, 14, .8f);
+            CombatSound.Play("guard", .5f);
+            push = Flat(d.direction).normalized * 1.6f;
+            if (++braced < 3) return false;
+            braced = 0;   // 三度続けて受ければ、盾が下がる
+            actor.Play("Hurt", .04f);
+            glide = 1.3f;
+            Turn = false;
+            Go(Act.Stagger);
+            return false;
+        }
         Health -= d.amount;
         CombatFx.Hit(d.point, d.direction, Health <= 0);
         push = Flat(d.direction).normalized * (Health <= 0 ? 7 : 3);

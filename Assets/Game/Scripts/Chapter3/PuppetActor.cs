@@ -24,6 +24,8 @@ public class PuppetActor : Actor
     public bool Armed { get => held && held.gameObject.activeSelf; set { if (held) held.gameObject.SetActive(value); if (twin) twin.gameObject.SetActive(value); } }
     /// <summary>会話や演出のあいだ、視線を進行役が決める</summary>
     public bool Led { get; set; }
+    /// <summary>片足で、じっと立っているか(つぐみごっこの影役)</summary>
+    public bool Storky { get; set; }
     public string State => state;
     public Vector3 Hand => hand ? hand.position : transform.position + Vector3.up;
 
@@ -62,6 +64,11 @@ public class PuppetActor : Actor
         body.SetFloat(RateId, s <= PlayerAnimation.RunClip ? 1 : Mathf.Lerp(1, s / PlayerAnimation.RunClip, .8f));
         bool free = state is PlayerAnimation.Locomotion or PlayerAnimation.Sit or PlayerAnimation.Wave;
         turn = Vector2.Lerp(turn, free ? Look(56) : Vector2.zero, 1 - Mathf.Exp(-6 * dt));
+        if (Storky)
+        {   // 左足を上げ、片足で立つ
+            body.GetBoneTransform(HumanBodyBones.LeftUpperLeg).Rotate(transform.right, -72, Space.World);
+            body.GetBoneTransform(HumanBodyBones.LeftLowerLeg).Rotate(transform.right, 96, Space.World);
+        }
         float nod = Speaking ? Mathf.Sin(Time.time * 7.3f) * 3.5f * Mathf.Sin(Time.time * 2.1f) : 0;
         if (body.cullingMode == AnimatorCullingMode.AlwaysAnimate || Near) head.rotation = Quaternion.AngleAxis(turn.x * .8f, Vector3.up) * Quaternion.AngleAxis(turn.y * .7f + nod, transform.right) * head.rotation;
     }

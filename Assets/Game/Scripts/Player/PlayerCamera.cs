@@ -48,7 +48,10 @@ public class PlayerCamera : MonoBehaviour
     }
 
     /// <summary>画面を揺らす。強さは m のずれ</summary>
-    public void Shake(float power) => shake = Mathf.Max(shake, power);
+    public void Shake(float power) => shake = Mathf.Max(shake, Calm ? power * .12f : power);
+    /// <summary>画面の揺れをおさえるか(起動画面の設定)。揺れで伝えていることは、床の波紋などでも見せる</summary>
+    public bool Calm { get; private set; }
+    public void SetCalm(int on) => Calm = on != 0;
 
     /// <summary>離れた場所へ移したあと、追いかけずにその場へ付く</summary>
     public void Snap() => focus = transform.position + Vector3.up * 1.3f;

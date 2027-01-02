@@ -27,6 +27,13 @@ public class Horde : MonoBehaviour
     /// <summary>呼んだ者を、すべて退けたか</summary>
     public bool Done => Active && Left == 0;
 
+    /// <summary>次に呼ぶ群れを、この者たちだけにする。null なら、いろいろ混ぜる</summary>
+    public Func<Grunt.Kind, bool> Only { get; set; }
+    /// <summary>射手が持ち場を動かないか</summary>
+    public bool Still { get; set; }
+    /// <summary>部屋や橋の上で、ここから外へは出ない(水平の範囲だけを見る)</summary>
+    public Bounds? Pen { get; set; }
+
     Vector3[] gates;
     int atOnce, captains, turn;
     float spawn, token;
@@ -34,7 +41,9 @@ public class Horde : MonoBehaviour
     /// <summary>total 人を呼ぶ。gates は湧く所(なければ、つぐみの周りのいろいろな方角)</summary>
     public void Call(int total, int atOnce, int captains = 0, params Vector3[] gates)
     {
+        var (only, still, pen) = (Only, Still, Pen);
         Settle();
+        (Only, Still, Pen) = (only, still, pen);
         Active = true;
         Waiting = total;
         Felled = 0;
@@ -53,6 +62,9 @@ public class Horde : MonoBehaviour
         foreach (var g in pool) { g.Pack = this; g.Away(); }
         Active = false;
         Waiting = Standing = 0;
+        Only = null;
+        Still = false;
+        Pen = null;
     }
 
     public void Fell(Grunt g, in Damage d)
@@ -82,6 +94,14 @@ public class Horde : MonoBehaviour
         if ((spawn -= dt) <= 0 && Waiting > 0 && Standing < atOnce && !player.Controls.Muted) { spawn = gap; if (Bring()) { Waiting--; Standing++; } }
         if ((token -= dt) <= 0 && busy < blades) Pick();
         Part();
+        if (Pen is { } room)
+            foreach (var g in pool)
+            {
+                if (!g.Alive) continue;
+                var p = g.transform.position;
+                var q = new Vector3(Mathf.Clamp(p.x, room.min.x, room.max.x), p.y, Mathf.Clamp(p.z, room.min.z, room.max.z));
+                if (q != p) g.transform.position = q;
+            }
     }
 
     void Pick()
@@ -104,7 +124,7 @@ public class Horde : MonoBehaviour
         for (int i = 0; i < pool.Length; i++)
         {
             var g = pool[(i + turn) % pool.Length];
-            if (g.Alive || g.gameObject.activeSelf || g.Officer != captain) continue;
+            if (g.Alive || g.gameObject.activeSelf || g.Officer != captain || !captain && (Only == null ? g.kind == Grunt.Kind.Shield : !Only(g.kind))) continue;
             turn = (turn + i + 1) % pool.Length;
             return g;
         }

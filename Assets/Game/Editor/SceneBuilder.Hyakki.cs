@@ -102,6 +102,16 @@ public static partial class SceneBuilder
     [MenuItem(Jumps + "第八幕 天風峡(03-28)")] static void Play19() => PlayFrom("Leftover");
     [MenuItem(Jumps + "第八幕 夜叉鴉(03-30)")] static void Play20() => PlayFrom("Crow");
     [MenuItem(Jumps + "四人の将のあとの里")] static void Play21() => PlayFrom("Camp");
+    [MenuItem(Jumps + "第九幕 執行者との再戦(03-32)")] static void Play22() => PlayFrom("Rematch");
+    [MenuItem(Jumps + "第九幕 鏡の練習(03-34)")] static void Play23() => PlayFrom("Pretend");
+    [MenuItem(Jumps + "第九幕 囲炉裏(03-35)")] static void Play24() => PlayFrom("Hearth");
+    [MenuItem(Jumps + "第十幕 城下(03-38)")] static void Play25() => PlayFrom("Courier");
+    [MenuItem(Jumps + "第十幕 大橋(03-39)")] static void Play26() => PlayFrom("Dragon");
+    [MenuItem(Jumps + "第十幕 天守(03-40)")] static void Play27() => PlayFrom("Keep1");
+    [MenuItem(Jumps + "第十一幕 王の膳(03-41)")] static void Play28() => PlayFrom("Table");
+    [MenuItem(Jumps + "第十一幕 羅刹(03-43)")] static void Play29() => PlayFrom("Club");
+    [MenuItem(Jumps + "第十一幕 一拍(03-44)")] static void Play30() => PlayFrom("Beat");
+    [MenuItem(Jumps + "第十一幕のあと")] static void Play31() => PlayFrom("Edge");
     static void PlayFrom(string act)
     {
         if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

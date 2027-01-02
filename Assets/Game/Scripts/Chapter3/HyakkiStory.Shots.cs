@@ -48,6 +48,6 @@ public partial class HyakkiStory
             case "抱える": return (me + new Vector3(2.5f - slow * .03f, 1.9f, 2.3f), me + up * 1.15f, 44);
             case "花の瓦": return Over(T("花の瓦").position, .8f, .75f, 36);
         }
-        return null;
+        return Shots9(n, slow);
     }
 }

@@ -109,6 +109,7 @@ public class Hyakki : MonoBehaviour
     {
         var p = player.transform.position;
         if (player.Motor.Path.HasValue) { safeTime = 0; return; }
+        if (Fell?.Invoke(p) is { } beam) { (safe, safeYaw) = beam; Begin(false); return; }
         bool stands = Physics.Raycast(p + Vector3.up * .3f, Vector3.down, out var hit, .75f, player.Combat.Mirror.Solid, QueryTriggerInteraction.Ignore);
         float depth = Surface(p) - p.y;
         // 登れない斜面のすき間に挟まって、動けないとき
@@ -121,19 +122,23 @@ public class Hyakki : MonoBehaviour
         safeYaw = player.View.yaw;
     }
 
-    void Begin()
+    /// <summary>幕ごとの落とし穴。落ちていれば、戻す所と向きを返す(水でも奈落でもない、割れた床など)</summary>
+    public Func<Vector3, (Vector3 at, float yaw)?> Fell { get; set; }
+
+    void Begin(bool wet = true)
     {
         rescue = 1;
         Rescues++;
         Near = null;
         hud.PromptAt = null;
-        CombatSound.Play("splash", .9f);
+        CombatSound.Play(wet ? "splash" : "land", .9f);
     }
 
     void Rescue()
     {
         if (rescue == 0) { if (fell && !Defeat()) fell = false; return; }
         player.Controls.Mute(-1);
+        if (Fell != null) player.Combat.Protect(.5f);   // 戦いの途中で引き上げるあいだは、斬られない
         hud.Fade = Mathf.MoveTowards(hud.Fade, rescue == 1 ? 1 : 0, Time.deltaTime / FadeTime);
         if (rescue == 1 && hud.Fade >= 1) { Stand(safe, safeYaw); rescue = 2; }
         else if (rescue == 2 && hud.Fade <= 0) rescue = 0;

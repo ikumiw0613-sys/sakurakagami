@@ -79,7 +79,7 @@
 
 ## 第三章　百鬼夜行
 
-**現行**　峠から天狗の里に着き、四人の将を退けるまで(03-01〜03-31)。第二章の旅立ちから続けて始まり、起動画面から直接始めることもできる。その先はまだ作っておらず、最後(`Camp`)は里と周りを自由に歩ける。続きは `Maku` に幕を足し、`Camp` で目的を出してつなぐ。進行は [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs) と `HyakkiStory.*.cs`、台本は [story3.txt](../../Assets/Game/Story/story3.txt)、要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)。
+**現行**　峠から天狗の里に着き、四人の将を退け、紅葉城の天守で羅刹との一騎打ちを終えるまで(03-01〜03-45)。第二章の旅立ちから続けて始まり、起動画面から直接始めることもできる。その先はまだ作っておらず、最後(`Edge`)は里を自由に歩ける仮の終わり。続きは `Maku` の `Edge` の前に幕を足してつなぐ。`Camp` は以前の仮の終わりで、今は通らない。そこまで進めた保存は `Rematch` から続く。進行は [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs) と `HyakkiStory.*.cs`、台本は [story3.txt](../../Assets/Game/Story/story3.txt)、要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)。
 
 | 幕(`Maku`) | 場面ID | 維持する出来事と演出 |
 | --- | --- | --- |
@@ -96,6 +96,10 @@
 | `Bamboo`〜`Watch` 第六幕 | `c3_yokan2` `c3_rear`〜 | 糸の罠、荷車、絡繰蜘蛛。三拍目に紅葉が歯車を止め、つぐみが石を割る。 |
 | `Iron`〜`Reply` 第七幕 | `c3_peep`〜 | 鉄扉、札の坑道、獄門。山獄が両腕を止めたところで錠前を斬る。 |
 | `Leftover`〜`Tiles` 第八幕 | `c3_mark`〜 | 影への鏡転、谷の救助、夜叉鴉との三本。下の翼を縫うと風がまっすぐになる。 |
+| `Rematch`〜`Hearth` 第九幕 | [story3c.txt](../../Assets/Game/Story/story3c.txt) | 再戦は必ず負ける。袖の鏡転が間に合っても遅れても同じ敗北へ進み、倒れた扱いにはしない。そのあとは急がせず、歩いて話す。 |
+| `Eve`〜`Lunch` 第十幕 | 同上 | 前夜に別の保存を残す。盾の列は背後の影から、屋根の弓兵は屋根へ上って崩す。弁当は、影を受け止める所に置くと五つとも届く。 |
+| `Dragon`〜`Keep3` 第十幕 | 同上 | 龍の背から天守へ。階ごとに仲間が残り、最上階へはつぐみと紅葉だけが着く。 |
+| `Table`〜`Beat` 第十一幕 | 同上 | 膳の席のあと、羅刹との一騎打ち。仲間は手を出さない。金棒(床が割れる)、四つの拳、最後の一拍の三つの形。一拍は、早くても遅くても直前の構えへ戻るだけで、倒れた扱いにしない。とどめは本人の刀だけ。 |
 
 雑兵の群れは体を使い回し([Horde.cs](../../Assets/Game/Scripts/Chapter3/Horde.cs))、画面に出るのは14体まで。討った数は本人・鏡影・仲間と幹部に分けて内部だけに残し([WarRecord.cs](../../Assets/Game/Scripts/Progress/WarRecord.cs))、画面には出さない。同じ場は多いほうの結果を1つだけ残す。鏡影は討った数で、向き直る・斬る・続けて斬る、と働きが増えるが、置いた所からは動かない。白蛇・絡繰蜘蛛・獄門の最後の一撃は、つぐみ本人だけが通せる。寄り道の拠点は3つで、落とさなくても話は進む。
 

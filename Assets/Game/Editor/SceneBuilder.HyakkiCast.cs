@@ -127,7 +127,7 @@ public static partial class SceneBuilder
             }
             var trunk = Map.White + aside * 10.6f + upward * 2.4f; Tree(trunk, "maple", 1.15f, 70); var stuck = Group("刺さった薙刀", OnLand(trunk, 1.5f) - aside * .5f); var blade = Put("naginata", Vector3.zero, 0, 1, stuck); blade.transform.localPosition = Vector3.zero; blade.transform.localRotation = Quaternion.LookRotation(aside + Vector3.up * .12f);
         }
-        Name("屋根のない家", roofless, true); roofless.SetParent(home, true); HyakkiWar(o, pc, hud); HyakkiProps(); o.props = list.ToArray();
+        Name("屋根のない家", roofless, true); roofless.SetParent(home, true); HyakkiWar(o, pc, hud); HyakkiProps(); HyakkiSiege(o, pc); HyakkiKeep(o); o.props = list.ToArray();
 
         // ---- 橇と太鼓 ----
         {
@@ -139,7 +139,7 @@ public static partial class SceneBuilder
 
         Hang("手拭い", "pick", OnLand(Map.Pine)); Hang("枝の鯉", "touch", OnLand(Map.Branch), 2.6f, 1.7f); Hang("六郎", "give", OnLand(Map.Tea), 2.4f, 1.5f); Hang("獣", "hyakki_carry", OnLand(Map.White), 2.2f, .8f); Hang("千鳥", "hyakki_hold", OnLand(Map.Ledge), 2.6f, 1.1f); Hang("橇の板", "hyakki_board", OnLand(Map.SledTop), 2.4f, .9f); Hang("荷", "pick", OnLand(Map.Below), 2.2f, .8f); Hang("楔", "hyakki_wedge", OnLand(Map.Gate), 2.6f, 1.0f); Hang("桶", "hyakki_drum", tub.position, 2.4f, 1.0f);
         ch.hooks = hooks.ToArray(); o.hooks = hooks.Where(h => posts.All(p => p.hook != h)).ToArray(); o.keySqueeze = Tex("ui_key_hyakki_squeeze"); o.keyCut = Tex("ui_key_hyakki_cut");
-        var guide = o.guide = o.gameObject.AddComponent<HyakkiGuide>(); guide.story = o; o.keys = Notes("key", "plank pinky fan rope heave reel wedge3");
+        var guide = o.guide = o.gameObject.AddComponent<HyakkiGuide>(); guide.story = o; o.keys = Notes("key", "plank pinky fan rope heave reel wedge3 fish1 fish2 flake birdpinky wake peel dawn twin send grab pullup ride cup runup");
         guide.goals = Notes("goal", "climb anchor towel return koi branch rokuro skewer chase guard beast atori cliff ledge flip board sled brawl broker parcels hand gate wedge drum beat free" + LaterGoals); guide.tips = Notes("tip", "anchor return cliff sled duel drum right" + LaterTips);
         var gp = new GameObject("Progress").AddComponent<GameProgress>(); gp.player = pc; gp.story = story; gp.wardrobe = pc.GetComponent<Wardrobe>(); return o;
     }

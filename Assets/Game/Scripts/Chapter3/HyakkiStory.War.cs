@@ -34,7 +34,7 @@ public partial class HyakkiStory
     /// <summary>いま押せばよい瞬間か(拍や振れを合わせる遊び)</summary>
     public bool Cue { get; private set; }
     /// <summary>戦っている四天王</summary>
-    public Boss Rival => snake.Fighting ? snake : spider.Fighting ? spider : ox.Fighting ? ox : crow.Fighting ? (Boss)crow : null;
+    public Boss Rival => snake.Fighting ? snake : spider.Fighting ? spider : ox.Fighting ? ox : crow.Fighting ? crow : king.Fighting ? (Boss)king : null;
 
     void Enlist()
     {
@@ -42,7 +42,7 @@ public partial class HyakkiStory
         will.Count = () => Save?.Wars.Sum().Total ?? 0;
         foreach (var b in Bosses()) { b.Cry = Cry; }
     }
-    IEnumerable<Boss> Bosses() { yield return snake; yield return spider; yield return ox; yield return crow; }
+    IEnumerable<Boss> Bosses() { yield return snake; yield return spider; yield return ox; yield return crow; yield return king; }
 
     void Wipe() { if (Save == null) return; Save.Wars.Clear(); Save.ClearFlags(Flag); Save.Save(); }
 
@@ -141,6 +141,7 @@ public partial class HyakkiStory
     {
         switch (what)
         {
+            case string s when s.StartsWith("k."): King(s.Substring(2)); break;   // 羅刹
             case "left": if (story.Pending("c3_left")) story.Note("c3_left", 2.4f); atori.Ring(.6f); break;
             case "right": atori.Ring(.6f); break;
             case "covers": CombatSound.Play("mirror", .6f); break;
@@ -185,7 +186,7 @@ public partial class HyakkiStory
 
     // ---- 寄り道の拠点 ----
     bool Taken(Camp3 c) => Save != null && Save.HasFlag(Flag + "camp." + c.id);
-    bool Roaming => Now >= Maku.Market && !Busy && !horde.Active && Rival == null && run != null;
+    bool Roaming => Now >= Maku.Market && (Now <= Maku.Eve || Now == Maku.Edge) && !Busy && !horde.Active && Rival == null && run != null;
     /// <summary>幕の目的と関わりなく、近づくと始まる。落とした拠点は、幕の途中で倒れても、そのまま残る</summary>
     void Camps()
     {

@@ -34,6 +34,18 @@ public static class HyakkiMap
     public static readonly Vector3 Theater = new Vector3(211.5f, 23, 91);
     /// <summary>部屋の中。地形と混ざらないよう、ずっと上に組んであり、使う幕だけ出す</summary>
     public static readonly Vector3 Zashiki = new Vector3(0, 200, 40), Loft = new Vector3(30, 200, 40), Council = new Vector3(-198, 200, 166), Memory = new Vector3(70, 200, 40);
+    /// <summary>囲炉裏の間</summary>
+    public static readonly Vector3 Irori = new Vector3(110, 200, 40);
+    /// <summary>里の門の外の畑。白衣の女と、二度目に立ち合う所</summary>
+    public static readonly Vector3 Field = new Vector3(77, 29, -47);
+    /// <summary>天守の中の三つの階(下から)。部屋の中と同じく、上空に組んである</summary>
+    public static readonly Vector3[] Keep = { new Vector3(-198, 230, 166), new Vector3(-198, 244, 166), new Vector3(-198, 258, 166) };
+    /// <summary>天守の最上階。屋根が割れると外の景色が見えるので、本物の天守の屋根の上にある</summary>
+    public static readonly Vector3 Top5 = new Vector3(-185.5f, 70, 166);
+    /// <summary>城下の蕎麦屋と、隣の平らな屋根</summary>
+    public static readonly Vector3 Soba = new Vector3(-78.5f, 16, 117), SobaNext = new Vector3(-77.5f, 16, 103.5f);
+    /// <summary>大橋の上の、四つ目と五つ目の見張り小屋。その右に、張り出しがある</summary>
+    public static readonly Vector3 Hut4 = new Vector3(-131, 31, 140), Hut5 = new Vector3(-146, 31, 140), Ledge5 = new Vector3(-138.6f, 31, 143.1f);
 
     /// <summary>橇で下る斜面の、まん中の線</summary>
     public static readonly Vector3[] Slide = { SledTop, new Vector3(150, 50.5f, -94), new Vector3(124, 41, -78), new Vector3(106, 34.5f, -67), SledEnd };

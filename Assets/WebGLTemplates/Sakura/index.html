@@ -39,10 +39,11 @@ dl { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 1
   <div class="menu">
     <div><button class="go" id="go" disabled>読み込み中</button><div class="bar"><i id="bar"></i></div></div>
     <div class="set" id="from"><span>始める章</span><div class="seg" id="n"><button data-n="0">序章</button><button data-n="1">第一章</button><button data-n="2">第二章</button><button data-n="3">第三章</button></div></div>
-    <div class="set" id="where" style="display:none"><span>第二章</span><div class="seg" id="w"><button data-w="1" aria-pressed="true">続きから</button><button data-w="0" aria-pressed="false">初めから</button></div></div>
+    <div class="set" id="where" style="display:none"><span>第二章</span><div class="seg" id="w"><button data-w="1" aria-pressed="true">続きから</button><button data-w="0" aria-pressed="false">初めから</button><button data-w="2" aria-pressed="false" style="display:none">城の前夜から</button></div></div>
     <div class="set"><span>衣装</span><div class="seg" id="o"><button data-o="1">桜の和装</button><button data-o="0">旅の服</button></div></div>
     <div class="set"><span>画質</span><div class="seg" id="q"><button data-q="0">軽い</button><button data-q="1">標準</button><button data-q="2">高</button><button data-q="3">最高</button></div></div>
     <div class="set"><span>マウスの固定</span><div class="seg" id="h"><button data-h="1">する</button><button data-h="0">しない(リモート用)</button></div></div>
+    <div class="set"><span>画面の揺れ</span><div class="seg" id="k"><button data-k="0">あり</button><button data-k="1">おさえる</button></div></div>
     <div class="set"><label for="sens">視点の速さ</label><input id="sens" type="range" min=".04" max=".28" step=".01"></div>
     <button class="help" id="help" aria-expanded="false" aria-controls="keys">操作を見る</button>
     <dl id="keys"><div><dt>WASD</dt><dd>移動</dd></div><div><dt>左クリック</dt><dd>斬る(5段)。長押しで居合</dd></div><div><dt>右クリック</dt><dd>防御。当たる直前なら弾き</dd></div><div><dt>F / G</dt><dd>鏡転(鏡影と入れ替わる) / 鏡影を置く(第一章の終わりに使えるようになる)</dd></div><div><dt>E / Q</dt><dd>のぞきこむ(序章)、断妖(霊障を崩したとき) / 奥義(紋が5枚)</dd></div><div><dt>Shift / C</dt><dd>瞬歩、長押しでダッシュ / ゆっくり歩く</dd></div><div><dt>Space</dt><dd>ジャンプ</dd></div><div><dt>マウス / ホイール</dt><dd>視点 / 距離(近づくと顔が見えます)</dd></div><div><dt>ホイール押し、X</dt><dd>ロックオン、抜刀・納刀</dd></div><div><dt>J、K、Tab</dt><dd>斬る、弾く、ロックオン(キー操作)</dd></div><div><dt>T</dt><dd>着替える</dd></div><div><dt>R、1〜5、0</dt><dd>手を振る、表情、表情を戻す</dd></div></dl>
@@ -75,12 +76,16 @@ wear(outfit);
 // 始める章: 0=序章 1=第一章 2=第二章 3=第三章。章を終えると、次からは続きの章を選んだ状態で開く。始めたあとは変えられない
 let chapter = Math.round(num('ch', 0, 0, 3)), begun = false, scene = 1;
 // 第二章と第三章は途中から続けられる。どの幕まで進んだかは、その章の場面が知らせてくる
-const acts = { 2: Math.round(num('act', 0, 0, 30)), 3: Math.round(num('act3', 0, 0, 30)) }, story = { 2: 'SuikyoStory', 3: 'HyakkiStory' }, place = { 2: 'Suikyo', 3: 'Hyakki' };
-const resume = { 2: true, 3: true };   // 「続きから」か「初めから」かは、章ごとに持つ
-const where = () => { $('where').style.display = acts[chapter] > 0 && !begun ? '' : 'none'; $('where').firstChild.textContent = chapter === 3 ? '第三章' : '第二章'; document.querySelectorAll('#w button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.w === '1') === (resume[chapter] ?? true))) };
-window.onResume = n => { acts[scene] = n; store.set(scene === 3 ? 'act3' : 'act', n); where() }; $('w').onclick = e => { const v = e.target.dataset.w; if (v && !opening) { resume[chapter] = v === '1'; where() } };
+const acts = { 2: Math.round(num('act', 0, 0, 30)), 3: Math.round(num('act3', 0, 0, 199)) }, story = { 2: 'SuikyoStory', 3: 'HyakkiStory' }, place = { 2: 'Suikyo', 3: 'Hyakki' };
+const resume = { 2: 1, 3: 1 }; let eve = Math.round(num('eve', 0, 0, 1));   // 1=続きから 0=初めから 2=城の前夜から(第三章で、城へ向かう前に別に残したもの)。章ごとに持つ
+const where = () => { $('where').style.display = acts[chapter] > 0 && !begun ? '' : 'none'; $('where').firstChild.textContent = chapter === 3 ? '第三章' : '第二章'; document.querySelectorAll('#w button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === (resume[chapter] ?? 1))); $('w').lastElementChild.style.display = chapter === 3 && eve ? '' : 'none' };
+window.onEve = n => { eve = n; store.set('eve', n); where() };
+window.onResume = n => { acts[scene] = n; store.set(scene === 3 ? 'act3' : 'act', n); where() }; $('w').onclick = e => { const v = e.target.dataset.w; if (v && !opening) { resume[chapter] = +v; where() } };
 // 住所の末尾に ?ch=2 か ?ch=3 を付けると、その章をじかに開く。&dev=1 で確認用のキーが使え、第三章は &act=Gate のように幕も選べる。保存した章は変えない
-const ask = new URLSearchParams(location.search), straight = ['2', '3'].includes(ask.get('ch')) ? +ask.get('ch') : 0, apply = () => { quality(q); wear(outfit); game.SendMessage('Tsugumi', 'SetSensitivity', sens) };
+const ask = new URLSearchParams(location.search), straight = ['2', '3'].includes(ask.get('ch')) ? +ask.get('ch') : 0, apply = () => { quality(q); wear(outfit); game.SendMessage('Tsugumi', 'SetSensitivity', sens); calm(still) };
+// 画面の揺れ: 0=あり 1=おさえる
+let still = Math.round(num('calm', 0, 0, 1)); const calm = v => { still = +v; document.querySelectorAll('#k button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k == still)); game && game.SendMessage('Tsugumi', 'SetCalm', still) };
+$('k').onclick = e => { const v = e.target.dataset.k; if (v) { store.set('calm', v); calm(v) } }; calm(still);
 const ready = () => { apply(); $('go').disabled = false; $('go').textContent = '始める'; $('bar').parentNode.style.visibility = 'hidden' };
 window.onScene = n => { scene = n; if (!story[n]) return; const wait = () => { if (!game) return setTimeout(wait, 30); $('from').style.display = 'none'; if (ask.get('dev') === '1') { game.SendMessage(place[n], 'SetDev', 1); if (n === 3 && ask.get('act')) game.SendMessage('HyakkiStory', 'Jump', ask.get('act')) }
   if (!playing && !opening) { if (chapter !== n) { chapter = n; where() } return ready() }
@@ -96,7 +101,7 @@ const lock = async () => { if (!held) return; try { await $('c').requestPointerL
 function start() {
   if (!game || opening) return;
   if (!begun && scene === 1 && chapter > 1) { opening = true; $('go').disabled = true; $('go').textContent = '読み込み中'; lock(); return setTimeout(() => game.SendMessage('Prologue', 'Choose', chapter), 60) }   // 第二章からは別の場面。読み終えたら onScene が始める
-  if (!begun) { begun = true; if (scene === 1) from(chapter); else if (!resume[scene]) game.SendMessage(story[scene], 'Restart'); $('from').style.display = $('where').style.display = 'none' } $('go').disabled = false; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
+  if (!begun) { begun = true; if (scene === 1) from(chapter); else if (!resume[scene]) game.SendMessage(story[scene], 'Restart'); else if (scene === 3 && resume[3] === 2) game.SendMessage(story[3], 'FromEve'); $('from').style.display = $('where').style.display = 'none' } $('go').disabled = false; playing = true; $('title').classList.add('off'); $('hud').classList.remove('off'); $('c').focus(); lock(); game.SendMessage('Tsugumi', 'Begin'); keysFor = 14000 }
 function pause() { if (!playing) return; playing = false; $('go').textContent = '続ける'; $('title').classList.remove('off'); game.SendMessage('Tsugumi', 'Pause'); unlock() }
 // リモートデスクトップなどでは、固定したマウスを画面の中央へ戻せず、中央からのずれが「動き」として届き続けて視点が回る。
 // かけ離れた動きや、同じ大きな動きの繰り返しは Unity に渡さない。続くようなら、マウスを固定しない遊び方へ切り替える
