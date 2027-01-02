@@ -46,6 +46,7 @@ bash Tools/unity.sh HyakkiTest.Run -parts tale -snap                # 第三章�
 bash Tools/unity.sh HyakkiTest.Run -parts walk                      # 第三章のすべての道と橋
 bash Tools/unity.sh HyakkiTest.Run -parts fight,miss,retry,stairs,save # 立ち合い、しくじり、やり直し、石段の戻り方、保存
 bash Tools/unity.sh HyakkiTest.Run -parts opening,meeting,stairs    # 第三章の序盤だけを短く。日数、初戦後の一拍、情報屋から門までの間、石段の戻り方ごとの台詞
+bash Tools/unity.sh HyakkiTest.Run -parts playtest -snap            # 初戦の台詞と操作の重なり、伝令を抱えずに茶屋へ行ったとき、荷車の後ろの会話のカメラ
 bash Tools/unity.sh HyakkiTest.Run -parts eve                       # 前夜からの再開。第三章の進み具合だけが戻り、ほかの章・贈り物・戦績が残るか。読めない前夜の保存では何も変わらないか。保存先はメモリだけ
 node Tools/web_menu_test.cjs                                        # 起動画面の選び方(続きから・初めから・城の前夜から)。模擬の画面で動かすので、実ブラウザでの確認は別に行う
 bash Tools/unity.sh HyakkiTest.Run -parts each -from Raid -to Ox -snap # 幕ごとに。詰まっても次の幕へ続ける

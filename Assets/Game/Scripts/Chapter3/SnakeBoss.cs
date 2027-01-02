@@ -104,12 +104,28 @@ public class SnakeBoss : Boss
         transform.position = Actor.Snap(P - d * 2);
         Veil(false);
         actor.Stay(P);
-        CombatFx.Flash(LockPoint, flipped ? 2.6f : 1.2f);
+        CombatFx.Flash(LockPoint, flipped ? 3.4f : 1.0f);
+        if (flipped)
+        {   // 鏡転で見破ったときだけ、霧が割れて、胸に光が残る。かわしただけなら、短い隙しかない
+            CombatSound.Play("mirror", 1);
+            CombatSound.Play("break", .7f);
+            player.View.Shake(.1f);
+            for (int i = 0; i < 10; i++) CombatFx.Spout(transform.position + Quaternion.Euler(0, i * 36, 0) * Vector3.forward * 1.9f, 1.5f);
+            StartCoroutine(Heart());
+        }
+        else CombatSound.Play("splash", .5f);
         player.Combat.Foe = this;
         player.Combat.LockOn();
         yield return Gap(flipped ? 3.2f : 1.3f);
         Veil(Health > floor);
         yield return Wait(.6f);
+    }
+
+    /// <summary>見破られているあいだ、胸に白い光が脈打つ</summary>
+    IEnumerator Heart()
+    {
+        yield return null;
+        while (Open) { CombatFx.Glint(LockPoint, false); yield return Wait(.3f); }
     }
 
     // 入れ子の待ちも1歩ずつ進める
@@ -136,13 +152,22 @@ public class SnakeBoss : Boss
         var side = Vector3.Cross(Vector3.up, f) * (left ? -1 : 1);
         Cry?.Invoke(left ? "left" : "right");
         Red = true;
-        if (shade) { shade.gameObject.SetActive(true); shade.SetPositionAndRotation(Actor.Snap(from + side * 2.1f) + Vector3.up * .04f, Quaternion.LookRotation(f)); }
+        if (shade) { shade.gameObject.SetActive(true); shade.SetPositionAndRotation(Actor.Snap(from + side * 2.1f) + Vector3.up * .12f, Quaternion.LookRotation(f)); }
         CombatSound.Play("danger", .5f);
-        float splash = 0;
+        float splash = 0, spout = 0;
+        bool last = false;
         for (float t = 0; t < warn; t += Time.deltaTime * CombatTime.World)
         {
             if (shade) shade.localScale = new Vector3(Mathf.Clamp01(t * 3), 1, 1);
             if ((splash -= Time.deltaTime) < 0) { splash = .16f; SakuraWorld.Ripple(from + side * 3, 1.4f); CombatFx.Step(Actor.Snap(from + side * UnityEngine.Random.Range(1.5f, 3.5f) + f * UnityEngine.Random.Range(-2f, 2f)), Vector3.up); }
+            // 草に隠れない高さの水柱が、尾の来る側に並ぶ。振る直前は高くそろい、音も変わる
+            if ((spout -= Time.deltaTime * CombatTime.World) < 0)
+            {
+                bool soon = t > warn - .4f;
+                spout = soon ? .1f : .2f;
+                for (int i = -1; i <= 1; i++) CombatFx.Spout(Actor.Snap(from + side * 2.3f + f * (i * 1.7f)), soon ? 2.2f : .9f + .5f * t);
+                if (soon && !last) { last = true; CombatSound.Play("splash", .9f); CombatSound.Play("glint", .7f); }
+            }
             yield return null;
         }
         Red = false;
