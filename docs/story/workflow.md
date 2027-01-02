@@ -21,7 +21,7 @@
 | 第三章の第九〜十一幕の進行 | `HyakkiStory.Return.cs`（第九幕）、`.Assault.cs`（総攻撃）、`.Keep.cs`（天守を上る）、`.King.cs`（一騎打ち）、`.Siege.cs`（始まりの姿）。羅刹の三つの形は [RasetsuBoss.cs](../../Assets/Game/Scripts/Chapter3/RasetsuBoss.cs)、城下の物は `SceneBuilder.HyakkiSiege.cs`、天守は `.HyakkiKeep.cs` |
 | 第三章の第三〜八幕の進行 | `HyakkiStory.Raid.cs` `.Market.cs` `.Plain.cs` `.Bamboo.cs` `.Mine.cs` `.Gorge.cs`（幕ごと）、`.Later.cs`（始まりの姿）、`.War.cs`（群れ・四天王・拠点・討伐の記録）。四天王は `SnakeBoss` `SpiderBoss` `OxBoss` `CrowBoss`、置き場所は `SceneBuilder.HyakkiWar.cs` `.HyakkiRooms.cs` `.HyakkiProps.cs` |
 | 第三章の進行と演出 | [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs)（幕の順番、保存、やり直し）、`.Pass.cs` `.White.cs`（第一幕）、`.Letters.cs` `.Village.cs`（第二幕）。立ち合いは [Executioner.cs](../../Assets/Game/Scripts/Chapter3/Executioner.cs)、橇は [SledRun.cs](../../Assets/Game/Scripts/Chapter3/SledRun.cs)、太鼓は [DrumBeat.cs](../../Assets/Game/Scripts/Chapter3/DrumBeat.cs) |
-| 第三章のマップ | 要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)、道と草木は [SceneBuilder.HyakkiLand.cs](../../Assets/Game/Editor/SceneBuilder.HyakkiLand.cs)、建物と橋は `.HyakkiTown.cs`、人と小物は `.HyakkiCast.cs`、空と地域の空気は `.Hyakki.cs` |
+| 第三章のマップ | 要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)、道と草木は [SceneBuilder.HyakkiLand.cs](../../Assets/Game/Editor/SceneBuilder.HyakkiLand.cs)、峠(入口〜石段〜茶屋)だけの地面・草木・近景は `.HyakkiPass.cs`、建物と橋は `.HyakkiTown.cs`、人と小物は `.HyakkiCast.cs`、空と地域の空気は `.Hyakki.cs` |
 | 会話素材の生成 | [make_story.py](../../Tools/make_story.py) |
 
 ## 作業の流れ
@@ -55,6 +55,7 @@ bash Tools/unity.sh HyakkiTest.Run -parts fest                      # 祭りの�
 bash Tools/unity.sh HyakkiTest.Run -parts relay                     # 第三章の保存を残して第二章を初めから遊びきり、保存した幕へ移る。-at Gate で幕を選べる
 bash Tools/unity.sh HyakkiTest.Run -parts link                      # 第二章の終わりから第三章へ
 bash Tools/unity.sh HyakkiTest.Run -parts views -snap               # 各地の眺め
+bash Tools/unity.sh HyakkiTest.Run -parts pass -snap                # 峠の入口から茶屋まで、遊ぶときのカメラで9か所
 ```
 
 ### 新しい作業ツリーからの WebGL ビルド

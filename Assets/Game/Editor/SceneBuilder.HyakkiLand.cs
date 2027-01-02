@@ -91,6 +91,7 @@ public static partial class SceneBuilder
         int n = Mathf.RoundToInt(LandHalf * 2 / LandStep), part = n / 8; var H = new float[n + 3, n + 3];        for (int j = 0; j < n + 3; j++) for (int i = 0; i < n + 3; i++) H[i, j] = Height(-LandHalf + (i - 1) * LandStep, -LandHalf + (j - 1) * LandStep);
         // 道と広場の継ぎ目の角を、ならす
         for (int k = 0; k < 2; k++) { var S = (float[,])H.Clone(); for (int j = 1; j < n + 2; j++) for (int i = 1; i < n + 2; i++) H[i, j] = S[i, j] * .4f + (S[i - 1, j] + S[i + 1, j] + S[i, j - 1] + S[i, j + 1]) * .15f; }
+        landH = H;   // 峠の作り直し(HyakkiPass)でも使う
         for (int a = 0; a < 8; a++) for (int b = 0; b < 8; b++)
         {
             var V = new List<Vector3>(); var N = new List<Vector3>(); var K = new List<Color>(); var U = new List<Vector2>(); var T = new List<int>();
@@ -157,10 +158,13 @@ public static partial class SceneBuilder
             if (stone) Plant("岩" + Random.Range(0, 2), h.point - Vector3.up * .2f, Random.Range(.6f, land == "mine" || river < 26 ? 2.6f : 1.5f)); else Plant("低木", h.point, Random.Range(.7f, 1.2f));
         }
 
+        PassPlants(seeds, Blocks);
+
         // 材質と形。桜の枝ぶりを、色を替えて楓や銀杏に使う
         Material Leafy(string n, Color tint, Color shade) => Mat("hyakki_" + n, "Foliage", ("_MainTex", Tex("leaves")), ("_Tint", tint), ("_ShadeCol", shade), ("_Edge", .3f), ("_Wind", .10f), ("_Trans", .75f), ("_Lit", 1.05f));
         Material Petal(string n, Color tint, Color shade) => Mat("hyakki_" + n, "Foliage", ("_MainTex", Tex("blossom")), ("_Tint", tint), ("_ShadeCol", shade), ("_Wind", .09f), ("_Trans", .7f), ("_Lit", 1.0f));
         var bark = mats["bark2"]; var red = Petal("maple", C(.86f, .33f, .22f), C(.66f, .40f, .54f)); var orange = Petal("amber", C(1.06f, .60f, .28f), C(.74f, .50f, .50f)); var gold = Petal("ginkgo", C(1.25f, 1.02f, .30f), C(.84f, .68f, .44f)); var yellow = Petal("keyaki", C(1.12f, .84f, .34f), C(.74f, .58f, .44f));
+        PassDress(red, orange, yellow);
         Material[] Tree(string model, Material leaf) => Info(model).materials.Select(x => x == "blossom" ? leaf : x.StartsWith("bark") ? bark : leaf).ToArray();
         var kinds = new List<Meadow.Kind>(); Directory.CreateDirectory(G + "Meshes");
         void Kind(string name, string model, Mesh mesh, Material[] m, float most, float cell, bool shadow, float solid, bool round = false, int layer = 0)
