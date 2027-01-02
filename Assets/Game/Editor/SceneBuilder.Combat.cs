@@ -197,7 +197,7 @@ public static partial class SceneBuilder
         hud.keyExecute = Tex("ui_key_execute");
         hud.keyOugi = Tex("ui_key_ougi");
         hud.keyTouch = Tex("ui_key_touch");
-        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin", "prologue", "gift", "chapter2", "fin2" }.Select(n => Tex("ui_" + n)).ToArray();
+        hud.words = new[] { "perfect", "evade", "break", "win", "lose", "execute", "ougi", "unmask", "chapter", "fin", "prologue", "gift", "chapter2", "fin2", "chapter3", "fin3" }.Select(n => Tex("ui_" + n)).ToArray();
         return hud;
     }
 

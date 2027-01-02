@@ -200,6 +200,7 @@ public partial class SuikyoStory : StoryStage
         Save?.ClearFlags(Flag);
         Goal = "end";
         SkResume(0);
+        yield return HyakkiStory.Travel(hud, player);   // 第三章へ
     }
 
     // 途中で止めても、操作や表示が残らないようにする

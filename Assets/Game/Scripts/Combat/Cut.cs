@@ -14,7 +14,7 @@ public struct Cut
     static readonly Collider[] found = new Collider[32];
 
     /// <summary>body の正面の扇の中にいる相手へ当てる。hit に入っている相手には当てない。当たった場所を hits に入れて返す</summary>
-    public void Sweep(Transform body, GameObject source, float scale, HashSet<IDamageable> hit, List<Vector3> hits, float postureScale = -1)
+    public void Sweep(Transform body, GameObject source, float scale, HashSet<IDamageable> hit, List<Vector3> hits, float postureScale = -1, bool echo = false)
     {
         hits.Clear();
         var center = body.position + Vector3.up * 1.1f;
@@ -30,7 +30,7 @@ public struct Cut
             to.y = 0;
             if (to.magnitude > .7f && Vector3.Angle(body.forward, to) > angle) continue;
             hit.Add(target);
-            if (target.TakeDamage(new Damage { amount = damage * scale, posture = posture * pScale, point = p, direction = body.forward, source = source })) hits.Add(p);
+            if (target.TakeDamage(new Damage { amount = damage * scale, posture = posture * pScale, point = p, direction = body.forward, source = source, echo = echo })) hits.Add(p);
         }
     }
 }

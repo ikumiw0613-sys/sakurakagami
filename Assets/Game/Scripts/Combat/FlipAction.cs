@@ -12,6 +12,8 @@ public class FlipAction : PlayerAction
     float time, cooldownRemaining;
 
     public override int Face => 3;
+    /// <summary>これまでに入れ替わった回数。相手が、入れ替わりを見て動きを変えるのに使う</summary>
+    public int Uses { get; private set; }
 
     /// <summary>クールダウンが免除される状態か(非戦闘時、または鏡花解放中)</summary>
     public bool CooldownExempt => !Foe.AnyFighting || Player && Player.Combat && Player.Combat.KyoukaActive;
@@ -56,6 +58,7 @@ public class FlipAction : PlayerAction
         var combat = Player.Combat;
         combat.UseFlip();
         if (!mirror.Swap(mirror.Latest)) { time = Length; return; }
+        Uses++;
         if (!CooldownExempt) cooldownRemaining = CombatCooldown;
         Player.Motor.Settle();
         bool battle = combat.Armed || Foe.AnyFighting;

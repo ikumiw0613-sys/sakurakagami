@@ -21,6 +21,10 @@ public sealed class ProgressState
     public float BestTime { get; private set; }
     public int BestHits { get; private set; } = -1;
     public bool AutoSave { get; set; } = true;
+    /// <summary>第三章の討伐の記録。画面には出さない</summary>
+    public WarRecord Wars { get; } = new WarRecord();
+    /// <summary>いまの場の討伐を確定して保存する</summary>
+    public void CommitWar() { if (Wars.Commit()) Notify(save: true); }
 
     public int FlagCount => flags.Count;
     public int RelicCount => relics.Count;
@@ -156,6 +160,7 @@ public sealed class ProgressState
         wins = Wins,
         bestTime = BestTime,
         bestHits = BestHits,
+        wars = Wars.Export(),
     };
 
     public void Save() => store.Save(Export().ToJson());
@@ -175,6 +180,7 @@ public sealed class ProgressState
         Wins = data.wins;
         BestTime = data.bestTime;
         BestHits = data.bestHits;
+        Wars.Load(data.wars);
 
         // 解放済みの加護に紐づく衣装や達成済みマイルストーンの整合性を合わせる
         foreach (var b in blessings.ToArray())
@@ -182,6 +188,20 @@ public sealed class ProgressState
         EvaluateMilestones(saveLater: true);
         RecalculateStats();
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// prefixes のどれかで始まる印と討伐の記録だけを、from の内容へ戻す。
+    /// ほかの印、収集物、加護、衣装、戦績には触れない。保存は、戻し終えてから一度だけ
+    /// </summary>
+    public void Rewind(SaveData from, params string[] prefixes)
+    {
+        if (from == null || prefixes == null || prefixes.Length == 0) return;
+        bool Mine(string id) => prefixes.Any(p => id.StartsWith(p, StringComparison.Ordinal));
+        flags.RemoveWhere(Mine);
+        foreach (var f in from.flags.Where(Mine)) flags.Add(f);
+        Wars.Load(Wars.Export().Where(r => !Mine(r.id)).Concat(from.wars.Where(r => Mine(r.id))).ToArray());
+        Notify(save: true);
     }
 
     /// <summary>保存データを消して初期状態へ戻す</summary>
@@ -194,6 +214,7 @@ public sealed class ProgressState
         Wins = 0;
         BestTime = 0;
         BestHits = -1;
+        Wars.Clear();
         if (clearStore) store.Clear();
         RecalculateStats();
         Changed?.Invoke();

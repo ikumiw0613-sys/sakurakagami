@@ -73,6 +73,7 @@ public class Prologue : MonoBehaviour
     {
         if (player.Session.Started || chosen) return;
         if (n == 2) { UnityEngine.SceneManagement.SceneManager.LoadScene("Suikyo"); return; }   // 第二章は、別のシーンに分けてある
+        if (n == 3) { UnityEngine.SceneManagement.SceneManager.LoadScene("Hyakki"); return; }
         chapter = n;
     }
 

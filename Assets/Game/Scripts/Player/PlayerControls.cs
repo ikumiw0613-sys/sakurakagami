@@ -31,6 +31,8 @@ public class PlayerControls : MonoBehaviour
     public bool Holding { get; private set; }
     /// <summary>その場から動けないようにする(鏡を鎮めているあいだ)</summary>
     public bool Rooted { get; set; }
+    /// <summary>このフレームの移動の入力。Rooted のあいだも残る(橇の舵)</summary>
+    public Vector2 Steer { get; private set; }
     int face = -1, muted = -9, mutedFace = -1, pad = -1;
     float rest;   // スティックがまん中にとどまった秒数
     const float Drift = .18f;   // これより小さい傾きは、軸のずれとみなす
@@ -58,6 +60,7 @@ public class PlayerControls : MonoBehaviour
         var c = Raw(session, dt);
         Touched = c.finish || Peaceful && c.attack;
         Holding = c.finishHeld;
+        Steer = c.move;
         if (Rooted) { c.move = Vector2.zero; c.jump = c.wave = c.step = c.attack = c.attackHeld = c.guard = c.guardHeld = c.sheathe = c.anchor = c.flip = c.ultimate = false; }
         if (Peaceful) c.attack = c.attackHeld = c.guard = c.guardHeld = c.step = c.lockOn = c.sheathe = c.flip = c.finish = c.ultimate = false;
         return c;

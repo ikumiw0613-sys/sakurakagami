@@ -74,3 +74,6 @@ save('step_wood', add((thump(.16, 210, 120, .028), 0), (band(noise(.08), 300, 15
 def chirp(s, f0, f1, k=1): t = T(s); f = f0 + (f1 - f0) * (t / s) ** k; return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.clip(t / .02, 0, 1) * np.clip((s - t) / .04, 0, 1)
 save('uguisu', echo(add((chirp(.85, 1780, 1800) * np.clip(T(.85) / .7, 0, 1), 0), (chirp(.10, 2500, 3900), at(.90)), (chirp(.14, 3700, 2500), at(1.02)), (chirp(.20, 3300, 2700, .6), at(1.18))), 1.4, .5, 6000), .22)
 save('petal_drop', echo(add((drop(740, .4), 0), (drop(1010, .3) * .3, at(.10)), (ring(T(1.6), [523.3, 1046.5], [.7, .4], [1, .4]) * np.clip(T(1.6) / .08, 0, 1) * .25, at(.05))), 1.6, .5), .5)
+# 第三章: 城攻めの合図の笛と、遠い海
+s = .62; t = T(s); f = 2050 + 130 * np.clip(t / .05, 0, 1) + 26 * np.sin(2 * np.pi * 27 * t); save('whistle', echo(add((np.sin(2 * np.pi * np.cumsum(f) / SR) * np.clip(t / .02, 0, 1) * np.clip((s - t) / .09, 0, 1), 0), (band(noise(s), 1700, 3200) * np.clip(t / .03, 0, 1) * np.clip((s - t) / .1, 0, 1) * .22, 0)), .9, .35, 6000), .45)
+s = 3.4; t = T(s); save('sea', echo(band(noise(s), 120, 1500) * np.sin(np.pi * t / s) ** 1.6, .8, .3, 2600), .4)

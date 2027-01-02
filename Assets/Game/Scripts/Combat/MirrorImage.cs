@@ -214,7 +214,7 @@ public class MirrorImage : MonoBehaviour
         if (time >= c.from && !swung) { swung = true; CombatSound.Play("swing", .3f); }
         if (swung && time - dt <= c.to)
         {
-            c.Sweep(transform, owner.gameObject, Power, hit, hits);
+            c.Sweep(transform, owner.gameObject, Power, hit, hits, echo: true);
             foreach (var p in hits)
             {
                 CombatFx.MirrorHit(p, transform.forward);

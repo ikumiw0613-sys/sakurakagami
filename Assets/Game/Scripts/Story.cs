@@ -12,7 +12,8 @@ public class Story : MonoBehaviour
 {
     const int Hiwa = 3;   // make_story.py の WHO の並び
     public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell, House, Basin, Tree, Mino, Uro, Mame, Rope, Hide, Fallen, Shore, Above, Room, Hearth, Mother, Bed, Asleep, Hush, Stairs, Bell, Canopy, Bowl, Kin, Mirror, Gaze, Bare, Overlap, Beside, Toy, Blade, Catch, Tremble, Dropped, Image, Hand, Rising }
-    [Serializable] public class Strip { public int x, y, width; }
+    /// <summary>字幕の画像の中の1行。page は何枚目か(0 は letters、1 からは pages)</summary>
+    [Serializable] public class Strip { public int x, y, width, page; }
     [Serializable] public class Line : Strip { public string scene, view; public int who, face, shot, letters; }
     [Serializable] public class Script { public int rowHeight; public Strip[] names; public Strip hint; public Line[] lines; }
 
@@ -33,6 +34,7 @@ public class Story : MonoBehaviour
     /// <summary>会話の外でも、水を静めて映り込みをはっきりさせる</summary>
     public bool Still { get; set; }
     public Texture2D letters, petal;
+    [Tooltip("字幕が1枚に入りきらない章の、2枚目から")] public Texture2D[] pages = new Texture2D[0];
     public Script script;
 
     const float Speed = 24, Scale = .80f, TipTime = 5, Apart = 7;   // 1秒に出す字数、字の大きさ、戦いの最中の案内を出す秒数
@@ -40,6 +42,7 @@ public class Story : MonoBehaviour
     static readonly Color[] Tint = { new Color(.72f, .90f, 1), new Color(.80f, .72f, 1), new Color(1, .66f, .74f), new Color(1, .90f, .55f), new Color(1, .84f, .30f), new Color(1, .72f, .52f), new Color(.72f, .88f, .58f), new Color(.84f, .96f, .66f), new Color(.90f, .80f, .96f), new Color(1, .86f, .62f), new Color(1, .84f, .30f) };
     public const int Mino = 5, Uro = 6, Mame = 7, Mother = 8;
     const int Guide = 12, Voice = 11;   // 案内と地の文。名前を出さない
+    bool Named(int who) => who != Voice && who != Guide && who < script.names.Length;
 
     public bool Talking { get; private set; }
     /// <summary>自動テスト用: 物語を出さない</summary>
@@ -283,7 +286,9 @@ public class Story : MonoBehaviour
     // 字幕の画像から1行を切り出し、左から part(0〜1)だけ見せる
     void Put(RawImage i, Strip s, float x, float y, float scale, float part, Color c)
     {
-        float w = s.width * part, W = letters.width, H = letters.height;
+        var sheet = s.page == 0 ? letters : pages[s.page - 1];
+        if (i.texture != sheet) i.texture = sheet;
+        float w = s.width * part, W = sheet.width, H = sheet.height;
         i.uvRect = new Rect(s.x / W, 1 - (s.y + script.rowHeight) / H, w / W, script.rowHeight / H);
         i.rectTransform.pivot = new Vector2(0, .5f);
         i.rectTransform.sizeDelta = new Vector2(w, script.rowHeight) * scale;
@@ -357,9 +362,9 @@ public class Story : MonoBehaviour
     {
         float w = l.width * Scale, x = -w / 2, y = 128;
         bool guide = l.who == Guide;
-        Ground(w + 150, y, l.who < Voice ? 108 : 66);
+        Ground(w + 150, y, Named(l.who) ? 108 : 66);
         Put(words, l, x, y, Scale, Mathf.Clamp01(shown / l.letters), guide ? new Color(1, .90f, .62f) : l.who == Voice ? new Color(.86f, .88f, 1) : Color.white);
-        if (l.who < script.names.Length) Put(who, script.names[l.who], x, y + 42, .62f, 1, Dye(l.who)); else who.enabled = false;
+        if (Named(l.who)) Put(who, script.names[l.who], x, y + 42, .62f, 1, Dye(l.who)); else who.enabled = false;
         Put(hint, script.hint, 800 - script.hint.width * .42f - 40, 31, .42f, 1, new Color(1, 1, 1, .55f));
         next.enabled = full;
         next.rectTransform.anchoredPosition = new Vector2(x + w + 28, y - 4 + Mathf.Sin(Time.time * 5) * 4);
@@ -381,7 +386,7 @@ public class Story : MonoBehaviour
         group.alpha = Mathf.MoveTowards(group.alpha, on ? 1 : 0, dt * 4);
         if (!on) return;
         float w = tip.width * Scale;
-        bool spoken = tip.who < script.names.Length;   // 歩きながらの、ひとこと
+        bool spoken = Named(tip.who);   // 歩きながらの、ひとこと
         Ground(w + 90, 168, spoken ? 96 : 54);
         Put(words, tip, -w / 2, 168, Scale, 1, spoken ? Color.white : new Color(1, .90f, .62f));
         if (spoken) Put(who, script.names[tip.who], -w / 2, 210, .62f, 1, Dye(tip.who)); else who.enabled = false;
