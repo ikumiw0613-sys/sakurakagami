@@ -12,7 +12,8 @@ public class Story : MonoBehaviour
 {
     const int Hiwa = 3;   // make_story.py の WHO の並び
     public enum Shot { None, Face, Profile, Water, Torii, Foe, Shoulder, Double, Bird, Sister, Pair, View, River, Mark, Cherry, Lunch, Gap, Charm, Pack, Farewell, House, Basin, Tree, Mino, Uro, Mame, Rope, Hide, Fallen, Shore, Above, Room, Hearth, Mother, Bed, Asleep, Hush, Stairs, Bell, Canopy, Bowl, Kin, Mirror, Gaze, Bare, Overlap, Beside, Toy, Blade, Catch, Tremble, Dropped, Image, Hand, Rising }
-    [Serializable] public class Strip { public int x, y, width; }
+    /// <summary>字幕の画像の中の1行。page は何枚目か(0 は letters、1 からは pages)</summary>
+    [Serializable] public class Strip { public int x, y, width, page; }
     [Serializable] public class Line : Strip { public string scene, view; public int who, face, shot, letters; }
     [Serializable] public class Script { public int rowHeight; public Strip[] names; public Strip hint; public Line[] lines; }
 
@@ -33,6 +34,7 @@ public class Story : MonoBehaviour
     /// <summary>会話の外でも、水を静めて映り込みをはっきりさせる</summary>
     public bool Still { get; set; }
     public Texture2D letters, petal;
+    [Tooltip("字幕が1枚に入りきらない章の、2枚目から")] public Texture2D[] pages = new Texture2D[0];
     public Script script;
 
     const float Speed = 24, Scale = .80f, TipTime = 5, Apart = 7;   // 1秒に出す字数、字の大きさ、戦いの最中の案内を出す秒数
@@ -284,7 +286,9 @@ public class Story : MonoBehaviour
     // 字幕の画像から1行を切り出し、左から part(0〜1)だけ見せる
     void Put(RawImage i, Strip s, float x, float y, float scale, float part, Color c)
     {
-        float w = s.width * part, W = letters.width, H = letters.height;
+        var sheet = s.page == 0 ? letters : pages[s.page - 1];
+        if (i.texture != sheet) i.texture = sheet;
+        float w = s.width * part, W = sheet.width, H = sheet.height;
         i.uvRect = new Rect(s.x / W, 1 - (s.y + script.rowHeight) / H, w / W, script.rowHeight / H);
         i.rectTransform.pivot = new Vector2(0, .5f);
         i.rectTransform.sizeDelta = new Vector2(w, script.rowHeight) * scale;

@@ -165,7 +165,7 @@ public static partial class SceneBuilder
         var kinds = new List<Meadow.Kind>(); Directory.CreateDirectory(G + "Meshes");
         void Kind(string name, string model, Mesh mesh, Material[] m, float most, float cell, bool shadow, float solid, bool round = false, int layer = 0)
         {
-            if (!seeds.TryGetValue(name, out var l)) return; string file = G + "Meshes/hyakki_" + model + "_" + kinds.Count + ".bytes"; using (var w = new BinaryWriter(File.Create(file))) foreach (var (p, r, s) in l) Meadow.Pack(w, p, r, s); AssetDatabase.ImportAsset(file);
+            if (!seeds.TryGetValue(name, out var l)) return; l = l.Where(q => !InCastleTown(q.Item1) && !InFest(q.Item1)).ToList(); string file = G + "Meshes/hyakki_" + model + "_" + kinds.Count + ".bytes"; using (var w = new BinaryWriter(File.Create(file))) foreach (var (p, r, s) in l) Meadow.Pack(w, p, r, s); AssetDatabase.ImportAsset(file);
             kinds.Add(new Meadow.Kind { name = name, mesh = mesh, mats = m, data = AssetDatabase.LoadAssetAtPath<TextAsset>(file), maxDist = most, cell = cell, shadow = shadow, solid = solid, round = round, layer = layer }); Debug.Log($"SAKURA 第三章の草木 {name}: {l.Count} 本、1本 {mesh.triangles.Length / 3} 面");
         }
         Mesh thin0 = Thin("sakura0"), thin1 = Thin("sakura1");

@@ -26,6 +26,16 @@ public class MeshForge
         return V.Count - 1;
     }
 
+    /// <summary>四方の壁の、外を向いた面を除く。カメラが壁の外へ出ても、中が見える</summary>
+    public void Hollow(float from)
+    {
+        for (int i = T.Count - 3; i >= 0; i -= 3)
+        {
+            var c = (V[T[i]] + V[T[i + 1]] + V[T[i + 2]]) / 3; var n = N[T[i]];
+            if (c.y > 0 && (Mathf.Abs(c.x) > from && n.x * Mathf.Sign(c.x) > .5f || Mathf.Abs(c.z) > from && n.z * Mathf.Sign(c.z) > .5f || Mathf.Abs(c.z) > from + .2f && Mathf.Abs(n.x) > .5f)) T.RemoveRange(i, 3);   // 最後は、襖の枠の細い横の面
+        }
+    }
+
     /// <summary>表が a→b→c→d と時計回りに見える四角</summary>
     public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color k, Color? top = null)
     {

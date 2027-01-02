@@ -16,6 +16,9 @@ public class PlayerCamera : MonoBehaviour
     public System.Func<Vector3, float> Water { get; set; }
     float Surface(Vector3 at) => Water == null ? 0 : Water(at);
 
+    /// <summary>壁を背にして詰まったとき、頭の真後ろではなく肩の横へ逃がす。髪が画面を覆いやすい所だけで使う(ふだんは切)</summary>
+    public bool Shoulder { get; set; }
+
     /// <summary>「前へ」の向き。ロックオン中はカメラが斜めに構えるので、その分を戻して相手の方を前とする</summary>
     public float Heading => yaw + Aside * wide;
 
@@ -45,7 +48,10 @@ public class PlayerCamera : MonoBehaviour
     }
 
     /// <summary>画面を揺らす。強さは m のずれ</summary>
-    public void Shake(float power) => shake = Mathf.Max(shake, power);
+    public void Shake(float power) => shake = Mathf.Max(shake, Calm ? power * .12f : power);
+    /// <summary>画面の揺れをおさえるか(起動画面の設定)。揺れで伝えていることは、床の波紋などでも見せる</summary>
+    public bool Calm { get; private set; }
+    public void SetCalm(int on) => Calm = on != 0;
 
     /// <summary>離れた場所へ移したあと、追いかけずにその場へ付く</summary>
     public void Snap() => focus = transform.position + Vector3.up * 1.3f;
@@ -120,6 +126,12 @@ public class PlayerCamera : MonoBehaviour
         var origin = focus + q * Vector3.right * (.42f * (1 - close));
         float free = reach;
         int mask = ~((1 << gameObject.layer) | (1 << 2) | (1 << FoeLayer));
+        float tight = Shoulder ? Mathf.InverseLerp(2.2f, 1.1f, current) : 0;
+        if (tight > 0)
+        {
+            var beside = focus + q * Vector3.right * Mathf.Lerp(.42f * (1 - close), .55f, tight) + Vector3.up * (.28f * tight);
+            if (!Physics.SphereCast(focus, .18f, (beside - focus).normalized, out _, (beside - focus).magnitude, mask, QueryTriggerInteraction.Ignore)) origin = beside;
+        }
         if (Physics.SphereCast(origin, .18f, -(q * Vector3.forward), out var hit, reach, mask, QueryTriggerInteraction.Ignore)) free = Mathf.Max(.7f, hit.distance);
         current = Mathf.Lerp(current, free, 1 - Mathf.Exp(-(free < current ? 22 : 5) * dt));
 

@@ -5,8 +5,8 @@ using UnityEngine;
 public partial class HyakkiStory
 {
     // make_story.py の、第三章の話す人の並び
-    Actor Speaker(int who) => who switch { 1 => mio, 2 => white, 3 => rokuro, 5 => chidori, 6 => karasu, 7 => momiji, 8 => sangoku, 9 => kotaro, 10 => bandits[0], 13 => tengu, 14 => momiji, _ => null };
-    Actor Who(string n) => n switch { "澪" => mio, "白衣" => white, "六郎" => rokuro, "千鳥" => chidori, "烏丸" => karasu, "紅葉" => momiji, "山獄" => sangoku, "小太郎" => kotaro, _ => null };
+    Actor Speaker(int who) => who switch { 1 => mio, 2 => white, 3 => rokuro, 5 => chidori, 6 => karasu, 7 => momiji, 8 => sangoku, 9 => kotaro, 10 => bandits[0], 13 => tengu, 14 => momiji, >= 15 => Later(who), _ => null };
+    Actor Who(string n) => n switch { "澪" => mio, "白衣" => white, "六郎" => rokuro, "千鳥" => chidori, "烏丸" => karasu, "紅葉" => momiji, "山獄" => sangoku, "小太郎" => kotaro, _ => Role3(n) };
 
     (Vector3 eye, Vector3 front, float size) Of(string n)
     {
@@ -17,8 +17,9 @@ public partial class HyakkiStory
         if (a == null) throw new System.ArgumentException("第三章にない構図の名前: " + n);
         var eye = a.Eye;
         if (a == chidori && T("吊り枝").gameObject.activeSelf) eye = a.transform.position + Vector3.up * (HungUp - a.eye);   // 逆さに吊られている
-        if (a is PuppetActor { State: PlayerAnimation.Sit } p) eye.y -= PlayerAnimation.SitDrop * p.tall;
-        return (eye, a.Forward, a == sangoku ? 1.7f : 1);
+        if (upended.Contains(a)) eye = a.transform.position + Vector3.up * .28f * a.eye;
+        if (a is PuppetActor p) eye.y -= p.Drop;
+        return (eye, a.Forward, a == sangoku ? 1.7f : a is PuppetActor { tall: > 1.3f } big ? big.tall * 1.05f : 1);
     }
 
     // 間に物や人のない側から見る
@@ -52,6 +53,12 @@ public partial class HyakkiStory
 
     public override (Vector3 at, Vector3 look, float fov) Frame(string view, float slow)
     {
+        var shot = Framed(view, slow);
+        if (upended.Count > 0) shot.at.y = Mathf.Max(shot.at.y, G(shot.at).y + .55f);   // 逆立ちの人は目が低い。カメラは地面に潜らせず、線路ごしに見る
+        return shot;
+    }
+    (Vector3 at, Vector3 look, float fov) Framed(string view, float slow)
+    {
         if (view[0] == '@') return Fixed(view.Substring(1), slow);
         int two = view.IndexOf('&'), over = view.IndexOf('>');
         if (two > 0)
@@ -78,8 +85,28 @@ public partial class HyakkiStory
         var right = Vector3.Cross(Vector3.up, front);
         float dist = (full ? 3.6f : wide ? 2.1f : 1.28f) * k - slow * .012f;
         var to = eye - Vector3.up * ((full ? .55f : wide ? .28f : .06f) * k);
-        if (view == "アトリ") return (eye + front * (.95f - slow * .02f) + right * .62f + Vector3.up * .16f, eye - Vector3.up * .03f, 32);
-        return (Clear(to, to + front * dist + right * (.32f * dist) + Vector3.up * .06f * k, to + front * dist - right * (.32f * dist) + Vector3.up * .06f * k), to, 36);
+        if (view == "アトリ")
+        {   // 鳥の顔の側から、つぐみと反対へ寄って撮る。つぐみの側から撮ると、髪が手前を覆う
+            var bird = eye - Vector3.up * .03f;
+            var ahead = Flat(atori.transform.forward).normalized * (1.15f - slow * .02f) + Vector3.up * .15f;
+            var away = -front * .35f;
+            return (Clear(bird, bird + ahead + away, bird + ahead - away), bird, 32);
+        }
+        var cam = Clear(to, to + front * dist + right * (.32f * dist) + Vector3.up * .06f * k, to + front * dist - right * (.32f * dist) + Vector3.up * .06f * k);
+        Aside(cam, to);
+        return (cam, to, 36);
+    }
+
+    // ほかの人を撮るとき、つぐみの横の鳥が手前をふさぐなら、反対側へ移らせる
+    void Aside(Vector3 cam, Vector3 look)
+    {
+        float Off(int side)
+        {
+            var q = P + player.transform.right * (.6f * side) - player.transform.forward * .3f + Vector3.up * 1.1f - cam;
+            var d = look - cam;
+            return (q - d * Mathf.Clamp01(Vector3.Dot(q, d) / d.sqrMagnitude)).magnitude;
+        }
+        if (Off(atori.Side) < .7f && Off(-atori.Side) > Off(atori.Side) + .15f) atori.Side = -atori.Side;
     }
 
     // 場所の決まったカメラ
@@ -107,6 +134,7 @@ public partial class HyakkiStory
             case "屋根のない家": { var o = T("屋根のない家").position; return (TubSpot + new Vector3(-1.6f, 1.9f, -2.2f), o + up * 1.6f, 34); }
             case "丸": { var o = T("丸").position; return (o + new Vector3(.8f, 1.5f, -1.2f), o, 42); }
         }
+        if (Shots(n, slow) is { } shot) return shot;
         throw new System.ArgumentException("第三章にない構図: " + n);
     }
 
@@ -137,6 +165,7 @@ public partial class HyakkiStory
 
     public override void Act(Story.Line line, bool speaking)
     {
+        Act12(line);
         if (speaking && Speaker(line.who) is { } s && s.Shown) s.Speak();
         // 手に持つ小物は、それを見せる構図のときだけ出す。ほかの人の顔にかからないように
         foreach (var n in new[] { "名札", "手形" }) T(n).localScale = line.view == "@" + n ? Vector3.one : Vector3.zero;
@@ -155,7 +184,29 @@ public partial class HyakkiStory
             me.Gaze = Speaker(see) is { } other ? other.Eye : see == 4 ? atori.Eye : P + Vector3.up * 1.36f;
             if (me.Now == Actor.Mode.Stay && w == line.who && !(me is PuppetActor { State: not PlayerAnimation.Locomotion })) me.Stay(me.Gaze.Value);
         }
+        // 手形の持ち主を話すあいだ、千鳥はつぐみの手の中の布を見る
+        if (line.scene == "c3_hand" && line.view == "千鳥" && story.Index >= 5) chidori.Gaze = T("手形").position;
     }
 
     public override void Leave(string scene) { atori.Side = -1; last = -1; keep = null; }
+
+    // ---- つぐみが、手元や腰の刀へ目を落とす ----
+    /// <summary>目を落としている度合い(0〜1)</summary>
+    public float Bowed { get; private set; }
+    Vector2 bow;            // 頭を向ける角度。x は右へ、y は下へ
+    bool bowing;
+    Quaternion bowBase, bowWrote;
+    void Bow(float aside, float down) { bow = new Vector2(aside, down); bowing = true; }
+    void Unbow(bool now = false) { bowing = false; if (now) Bowed = 0; }
+    void Nod()
+    {
+        Bowed = Mathf.MoveTowards(Bowed, bowing ? 1 : 0, Time.deltaTime * 2.4f);
+        if (Bowed <= 0) return;
+        var head = Crown;
+        if (head.localRotation != bowWrote) bowBase = head.localRotation;   // Animator が休んだフレームに、傾きを重ねない
+        head.localRotation = bowBase;
+        float k = Mathf.SmoothStep(0, 1, Bowed);
+        head.rotation = Quaternion.AngleAxis(bow.x * k, Vector3.up) * Quaternion.AngleAxis(bow.y * k, player.transform.right) * head.rotation;
+        bowWrote = head.localRotation;
+    }
 }

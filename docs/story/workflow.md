@@ -16,7 +16,10 @@
 | 第二章の進行と演出 | [SuikyoStory.cs](../../Assets/Game/Scripts/Suigo/SuikyoStory.cs)（幕の順番とやり直し）、`SuikyoStory.Opening.cs`（一〜六幕）、`.Lessons.cs`（七幕）、`.Maze.cs`（八幕）、`.Finale.cs`（九〜十二幕）。人物と小物の置き場所は [SceneBuilder.Suigo.cs](../../Assets/Game/Editor/SceneBuilder.Suigo.cs) |
 | 大蛇の戦い方、白蛇と龍の動き | 戦いは [Orochi.cs](../../Assets/Game/Scripts/Suigo/Orochi.cs)、骨の動かし方は [SerpentRig.cs](../../Assets/Game/Scripts/Suigo/SerpentRig.cs) と [DragonRig.cs](../../Assets/Game/Scripts/Suigo/DragonRig.cs)、変換は [longs.py](../../Tools/blender/longs.py) |
 | 第二章のマップ、水位、仕掛け | 寸法は [suikyo_plan.py](../../Tools/blender/suikyo_plan.py)、進行は [Suikyo.cs](../../Assets/Game/Scripts/Chapter2/Suikyo.cs)、水位は [SuikyoWater.cs](../../Assets/Game/Scripts/Chapter2/SuikyoWater.cs)、目的と手がかりは [Guide.cs](../../Assets/Game/Scripts/Chapter2/Guide.cs)（文は [make_words.py](../../Tools/make_words.py)） |
-| 第三章の台詞、表情、カメラの指定 | [story3.txt](../../Assets/Game/Story/story3.txt)。決まった場所のカメラは [HyakkiStory.Stage.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.Stage.cs) |
+| 第三章の台詞、表情、カメラの指定 | [story3.txt](../../Assets/Game/Story/story3.txt)（第一・二幕）、[story3b.txt](../../Assets/Game/Story/story3b.txt)（第三〜八幕）、[story3c.txt](../../Assets/Game/Story/story3c.txt)（第九〜十一幕）、[story3d.txt](../../Assets/Game/Story/story3d.txt)（第十二・十三幕）。場面IDは四つの台本を通して重ねない。決まった場所のカメラは [HyakkiStory.Stage.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.Stage.cs)、[.Shots.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.Shots.cs)、[.Shots9.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.Shots9.cs)、[.Shots12.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.Shots12.cs) |
+| 第三章の第十二・十三幕の進行 | `HyakkiStory.Fest.cs`（始まりの姿、持ち物、着替え、もらった物）、`.Festival.cs`（台所と朝）、`.Street.cs`（祭りの夜）、`.Parting.cs`（別れ）、`.Upper.cs`（上の宮、百段、章の終わり）。人・屋台・石段・鏡は `SceneBuilder.HyakkiFest.cs` |
+| 第三章の第九〜十一幕の進行 | `HyakkiStory.Return.cs`（第九幕）、`.Assault.cs`（総攻撃）、`.Keep.cs`（天守を上る）、`.King.cs`（一騎打ち）、`.Siege.cs`（始まりの姿）。羅刹の三つの形は [RasetsuBoss.cs](../../Assets/Game/Scripts/Chapter3/RasetsuBoss.cs)、城下の物は `SceneBuilder.HyakkiSiege.cs`、天守は `.HyakkiKeep.cs` |
+| 第三章の第三〜八幕の進行 | `HyakkiStory.Raid.cs` `.Market.cs` `.Plain.cs` `.Bamboo.cs` `.Mine.cs` `.Gorge.cs`（幕ごと）、`.Later.cs`（始まりの姿）、`.War.cs`（群れ・四天王・拠点・討伐の記録）。四天王は `SnakeBoss` `SpiderBoss` `OxBoss` `CrowBoss`、置き場所は `SceneBuilder.HyakkiWar.cs` `.HyakkiRooms.cs` `.HyakkiProps.cs` |
 | 第三章の進行と演出 | [HyakkiStory.cs](../../Assets/Game/Scripts/Chapter3/HyakkiStory.cs)（幕の順番、保存、やり直し）、`.Pass.cs` `.White.cs`（第一幕）、`.Letters.cs` `.Village.cs`（第二幕）。立ち合いは [Executioner.cs](../../Assets/Game/Scripts/Chapter3/Executioner.cs)、橇は [SledRun.cs](../../Assets/Game/Scripts/Chapter3/SledRun.cs)、太鼓は [DrumBeat.cs](../../Assets/Game/Scripts/Chapter3/DrumBeat.cs) |
 | 第三章のマップ | 要の場所は [HyakkiMap.cs](../../Assets/Game/Scripts/Chapter3/HyakkiMap.cs)、道と草木は [SceneBuilder.HyakkiLand.cs](../../Assets/Game/Editor/SceneBuilder.HyakkiLand.cs)、建物と橋は `.HyakkiTown.cs`、人と小物は `.HyakkiCast.cs`、空と地域の空気は `.Hyakki.cs` |
 | 会話素材の生成 | [make_story.py](../../Tools/make_story.py) |
@@ -42,9 +45,29 @@ bash Tools/unity.sh PlayCombat.Run -story -late -onward             # 第一章�
 bash Tools/unity.sh HyakkiTest.Run -parts tale -snap                # 第三章の、いまある所を通しで。tale_Cliff のように幕を選べる
 bash Tools/unity.sh HyakkiTest.Run -parts walk                      # 第三章のすべての道と橋
 bash Tools/unity.sh HyakkiTest.Run -parts fight,miss,retry,stairs,save # 立ち合い、しくじり、やり直し、石段の戻り方、保存
+bash Tools/unity.sh HyakkiTest.Run -parts opening,meeting,stairs    # 第三章の序盤だけを短く。日数、初戦後の一拍、情報屋から門までの間、石段の戻り方ごとの台詞
+bash Tools/unity.sh HyakkiTest.Run -parts eve                       # 前夜からの再開。第三章の進み具合だけが戻り、ほかの章・贈り物・戦績が残るか。読めない前夜の保存では何も変わらないか。保存先はメモリだけ
+node Tools/web_menu_test.cjs                                        # 起動画面の選び方(続きから・初めから・城の前夜から)。模擬の画面で動かすので、実ブラウザでの確認は別に行う
+bash Tools/unity.sh HyakkiTest.Run -parts each -from Raid -to Ox -snap # 幕ごとに。詰まっても次の幕へ続ける
+bash Tools/unity.sh HyakkiTest.Run -parts ledger,record,camp,crowd,hurry # 討伐の記録、影の成長、拠点、群れの重さ、会話と演出の飛ばし
+bash Tools/unity.sh HyakkiTest.Run -parts siege,king                # 再戦と弁当の両方の結果、前夜の保存、一騎打ちのやり直しと一拍
+bash Tools/unity.sh HyakkiTest.Run -parts fest                      # 祭りの寄り道、もらった物、池と百段の鏡影、章の終わりの保存
+bash Tools/unity.sh HyakkiTest.Run -parts relay                     # 第三章の保存を残して第二章を初めから遊びきり、保存した幕へ移る。-at Gate で幕を選べる
 bash Tools/unity.sh HyakkiTest.Run -parts link                      # 第二章の終わりから第三章へ
 bash Tools/unity.sh HyakkiTest.Run -parts views -snap               # 各地の眺め
 ```
+
+### 新しい作業ツリーからの WebGL ビルド
+
+初回の VRM 取り込みに失敗すると、WebGL の BuildReport が Succeeded でもエラー件数が残り、モデルの欠けたビルドができることがある。新規 Library では、Unity の取り込みを済ませた後に別のバッチ起動で以下を実行する。
+
+```bash
+bash Tools/unity.sh SceneBuilder.WakeModels -quit
+bash Tools/unity.sh WebBuild.Run
+```
+
+終了コード 0、BuildReport の errors 0、ブラウザでのキャラクター表示と操作を確認する。失敗したビルドは公開しない。
+
 
 第三章を好きな幕から遊ぶには、Unity のメニュー「桜鏡 → 第三章から始める」を使う。書き出したものでは、アドレスに `?ch=3&dev=1&act=Gate` をつける。
 

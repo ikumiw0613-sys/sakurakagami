@@ -4,7 +4,7 @@ using UnityEngine.UI;
 /// <summary>剣戟の画面表示: つぐみの体力、妖狐の体力と霊障、ロックオンの印、短い言葉、暗転。文字は画像で持つ(ブラウザに和文フォントがなくても同じに見える)</summary>
 public class CombatHud : MonoBehaviour
 {
-    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue, Gift, Suikyo, SuikyoFin, Hyakki }
+    public enum Word { Perfect, Evade, Break, Win, Lose, Execute, Ougi, Unmask, Chapter, Fin, Prologue, Gift, Suikyo, SuikyoFin, Hyakki, HyakkiFin }
     public PlayerController player;
     public FoxBoss fox;
     public KoyoPack pack, stray;
@@ -19,6 +19,19 @@ public class CombatHud : MonoBehaviour
 
     /// <summary>「調べる」を押し続けた割合。0 なら出さない</summary>
     public float PromptFill { get; set; }
+    /// <summary>妖狐のほかの、名のある相手。体力の割合と名前を、妖狐と同じ所に出す(第三章)</summary>
+    public Foe Rival { get; private set; }
+    System.Func<float> rivalLife;
+    RawImage foeName;
+    public void Face(Foe foe, Texture2D name, System.Func<float> life01)
+    {
+        Rival = foe;
+        rivalLife = life01;
+        if (!foe) return;
+        foe_.shown = 1;
+        if (name) Fit(foeName, name, 34);
+    }
+    Bar foe_ => foe;
     Bar fill;
     Koyo[] heads;
 
@@ -87,7 +100,7 @@ public class CombatHud : MonoBehaviour
         foe = MakeBar("妖狐の体力", new Vector2(.5f, 1), new Vector2(0, -78), 760, 9, Rose, true);
         posture = MakeBar("霊障", new Vector2(.5f, 1), new Vector2(0, -95), 560, 5, Cyan, true);
         Picture("花", life.group.transform, petal, new Vector2(0, .5f), new Vector2(-20, 0), 34, Pale);
-        Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
+        foeName = Picture("名", foe.group.transform, foxName, new Vector2(.5f, 1), new Vector2(0, 24), 34, Pale);
         var all = new System.Collections.Generic.List<Koyo>();   // 妖狐や外れの小妖のいない章もある
         if (pack) all.AddRange(pack.members);
         if (stray) all.AddRange(stray.members);
@@ -317,7 +330,7 @@ public class CombatHud : MonoBehaviour
         if (!I) return;
         I.current = w;
         I.wordTime = 0;
-        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue || w == Word.Gift || w == Word.Suikyo || w == Word.SuikyoFin || w == Word.Hyakki;
+        bool big = w == Word.Win || w == Word.Lose, card = w == Word.Chapter || w == Word.Fin || w == Word.Prologue || w == Word.Gift || w == Word.Suikyo || w == Word.SuikyoFin || w == Word.Hyakki || w == Word.HyakkiFin;
         bool grand = w == Word.Ougi || w == Word.Unmask;
         I.wordLength = card ? 4 : big ? 4.5f : grand ? 2.0f : 1.0f;
         Fit(I.word, I.words[(int)w], big ? 190 : w == Word.Gift ? 92 : card ? 128 : grand ? 118 : w == Word.Break || w == Word.Execute ? 78 : 54);
@@ -339,10 +352,13 @@ public class CombatHud : MonoBehaviour
         float dt = Time.deltaTime;
         frontGroup.alpha = player.Session && player.Session.Paused ? 0 : 1;   // 設定の画面と重ねない
         var hp = player.Combat ? player.Combat.Health : null;
-        bool fighting = fox && fox.Fighting && !Hidden, any = Foe.AnyFighting && !Hidden;
+        bool rival = Rival && Rival.Fighting;
+        bool fighting = (rival || fox && fox.Fighting) && !Hidden, any = Foe.AnyFighting && !Hidden;
         foeShow = Mathf.MoveTowards(foeShow, fighting ? 1 : 0, dt * (fighting ? 1.2f : Hidden ? 4 : .5f));
         lifeShow = Mathf.MoveTowards(lifeShow, any || !Hidden && (hp && hp.Current < hp.max || player.Anim && player.Anim.Armed) ? 1 : 0, dt * (Hidden ? 4 : 2));
-        foe.group.alpha = posture.group.alpha = foeShow;
+        foe.group.alpha = foeShow;
+        posture.group.alpha = Rival ? 0 : foeShow;
+        if (Rival) Set(foe, rivalLife(), dt, false);
         life.group.alpha = lifeShow;
         if (hp) Set(life, hp.Current / hp.max, dt, false);
         if (fox) Set(foe, fox.Health / fox.maxHealth, dt, false);
@@ -353,9 +369,10 @@ public class CombatHud : MonoBehaviour
         Place(mark, locked, locked ? player.Combat.Foe.LockPoint : Vector3.zero, 0);
         Heads(dt);
         mark.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 60);
-        bool alarm = fox && fox.Danger && fox.ActTime > .1f;
+        Foe red = rival ? Rival : fox;
+        bool alarm = red && red.Danger && red.ActTime > .1f && !Hidden;
         Place(warn, alarm, player.transform.position + Vector3.up * 1.62f, 96);
-        float pop = fox ? Mathf.Clamp01((fox.ActTime - .1f) * 7) : 0;
+        float pop = red ? Mathf.Clamp01((red.ActTime - .1f) * 7) : 0;
         warn.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1, pop);
         warn.color = new Color(1, .22f, .16f, pop);
 

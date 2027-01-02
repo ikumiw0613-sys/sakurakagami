@@ -52,7 +52,7 @@ public static partial class SuikyoTest
             var lines = tale.story.script.lines; var missing = lines.Select(l => l.scene).Distinct().Where(s => !s.StartsWith("npc_") && !s.StartsWith("note_") && !lines.Where(l => l.scene == s).Select((l, i) => s + i).All(heard.Contains)).ToArray();
             Check("すべての会話が、最後の行まで出た", missing.Length == 0, string.Join(",", missing)); Check("決められた敗北は1度だけ", tale.Defeats == 1, $"{tale.Defeats}");
         }
-        if (tale.Now == SuikyoStory.Maku.Done) { yield return 30; Check("章の終わりが保存される", GameProgress.I.State.HasFlag("story.ch2.done") && !GameProgress.I.State.HasFlag("ch2.act.Depart"), ""); Check("水位は戻らない", ch.water.Flooded, ""); Check("澪がついてくる", tale.mio.Shown, ""); var was = P; yield return Do(Walk(new[] { V(-2, -70) })); Check("終わったあとも歩ける", walked && !p.Controls.Muted, why); }
+        if (tale.Now == SuikyoStory.Maku.Done) { yield return 30; Check("章の終わりが保存される", GameProgress.I.State.HasFlag("story.ch2.done") && !GameProgress.I.State.HasFlag("ch2.act.Depart"), ""); Check("水位は戻らない", ch.water.Flooded, ""); Check("澪がついてくる", tale.mio.Shown, ""); if (!HyakkiStory.Linked) { yield return Do(Walk(new[] { V(-2, -70) })); Check("終わったあとも歩ける", walked && !p.Controls.Muted, why); } }   // 第三章へ続けるときは、歩いているあいだにシーンが替わる
         Debug.Log($"SAKURA 台詞 {spoken}行 撮影 {shots}枚"); Each = null; Busy = null;
     }
 

@@ -31,7 +31,7 @@ public static partial class PlayCombat
         wait = fails = 0;
         Chapter.Onward = Has("-onward"); SuikyoStory.Silent = SuikyoStory.Onward = false;
         last = -1;
-        Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
+        Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception && !st.Contains("UnityEditor.Search.") || t == LogType.Error && (st + m).Contains("Assets/Game")) fails++; };
         EditorApplication.update += Tick;
         EditorApplication.EnterPlaymode();
     }

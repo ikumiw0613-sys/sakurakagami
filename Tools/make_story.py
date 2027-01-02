@@ -15,7 +15,8 @@ def put(d, x, y, t):
             if bytes(spare.getmask(t[n])) == NONE2: sys.exit('書体に無い字です: ' + t[n])
             d.text((x, y), t[n], font=spare, fill=255, anchor='lm'); x += f.getlength(t[n])
         t = t[n + 1:]
-def make(file, WHO, views=None):
+def make(file, WHO, views=None, page=0):
+    if sys.argv[1:] and file not in sys.argv[1:]: return   # python Tools/make_story.py story3b … その台本だけを作り直す
     rows, lines, scene = [], [], None
     def row(t): rows.append(t); return len(rows) - 1, int(f.getlength(t)) + PAD * 2   # 置き場所は、あとで詰める
     names = [dict(zip(('row', 'width'), row(n))) for n in (WHO[:-2] if WHO[-1] == '案内' else WHO)]; hint = dict(zip(('row', 'width'), row('クリックで次へ　　Enter でとばす')))
@@ -33,16 +34,29 @@ def make(file, WHO, views=None):
         if j is None: free.append(0); j = len(free) - 1
         spot[i] = (free[j], j * ROW); free[j] += wide[i] + 8
     H = (len(free) * ROW + 7) // 8 * 8
-    for q in names + [hint] + lines: q['x'], q['y'] = spot[q.pop('row')]
-    if max(wide) > W or H > 4096:   # WebGL で使える大きさは 4096 まで
+    if max(wide) > W or H > 4096 and not page:   # WebGL で使える大きさは 4096 まで
         sys.exit(f'字幕の画像が大きすぎます: {W}x{H}')
-    a = Image.new('L', (W, H)); d = ImageDraw.Draw(a)
-    for i, t in enumerate(rows): put(d, spot[i][0] + PAD, spot[i][1] + ROW // 2, t)
-    im = Image.new('RGBA', a.size, (255, 255, 255, 0)); im.putalpha(a); im.save(os.path.join(ROOT, 'Textures', 'ui_' + file + '.png'), optimize=True)
+    full = 4096 // ROW * ROW if page else H   # 1枚に入る高さ。page を渡した台本は、あふれた分を次の画像(_2、_3)へ送る
+    for q in names + [hint] + lines:
+        x, y = spot[q.pop('row')]; q['x'], q['y'] = x, y % full
+        if page: q['page'] = page + y // full
+    for n in range((len(free) * ROW - 1) // full + 1):
+        h = min(H - n * full, full) if page else H; a = Image.new('L', (W, (h + 7) // 8 * 8)); d = ImageDraw.Draw(a)
+        for i, t in enumerate(rows):
+            if spot[i][1] // full == n: put(d, spot[i][0] + PAD, spot[i][1] % full + ROW // 2, t)
+        im = Image.new('RGBA', a.size, (255, 255, 255, 0)); im.putalpha(a); im.save(os.path.join(ROOT, 'Textures', 'ui_' + file + (f'_{n + 1}' if n else '') + '.png'), optimize=True)
     json.dump(dict(rowHeight=ROW, names=names, hint=hint, lines=lines), open(os.path.join(ROOT, 'Story', file + '.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     print(file, '字幕', len(lines), '行', im.size)
 make('story', WHO)
 # 第二章。語り手の番号は、第一章までと同じ所に置く(Story.cs の Guide と Voice)。構図は番号ではなく、名前で書く
 make('story2', ['つぐみ', '澪', '大蛇', 'ナギ', 'アトリ', 'シズク', '河童', '鏡獺', '傘海月', '水門蟹', '？？？', '語り', '案内'], True)
 # 第三章。話す人が多いので、語り(11)と案内(12)のあとにも名前が続く
-make('story3', ['つぐみ', '澪', '白衣の女', '六郎', 'アトリ', '千鳥', '烏丸', '紅葉', '山獄', '小太郎', '百鬼衆', '語り', '案内', '里の天狗', '紅葉たち'], True)
+THIRD = ['つぐみ', '澪', '白衣の女', '六郎', 'アトリ', '千鳥', '烏丸', '紅葉', '山獄', '小太郎', '百鬼衆', '語り', '案内', '里の天狗', '紅葉たち']
+make('story3', THIRD, True)
+# 第三章の続き。1枚の画像に入りきらないので、台本ごと2枚目に分ける。話す人の番号は1枚目と同じで、うしろに足すだけ
+LATER = ['玄風', '子供', '若い天狗', '羅刹', '猪助', '獄門', '白蛇', '夜叉鴉', '絡繰蜘蛛', '小太郎の母', '弥助', '弥一', '農夫', '平吉', '鍵番', '隊士', '笛の老人', '蜘蛛の母', '髷の男', '伊助', '職人の婆さん', 'つぐみと紅葉']
+make('story3b', THIRD + LATER, True, 1)
+# 第九幕から。画像の番号は 3b の2枚のあとから続ける
+make('story3c', THIRD + LATER + ['女の子', 'つぐみ・心', '澪の記憶'], True, 3)
+# 第十二幕・第十三幕
+make('story3d', THIRD + LATER + ['女の子', 'つぐみ・心', '澪の記憶', 'おかみさん', '店主', 'つぐみとアトリ'], True, 4)
