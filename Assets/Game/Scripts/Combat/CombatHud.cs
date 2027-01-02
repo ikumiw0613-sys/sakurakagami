@@ -67,6 +67,12 @@ public class CombatHud : MonoBehaviour
     public Texture2D Goal { get; set; }
     /// <summary>下に出す、仕掛けの前のひとこと</summary>
     public Texture2D Tip { get; set; }
+    /// <summary>歩きながらの台詞(Story.Note)が下に出ているか。ひとことは、その帯を避けた所へ出す</summary>
+    public bool Noted { get; set; }
+    /// <summary>ひとことの帯(テスト用)。出ていなければ null</summary>
+    public RectTransform TipBox => tipBand.enabled ? tipBand.rectTransform : null;
+    const float TipHome = 150, TipUnder = 92, TipOver = 276, LifeEnd = 410;   // ひとことの高さ: いつもの所、台詞の帯の下、上。LifeEnd は左下の体力の右端
+    float tipAt = TipHome;
     /// <summary>会話のあいだ、戦いの表示を消しておく</summary>
     public bool Hidden { get; set; }
 
@@ -411,6 +417,12 @@ public class CombatHud : MonoBehaviour
         }
         bool say = Tip && !Hidden && Fade < .5f;
         if (say && tip.texture != Tip) { Fit(tip, Tip, 44); tipShow = 0; }
+        float room = root.rect.width, wide = tip.rectTransform.sizeDelta.x + 36, size = Mathf.Min(1, (room - 48) / wide);
+        // 台詞と重ねない。下に入れば台詞の下、左下の体力にかかる幅なら台詞の上
+        float want = !Noted ? TipHome : (room - wide * size) / 2 > LifeEnd ? TipUnder : TipOver;
+        tipAt = tipShow <= 0 || Noted ? want : Mathf.MoveTowards(tipAt, want, dt * 400);
+        tipBand.rectTransform.anchoredPosition = tip.rectTransform.anchoredPosition = new Vector2(0, tipAt);
+        tipBand.rectTransform.localScale = tip.rectTransform.localScale = Vector3.one * size;
         tipBand.rectTransform.sizeDelta = tip.rectTransform.sizeDelta + new Vector2(36, 14);
         tipShow = Mathf.MoveTowards(tipShow, say ? 1 : 0, dt * 3);
         tip.enabled = tipBand.enabled = tipShow > 0;

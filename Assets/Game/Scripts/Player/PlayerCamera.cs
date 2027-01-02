@@ -19,6 +19,12 @@ public class PlayerCamera : MonoBehaviour
     /// <summary>壁を背にして詰まったとき、頭の真後ろではなく肩の横へ逃がす。髪が画面を覆いやすい所だけで使う(ふだんは切)</summary>
     public bool Shoulder { get; set; }
 
+    /// <summary>斜面と、間に立つ人を避けるか。ふさがれやすい所だけで使う(ふだんは切で、動きは変わらない)</summary>
+    public bool Careful { get; set; }
+    /// <summary>避ける人の、胸の位置(なければ null)</summary>
+    public Vector3? Blocker { get; set; }
+    float slide, rise;
+
     /// <summary>「前へ」の向き。ロックオン中はカメラが斜めに構えるので、その分を戻して相手の方を前とする</summary>
     public float Heading => yaw + Aside * wide;
 
@@ -55,6 +61,9 @@ public class PlayerCamera : MonoBehaviour
 
     /// <summary>離れた場所へ移したあと、追いかけずにその場へ付く</summary>
     public void Snap() => focus = transform.position + Vector3.up * 1.3f;
+
+    /// <summary>起動画面の構図から、移り変わりを挟まずに、いつものカメラへ切り替える。起動画面の場所から遠い所で始めるときに使う(間の地形を突き抜けない)</summary>
+    public void SkipTitle() => blend = 1;
 
     /// <summary>次の Stage を、なめらかに移らず、その場で切り替える</summary>
     public void Cut() => cut = true;
@@ -111,6 +120,36 @@ public class PlayerCamera : MonoBehaviour
         pitch = Mathf.Lerp(pitch, Mathf.Clamp(15 - Mathf.Atan2(d.y, Mathf.Max(flat, 3)) * Mathf.Rad2Deg * .55f, -3, 21) + tilt, k * .6f);
     }
 
+    // 近くの斜面が画面を覆うときは上へ、つぐみとの間に人が立つときは横へ、少しだけずらす。つぐみは画面の同じ所に残す
+    void Ease(ref Vector3 p, ref Quaternion q, int mask, float dt)
+    {
+        float aside = 0, lift = 0;
+        var right = q * Vector3.right;
+        if (Careful)
+        {
+            if (Blocker.HasValue)
+            {
+                Vector3 line = focus - p, to = Blocker.Value - p;
+                line.y = to.y = 0;
+                float far = line.magnitude, along = far > .1f ? Vector3.Dot(to, line) / far : -1, off = Vector3.Dot(to, right);
+                if (along > -.2f && along < far - .5f && Mathf.Abs(off) < .8f) aside = (off > 0 ? -1 : 1) * Mathf.Min(1.5f, (.8f - Mathf.Abs(off)) / Mathf.Max(.3f, 1 - along / far));
+            }
+            foreach (float s in new[] { 0f, .9f, -.9f })
+                if (Physics.Raycast(p + right * s + Vector3.up * 1.2f, Vector3.down, out var ground, 1.7f, 1, QueryTriggerInteraction.Ignore)) lift = Mathf.Max(lift, ground.point.y + .5f - p.y);
+            lift = Mathf.Min(lift, 1.1f);
+        }
+        float k = 1 - Mathf.Exp(-5 * dt);
+        slide = Mathf.Lerp(slide, aside, k);
+        rise = Mathf.Lerp(rise, lift, k);
+        if (Mathf.Abs(slide) < .005f && rise < .005f) { if (!Careful) slide = rise = 0; return; }
+        var moved = p + right * slide + Vector3.up * rise;
+        var d = moved - focus;
+        if (d.magnitude < .5f) return;
+        if (Physics.SphereCast(focus, .18f, d.normalized, out var hit, d.magnitude, mask, QueryTriggerInteraction.Ignore)) moved = focus + d.normalized * Mathf.Max(.7f, hit.distance);
+        q = Quaternion.LookRotation(Quaternion.FromToRotation(focus - p, focus - moved) * (q * Vector3.forward));
+        p = moved;
+    }
+
     public void Rig(float dt, float speed, float dashSpeed, bool started)
     {
         if (!cam) return;
@@ -137,6 +176,7 @@ public class PlayerCamera : MonoBehaviour
 
         var p = origin - q * Vector3.forward * current;
         p.y = Mathf.Max(p.y, Surface(p) + .16f);   // 水面の下へ潜らない
+        Ease(ref p, ref q, mask, dt);
         fov = Mathf.Lerp(fov, playFov + Mathf.InverseLerp(4.2f, dashSpeed, speed) * 7, 1 - Mathf.Exp(-4 * dt));
 
         if (shake > .0005f)

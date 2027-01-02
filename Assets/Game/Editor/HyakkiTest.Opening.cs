@@ -125,7 +125,7 @@ public static partial class HyakkiTest
             yield return 1;
         }
         float g = Gap("c3_exec", "c3_perch"); Check($"初戦のあとの一拍({how})", o.Now == Maku.Letters && (skip ? g >= 0 && g < 1 : g > 1 && g < 2.5f && most > .95f), $"{g:F2}秒 傾き {most:F2}");
-        yield return 60; Check($"一拍のあと、姿勢と操作が戻る({how})", !o.Busy && !p.Controls.Muted && o.Bowed == 0 && p.Anim.State == PlayerAnimation.Locomotion && o.Goal == "beast", $"{p.Anim.State} 傾き {o.Bowed:F2} {o.Goal}");
+        yield return 60; Check($"一拍のあと、姿勢と操作が戻る({how})", !o.Busy && !p.Controls.Muted && o.Bowed == 0 && p.Anim.State == PlayerAnimation.Locomotion && o.Goal == "fallen", $"{p.Anim.State} 傾き {o.Bowed:F2} {o.Goal}");
     }
-    static IEnumerator<int> Carried() { yield return Do(Use("獣")); yield return 10; Check("獣を抱えて歩き出せる", o.Beat == "運ぶ" && !p.Controls.Muted, o.Beat); }
+    static IEnumerator<int> Carried() { yield return Do(Use("獣")); yield return 10; Check("獣を抱えて歩き出せる", o.Beat == "運ぶ" && o.Goal == "beast" && !p.Controls.Muted, $"{o.Beat} {o.Goal}"); }
 }

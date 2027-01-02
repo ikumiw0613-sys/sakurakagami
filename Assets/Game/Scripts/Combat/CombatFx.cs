@@ -90,6 +90,15 @@ public class CombatFx : MonoBehaviour
         }
     }
 
+    /// <summary>水面の高さによらず立つ、白い水柱。草より高く上がる。height はおよその高さ (m)</summary>
+    public static void Spout(Vector3 at, float height)
+    {
+        if (!I) return;
+        float up = Mathf.Sqrt(2 * 10.8f * height);
+        for (int i = 0; i < 7; i++) Emit(I.drop, at + Random.insideUnitSphere * .12f, Vector3.up * (up * Random.Range(.65f, 1f)) + new Vector3(Random.Range(-.5f, .5f), 0, Random.Range(-.5f, .5f)), Random.Range(.05f, .11f), Random.Range(.5f, .8f), Color.Lerp(new Color(.8f, .92f, 1), Color.white, Random.value));
+        Emit(I.glow, at + Vector3.up * (height * .45f), Vector3.up * .6f, .5f + height * .4f, .22f, new Color(.55f, .62f, .68f));
+    }
+
     /// <summary>踏み切り、瞬歩</summary>
     public static void Step(Vector3 at, Vector3 dir)
     {

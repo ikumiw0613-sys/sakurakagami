@@ -43,12 +43,28 @@ public class Meadow : MonoBehaviour
                 m[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, b[o + 6] / 256f * 360, 0), Vector3.one * size);
                 if (d.solid > 0 && Application.isPlaying) Solid(d, at, size);
             }
-            sets[k] = new Scatter.Set { mesh = d.mesh, mats = d.mats, m = m, maxDist = d.maxDist, cell = d.cell, shadow = d.shadow, layer = d.layer };
+            sets[k] = new Scatter.Set { mesh = d.mesh, mats = Veiled(d.mats), m = m, maxDist = d.maxDist, cell = d.cell, shadow = d.shadow, layer = d.layer };
         }
         var s = GetComponent<Scatter>();
         s.sets = sets;
         s.enabled = false;
         s.enabled = true;
+    }
+
+    /// <summary>カメラの間近や、つぐみの手前に来た幹と枝を、社の桜の幹と同じ網目で透かす。false なら元のまま</summary>
+    public static bool VeilBark = true;
+    static Material thin;
+    static Material[] Veiled(Material[] mats)
+    {
+        if (!VeilBark || !Application.isPlaying) return mats;
+        var all = (Material[])mats.Clone();
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (!all[i] || all[i].name != "bark2") continue;
+            if (!thin) { thin = new Material(all[i]) { name = "bark2_veil" }; thin.EnableKeyword("_VEIL"); }   // 素材そのものは第二章も使うので、写しを変える
+            all[i] = thin;
+        }
+        return all;
     }
 
     // 幹の当たり。カメラは避けない層に置く

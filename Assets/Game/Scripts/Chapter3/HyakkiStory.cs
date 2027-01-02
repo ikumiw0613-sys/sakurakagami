@@ -162,6 +162,7 @@ public partial class HyakkiStory : StoryStage
         if (Onward) { Onward = false; hud.Fade = 1; player.Session.Begin(); Side(Dawn()); }
         while (!(player.Session.Started || player.Controls.scripted)) yield return null;   // 起動画面では、始めるのを待つ
         waiting = false;
+        if (Now != Maku.Stairs) player.View.SkipTitle();   // 起動画面は石段の下。途中の幕は遠い
         SkChapter(3);
         run = StartCoroutine(Unfold(Run()));
     }
@@ -257,6 +258,8 @@ public partial class HyakkiStory : StoryStage
         want = null;
         Tip = null;
         keep = null;
+        cradled = null;
+        cradle = 0;
         white.Led = false;
         Unbow(true);
         Quiet9();
@@ -376,6 +379,9 @@ public partial class HyakkiStory : StoryStage
         if (!Active) return;
         player.View.Shoulder = Now == Maku.Chores;   // 角の家の戸口は、家と屋台に挟まれている
         Camps();
+        // 峠から茶屋へ戻るまでは、斜面と六郎がカメラの前をふさぎやすい
+        player.View.Careful = Now <= Maku.Letters;
+        player.View.Blocker = Now <= Maku.Letters && rokuro.Shown && !Busy ? rokuro.transform.position + Vector3.up * 1.1f : (Vector3?)null;
         if (story.Talking || Filming) return;
         // 近くにいるあいだ、つぐみの方を見る
         foreach (var a in Everyone())

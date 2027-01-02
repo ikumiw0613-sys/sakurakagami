@@ -85,6 +85,7 @@ public class Story : MonoBehaviour
         Talking = true;
         Hush(true);
         tipTime = 99;
+        hud.Noted = false;
         player.Controls.Mute(-1);   // 押したままのキーで、始まりの1フレームだけ構えてしまわないように
         CombatHud.Quiet();
         CombatTime.Clear();
@@ -206,6 +207,8 @@ public class Story : MonoBehaviour
     public void Note(string scene, float seconds = TipTime) { if (Off) return; Tip(scene); tipLong = seconds; }
     /// <summary>出している案内を消す</summary>
     public void Hush() => tipTime = Mathf.Max(tipTime, tipLong);
+    /// <summary>歩きながらの台詞の帯(テスト用)。出ていなければ null</summary>
+    public RectTransform NoteBox => !Talking && group.alpha > 0 ? ground.rectTransform : null;
     /// <summary>もう一度話せるようにする(やり直しのため)</summary>
     public void Forget(string scene) => told.Remove(scene);
     /// <summary>いまの行を出してからの秒数</summary>
@@ -384,6 +387,7 @@ public class Story : MonoBehaviour
         tipTime += dt;
         bool on = tip != null && tipTime < tipLong && !hud.Hidden;
         group.alpha = Mathf.MoveTowards(group.alpha, on ? 1 : 0, dt * 4);
+        hud.Noted = on || hud.Noted && group.alpha > 0;   // 消えきるまで、ひとことに場所を空けておく
         if (!on) return;
         float w = tip.width * Scale;
         bool spoken = Named(tip.who);   // 歩きながらの、ひとこと

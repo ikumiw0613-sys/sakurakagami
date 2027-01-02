@@ -12,14 +12,34 @@ public partial class HyakkiStory
         rokuro.Place(Seat + new Vector3(1.3f, 0, 0), HyakkiMap.View);
         mio.Follow();
         Place("獣", lay);
-        Aim("beast", lay);
-        yield return Use("獣");
+        // 抱き上げるまでは、茶屋へ運ぶ話をしない。光と、先を飛ぶアトリで、倒れている所を示す
+        Aim("fallen", lay);
+        Side(Lying(lay));
+        want = "獣";
+        bool empty = false;
+        while (want == "獣")
+        {
+            bool there = Far(P, HyakkiMap.Tea) < 16;
+            if (there != empty)
+            {   // 抱えずに茶屋まで来てしまった
+                empty = there;
+                Aim("fallen", lay, there ? "fallen" : null, 99);
+                if (there) atori.Ring(.6f);
+            }
+            atori.Ahead = Far(P, lay) > 3 ? lay : (Vector3?)null;   // 手が届く所では、案内の文字を隠さない
+            yield return null;
+        }
         Beat = "運ぶ";
-        var held = Side(Follow(beast, .92f));
+        atori.Ahead = null;
+        player.Combat.Sheathe(false);   // 抜いた刀を持ったまま抱えない
+        CombatSound.Play("petal_drop", 1);
+        CombatFx.Petals(lay + Vector3.up * .3f, Vector3.up, 24, 2.5f);
+        var held = Side(Lift(beast));
         Aim("beast", HyakkiMap.Tea);
         Place("六郎", rokuro.transform.position);
         yield return Use("六郎");
         StopCoroutine(held);
+        cradled = null;
         Beat = "茶屋";
         beast.SetPositionAndRotation(G(Seat + new Vector3(.5f, 0, 1.2f)) + Vector3.up * .1f, Quaternion.Euler(0, 40, 0));
         // 帳面の、数人の名に丸がつく。手紙筒は空
@@ -27,6 +47,43 @@ public partial class HyakkiStory
         yield return Talk("c3_tube");
         beast.gameObject.SetActive(false);
         beast.position = lay;
+    }
+
+    /// <summary>抱き上げるまで、倒れた所に淡い光を立てる</summary>
+    IEnumerator Lying(Vector3 at) { while (Now == Maku.Letters && Beat == "") { if (!Busy) CombatFx.Beacon(at); yield return Pause(.22f); } }
+
+    Transform cradled;   // 両腕で抱えている物
+    float cradle;
+    /// <summary>地面から腕の中へ持ち上げ、横抱きのまま運ぶ</summary>
+    IEnumerator Lift(Transform t)
+    {
+        var (start, turn) = (t.position, t.rotation);
+        cradled = t;
+        for (float k = 0; ; k = Mathf.Min(1, k + Time.deltaTime / .45f))
+        {
+            float u = Mathf.SmoothStep(0, 1, k);
+            var at = P + player.transform.forward * .27f + Vector3.up * .86f;
+            t.SetPositionAndRotation(Vector3.Lerp(start, at, u) + Vector3.up * Mathf.Sin(u * Mathf.PI) * .12f, Quaternion.Slerp(turn, player.transform.rotation * Quaternion.Euler(0, 90, 0), u));
+            yield return null;
+        }
+    }
+    /// <summary>抱えているあいだ、両腕を前へ回す。骨の向きを決め打ちで入れるので、回転は重ならない</summary>
+    void Cradle()
+    {
+        bool on = cradled && !story.Talking && player.Anim.State == PlayerAnimation.Locomotion && !player.Combat.Armed;
+        cradle = Mathf.MoveTowards(cradle, on ? 1 : 0, Time.deltaTime * 4);
+        if (cradle <= 0 || player.Anim.State != PlayerAnimation.Locomotion) return;
+        Vector3 f = player.transform.forward, r = player.transform.right;
+        void Arm(HumanBodyBones root, HumanBodyBones tip, Vector3 dir)
+        {
+            var a = player.Anim.animator.GetBoneTransform(root);
+            var b = player.Anim.animator.GetBoneTransform(tip);
+            a.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(b.position - a.position, dir), cradle) * a.rotation;
+        }
+        Arm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, Vector3.down - r * .22f + f * .22f);
+        Arm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, Vector3.down + r * .22f + f * .22f);
+        Arm(HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, f + r * .25f - Vector3.up * .1f);
+        Arm(HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, f - r * .25f - Vector3.up * .1f);
     }
 
     /// <summary>逆さに吊られた千鳥の、頭の高さ</summary>

@@ -164,14 +164,33 @@ public partial class HyakkiStory
         yield return Use("車の戸");
         CombatSound.Play("garden_door", .9f);
         T("車の戸").gameObject.SetActive(false);
-        R("笛の老人").Place(G(goal3.position - way * 3.4f), P);
-        for (int i = 0; i < 2; i++) Troops[i].Place(By(1.9f, i * 2.4f - 1.1f), P);
-        momiji.Place(By(.5f, -1.4f), P);
+        Muster();
         // 緋色の幕が、上から落ちてくる
         Show("緋の幕", "舞台");
         yield return Talk("c3_rear");
         var cloth = T("緋の幕");
         yield return Film(1.8f, t => { cloth.position = homes["緋の幕"].position + Vector3.up * (1 - Mathf.Clamp01(t / .8f)) * 7; Shoot(P - player.transform.forward * 2 + Vector3.up * 1.4f, cloth.position + Vector3.up * 2, 54); }, 4);
+    }
+    /// <summary>
+    /// 解放のあとの会話の立ち位置。つぐみがどこで戸を開けても、車の後ろの空いた道に集める。
+    /// つぐみを基準に並べると、車の中や柱の陰に人とカメラが入ってしまう。テストからも呼ぶ
+    /// </summary>
+    public void Muster()
+    {
+        var cart = homes["荷車"];
+        Vector3 way = Flat(cart.rotation * Vector3.forward).normalized, right = Vector3.Cross(Vector3.up, way);
+        Vector3 At(float behind, float aside) => G(cart.position - way * behind + right * aside);
+        var me = At(6.2f, -.9f);
+        player.CancelAction();
+        player.Motor.Warp(me + Vector3.up * .05f);
+        Troops[0].Place(At(3.4f, -.3f), me);
+        player.transform.rotation = Quaternion.LookRotation(Flat(Troops[0].transform.position - me));
+        player.View.Snap();
+        momiji.Place(At(5.9f, 1.0f), Troops[0].transform.position);
+        Troops[1].Place(At(3.0f, -1.9f), me);
+        R("笛の老人").Place(At(3.1f, 1.5f), me);
+        Troops[3].Place(At(4.0f, 2.7f), me);      // 車を囲んでいた残りも、顔とカメラの間に残さない
+        Troops[4].Place(At(1.6f, -2.6f), me);
     }
     IEnumerator Roll(Transform t, Vector3 from, Vector3 to, float s)
     {

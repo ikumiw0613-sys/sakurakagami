@@ -140,7 +140,7 @@ public static partial class SceneBuilder
         Hang("手拭い", "pick", OnLand(Map.Pine)); Hang("枝の鯉", "touch", OnLand(Map.Branch), 2.6f, 1.7f); Hang("六郎", "give", OnLand(Map.Tea), 2.4f, 1.5f); Hang("獣", "hyakki_carry", OnLand(Map.White), 2.2f, .8f); Hang("千鳥", "hyakki_hold", OnLand(Map.Ledge), 2.6f, 1.1f); Hang("橇の板", "hyakki_board", OnLand(Map.SledTop), 2.4f, .9f); Hang("荷", "pick", OnLand(Map.Below), 2.2f, .8f); Hang("楔", "hyakki_wedge", OnLand(Map.Gate), 2.6f, 1.0f); Hang("桶", "hyakki_drum", tub.position, 2.4f, 1.0f);
         ch.hooks = hooks.ToArray(); o.hooks = hooks.Where(h => posts.All(p => p.hook != h)).ToArray(); o.keySqueeze = Tex("ui_key_hyakki_squeeze"); o.keyCut = Tex("ui_key_hyakki_cut");
         var guide = o.guide = o.gameObject.AddComponent<HyakkiGuide>(); guide.story = o; o.keys = Notes("key", "plank pinky fan rope heave reel wedge3 fish1 fish2 flake birdpinky wake peel dawn twin send grab pullup ride cup runup" + FestKeys);
-        guide.goals = Notes("goal", "climb anchor towel return koi branch rokuro skewer chase guard beast atori cliff ledge flip board sled brawl broker parcels hand gate wedge drum beat free" + LaterGoals); guide.tips = Notes("tip", "anchor return cliff sled duel drum right" + LaterTips);
+        guide.goals = Notes("goal", "climb anchor towel return koi branch rokuro skewer chase guard fallen beast atori cliff ledge flip board sled brawl broker parcels hand gate wedge drum beat free" + LaterGoals); guide.tips = Notes("tip", "anchor return cliff sled duel fallen drum right" + LaterTips);
         var gp = new GameObject("Progress").AddComponent<GameProgress>(); gp.player = pc; gp.story = story; gp.wardrobe = pc.GetComponent<Wardrobe>(); return o;
     }
 }
