@@ -17,7 +17,7 @@ public static partial class HyakkiTest
 
     public static void Run()
     {
-        SceneBuilder.WakeModels(); string first = Arg("-parts", "tale").Split(',')[0]; EditorSceneManager.OpenScene(first is "link" or "relay" ? SceneBuilder.SuikyoPath : SceneBuilder.HyakkiPath); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; HyakkiStory.Silent = first is "walk" or "views"; HyakkiStory.StartAt = null; HyakkiStory.Onward = HyakkiStory.Linked = false;
+        SceneBuilder.WakeModels(); string first = Arg("-parts", "tale").Split(',')[0]; EditorSceneManager.OpenScene(first is "link" or "relay" ? SceneBuilder.SuikyoPath : SceneBuilder.HyakkiPath); EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload; HyakkiStory.Silent = first is "walk" or "views" or "pass"; HyakkiStory.StartAt = null; HyakkiStory.Onward = HyakkiStory.Linked = false;
         stack.Push(Steps()); Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception && !st.Contains("UnityEditor.Search.") || t == LogType.Error && (st.Contains("Assets/Game") || m.Contains("Assets/Game"))) fails++; }; EditorApplication.update += Tick; EditorApplication.EnterPlaymode();
     }
     static void Tick()
@@ -43,10 +43,10 @@ public static partial class HyakkiTest
         var parts = Arg("-parts", "tale").Split(','); yield return 30;
         for (int i = 0; i < parts.Length; i++)
         {
-            Debug.Log("SAKURA --- " + parts[i]); pump = false; o = null; HyakkiStory.Silent = parts[i] is "walk" or "views"; if (i > 0) { if (GameProgress.I) GameProgress.I.State.ClearFlags("ch3.act."); p = null; SceneManager.LoadScene(parts[i] is "link" or "relay" ? "Suikyo" : "Hyakki"); yield return 30; }
+            Debug.Log("SAKURA --- " + parts[i]); pump = false; o = null; HyakkiStory.Silent = parts[i] is "walk" or "views" or "pass"; if (i > 0) { if (GameProgress.I) GameProgress.I.State.ClearFlags("ch3.act."); p = null; SceneManager.LoadScene(parts[i] is "link" or "relay" ? "Suikyo" : "Hyakki"); yield return 30; }
             if (parts[i] == "relay") { yield return Do(Relay()); continue; }
             if (parts[i] == "link") { yield return Do(Link()); continue; }
-            Find(); yield return 20; yield return Do(parts[i] switch { "walk" => Roads(), "views" => Views(), "save" => Save(), "retry" => Retry(), "stairs" => Return(), "fight" => Fight(), "miss" => Miss(), "each" => Each(), "ledger" => Ledger(), "record" => Record(), "camp" => Camps3(), "crowd" => Crowd(), "bank" => Bank(),"hurry" => Hurry(), "corner" => Corner(), "words" => Words(), "siege" => Siege9(), "king" => King9(), "fest" => Fest12(), "opening" => Opening(), "meeting" => Meeting(), "eve" => Eve3(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
+            Find(); yield return 20; yield return Do(parts[i] switch { "walk" => Roads(), "views" => Views(), "pass" => PassLook(), "save" => Save(), "retry" => Retry(), "stairs" => Return(), "fight" => Fight(), "miss" => Miss(), "each" => Each(), "ledger" => Ledger(), "record" => Record(), "camp" => Camps3(), "crowd" => Crowd(), "bank" => Bank(),"hurry" => Hurry(), "corner" => Corner(), "words" => Words(), "siege" => Siege9(), "king" => King9(), "fest" => Fest12(), "opening" => Opening(), "meeting" => Meeting(), "eve" => Eve3(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
         }
     }
     static void Find() { p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Hyakki>(); o = UnityEngine.Object.FindFirstObjectByType<HyakkiStory>(); p.Controls.scripted = true; }
@@ -225,6 +225,12 @@ public static partial class HyakkiTest
         foreach (var (n, a, b) in new[] { ("西の橋", new Vector3(-90, 5.4f, -34.5f), new Vector3(-130, 5.4f, -49.5f)), ("大橋", new Vector3(-91, 16, 130), new Vector3(-150, 16, 130)), ("吊り橋", new Vector3(-20.5f, 27, -155), new Vector3(-29.8f, 27, -223.5f)) }) foreach (bool back in new[] { false, true }) { yield return Do(Go(back ? b : a)); yield return Do(Walk(new[] { Vector3.Lerp(a, b, .5f), back ? a : b }, 1.3f)); Check($"{n}{(back ? "(戻り)" : "")} を渡れる", walked, why); }
         foreach (var n in ch.areas) { yield return Do(Go(n.at)); Check($"地域 {n.name} に立てる", p.Motor.OnGround && ch.Here == n, $"{P} {(ch.Here == null ? "なし" : ch.Here.name)}"); }
         int r = ch.Rescues; yield return Do(Go(Map.BridgeEast)); yield return 40; p.Motor.Warp(new Vector3(-118, 1, 120)); yield return 200; Check("川に落ちても岸へ戻される", ch.Rescues > r && P.y > .5f, $"{P}");
+    }
+    /// <summary>峠を、遊ぶときのカメラのまま撮る。入口 → 石段 → 開けた所 → 枝 → 茶屋 → 振り返り</summary>
+    static IEnumerator<int> PassLook()
+    {
+        foreach (var (n, at, to) in new[] { ("入口", Map.Start, Map.StairFoot), ("石段の下", new Vector3(222.5f, 46, -246.9f), Map.StairTop), ("石段の途中", new Vector3(212.4f, 57, -231), Map.StairTop), ("石段の上", new Vector3(205.6f, 64, -220.7f), new Vector3(190, 66, -207)), ("峠道", new Vector3(191, 66, -206.5f), Map.Branch), ("枝", new Vector3(179.4f, 66.5f, -198.2f), new Vector3(168, 66, -190)), ("茶屋の前", new Vector3(167.9f, 66, -190.8f), Map.Tea + new Vector3(-.4f, 0, 9)), ("店先", new Vector3(159.6f, 66, -182.2f), Map.Tea + new Vector3(0, 0, -9)), ("振り返り", new Vector3(191, 66, -206.5f), Map.StairTop) })
+        { yield return Do(Go(at)); p.View.yaw = Mathf.Atan2(to.x - at.x, to.z - at.z) * Mathf.Rad2Deg; yield return 70; Check($"{n} に立てる", p.Motor.OnGround && Off(at) < .6f, $"{P}"); Snap("pass_" + n); yield return 2; }
     }
     static IEnumerator<int> Views()
     {
