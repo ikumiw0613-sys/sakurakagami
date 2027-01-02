@@ -63,7 +63,7 @@ public partial class HyakkiStory
             player.Anim.Play(PlayerAnimation.Locomotion, .2f);
         }
         else mio.Stay(P);
-        yield return Talk("c3_back");
+        yield return Talk(flipped ? "c3_back" : "c3_afoot");   // 歩いて戻ったときは、起きていない着地の話をしない
 
         // 握り飯の小さな指の跡。稜線を、油紙の鯉が横切る
         atori.Follow(true);

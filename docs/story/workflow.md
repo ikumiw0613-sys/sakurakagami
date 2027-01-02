@@ -45,6 +45,7 @@ bash Tools/unity.sh PlayCombat.Run -story -late -onward             # 第一章�
 bash Tools/unity.sh HyakkiTest.Run -parts tale -snap                # 第三章の、いまある所を通しで。tale_Cliff のように幕を選べる
 bash Tools/unity.sh HyakkiTest.Run -parts walk                      # 第三章のすべての道と橋
 bash Tools/unity.sh HyakkiTest.Run -parts fight,miss,retry,stairs,save # 立ち合い、しくじり、やり直し、石段の戻り方、保存
+bash Tools/unity.sh HyakkiTest.Run -parts opening,meeting,stairs    # 第三章の序盤だけを短く。日数、初戦後の一拍、情報屋から門までの間、石段の戻り方ごとの台詞
 bash Tools/unity.sh HyakkiTest.Run -parts each -from Raid -to Ox -snap # 幕ごとに。詰まっても次の幕へ続ける
 bash Tools/unity.sh HyakkiTest.Run -parts ledger,record,camp,crowd,hurry # 討伐の記録、影の成長、拠点、群れの重さ、会話と演出の飛ばし
 bash Tools/unity.sh HyakkiTest.Run -parts siege,king                # 再戦と弁当の両方の結果、前夜の保存、一騎打ちのやり直しと一拍

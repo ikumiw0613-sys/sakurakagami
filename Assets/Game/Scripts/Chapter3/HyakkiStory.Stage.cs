@@ -184,7 +184,29 @@ public partial class HyakkiStory
             me.Gaze = Speaker(see) is { } other ? other.Eye : see == 4 ? atori.Eye : P + Vector3.up * 1.36f;
             if (me.Now == Actor.Mode.Stay && w == line.who && !(me is PuppetActor { State: not PlayerAnimation.Locomotion })) me.Stay(me.Gaze.Value);
         }
+        // 手形の持ち主を話すあいだ、千鳥はつぐみの手の中の布を見る
+        if (line.scene == "c3_hand" && line.view == "千鳥" && story.Index >= 5) chidori.Gaze = T("手形").position;
     }
 
     public override void Leave(string scene) { atori.Side = -1; last = -1; keep = null; }
+
+    // ---- つぐみが、手元や腰の刀へ目を落とす ----
+    /// <summary>目を落としている度合い(0〜1)</summary>
+    public float Bowed { get; private set; }
+    Vector2 bow;            // 頭を向ける角度。x は右へ、y は下へ
+    bool bowing;
+    Quaternion bowBase, bowWrote;
+    void Bow(float aside, float down) { bow = new Vector2(aside, down); bowing = true; }
+    void Unbow(bool now = false) { bowing = false; if (now) Bowed = 0; }
+    void Nod()
+    {
+        Bowed = Mathf.MoveTowards(Bowed, bowing ? 1 : 0, Time.deltaTime * 2.4f);
+        if (Bowed <= 0) return;
+        var head = Crown;
+        if (head.localRotation != bowWrote) bowBase = head.localRotation;   // Animator が休んだフレームに、傾きを重ねない
+        head.localRotation = bowBase;
+        float k = Mathf.SmoothStep(0, 1, Bowed);
+        head.rotation = Quaternion.AngleAxis(bow.x * k, Vector3.up) * Quaternion.AngleAxis(bow.y * k, player.transform.right) * head.rotation;
+        bowWrote = head.localRotation;
+    }
 }

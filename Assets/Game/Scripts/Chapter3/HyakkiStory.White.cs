@@ -103,7 +103,19 @@ public partial class HyakkiStory
         mio.Place(By(.2f, 1.5f), P);
         Face(mio.transform.position);
         yield return Talk("c3_exec");
-        atori.Perch(P + player.transform.forward * .1f - player.transform.right * .22f + Vector3.up * .86f, P + player.transform.forward * 3);
+        // つぐみの目が、父の刀へ落ちる。カメラも同じ所へ下り、そこへアトリが飛び移る
+        var hilt = P + player.transform.forward * .1f - player.transform.right * .22f + Vector3.up * .86f;
+        Bow(-14, 24);
+        step = 0;
+        yield return Film(1.9f, t =>
+        {
+            Vector3 f = player.transform.forward, r = player.transform.right;
+            if (Once(ref step, 1, t > .85f)) atori.FlyTo(hilt, P + f * 3);
+            float k = Mathf.SmoothStep(0, 1, (t - .45f) / .8f);
+            Shoot(P + f * 1.05f - r * .75f + Vector3.up * Mathf.Lerp(1.3f, 1.0f, k), P - r * .14f + Vector3.up * Mathf.Lerp(1.3f, .84f, k), Mathf.Lerp(34, 32, k));
+        }, 2);
+        Unbow();
+        atori.Perch(hilt, P + player.transform.forward * 3);
         yield return Talk("c3_perch");
         atori.Follow();
         T("刺さった薙刀").gameObject.SetActive(false);

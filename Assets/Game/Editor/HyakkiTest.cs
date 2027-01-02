@@ -1,6 +1,7 @@
 // 第三章の自動テスト: bash Tools/unity.sh HyakkiTest.Run -parts tale,walk,save,retry,stairs,fight,miss,link,views [-snap]
 //   tale … 03-01〜03-31 を初めから通す(tale_Cliff なら、その幕だけ)  walk … すべての道と橋を歩く  save … 途中の保存と再開
 //   relay … 第三章の保存を残して、第二章を「初めから」最後まで遊び、保存した幕へ移る(長い)
+//   opening … 祭りまでの日数、台本とシーンの一致、初戦後に刀を見る一拍(読む・飛ばす・保存から)  meeting … 情報屋から太鼓の家の手前までの、会話の間
 //   fest …祭りの寄り道の順番、もらった物、池と百段の鏡影、章の終わりの保存
 //   retry … 倒れたときのやり直し  stairs … 石段へ、歩いて・鏡影を失って・鏡転で戻る  fight … 勝てない立ち合いを、受け続け・避け続け・触れない の3通り  miss … 橇と太鼓のしくじり  link … 第二章の終わりからの移動  views … 各地の眺めを撮る
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.SceneManagement;
@@ -44,7 +45,7 @@ public static partial class HyakkiTest
             Debug.Log("SAKURA --- " + parts[i]); pump = false; o = null; HyakkiStory.Silent = parts[i] is "walk" or "views"; if (i > 0) { if (GameProgress.I) GameProgress.I.State.ClearFlags("ch3.act."); p = null; SceneManager.LoadScene(parts[i] is "link" or "relay" ? "Suikyo" : "Hyakki"); yield return 30; }
             if (parts[i] == "relay") { yield return Do(Relay()); continue; }
             if (parts[i] == "link") { yield return Do(Link()); continue; }
-            Find(); yield return 20; yield return Do(parts[i] switch { "walk" => Roads(), "views" => Views(), "save" => Save(), "retry" => Retry(), "stairs" => Return(), "fight" => Fight(), "miss" => Miss(), "each" => Each(), "ledger" => Ledger(), "record" => Record(), "camp" => Camps3(), "crowd" => Crowd(), "bank" => Bank(),"hurry" => Hurry(), "corner" => Corner(), "words" => Words(), "siege" => Siege9(), "king" => King9(), "fest" => Fest12(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
+            Find(); yield return 20; yield return Do(parts[i] switch { "walk" => Roads(), "views" => Views(), "save" => Save(), "retry" => Retry(), "stairs" => Return(), "fight" => Fight(), "miss" => Miss(), "each" => Each(), "ledger" => Ledger(), "record" => Record(), "camp" => Camps3(), "crowd" => Crowd(), "bank" => Bank(),"hurry" => Hurry(), "corner" => Corner(), "words" => Words(), "siege" => Siege9(), "king" => King9(), "fest" => Fest12(), "opening" => Opening(), "meeting" => Meeting(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
         }
     }
     static void Find() { p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Hyakki>(); o = UnityEngine.Object.FindFirstObjectByType<HyakkiStory>(); p.Controls.scripted = true; }
@@ -139,10 +140,11 @@ public static partial class HyakkiTest
     /// <summary>石段の上へ戻る三通り。受け止める演出は、鏡転で戻ったときだけ</summary>
     static IEnumerator<int> Return()
     {
-        pump = true; int teas = 0; o.Began += a => { if (a == Maku.Tea) teas++; };
+        pump = true; int teas = 0; o.Began += a => { if (a == Maku.Tea) teas++; }; Listen();
         foreach (var how in new[] { "歩いて", "鏡影を失って歩いて", "倒れてやり直し、鏡転で" })
         {
-            o.Jump("Stairs"); yield return 10; teas = 0; yield return Do(Fetch()); bool flip = how.EndsWith("鏡転で");
+            bool flip = how.EndsWith("鏡転で"); foreach (var s in new[] { "c3_back", "c3_afoot", "c3_fish" }) { o.story.Forget(s); heard.RemoveWhere(k => k.StartsWith(s)); } order.Clear();   // 会話は一度きりなので、道ごとに忘れさせる
+            o.Jump("Stairs"); yield return 10; teas = 0; yield return Do(Fetch());
             if (how.StartsWith("鏡影"))
             {
                 p.Combat.Mirror.Clear(false); yield return 2; for (int i = 0; i < 60; i++) { p.Controls.script.flip = i % 20 == 0; yield return 1; } Check("鏡影を失うと、鏡転しても下のまま", P.y < 55 && o.Goal == "return" && p.Combat.Mirror.Count == 0);
@@ -156,6 +158,7 @@ public static partial class HyakkiTest
             caught = false; if (flip) yield return Do(Flip());
             else { yield return Do(Walk(new[] { Map.StairFoot, Map.StairTop, Map.Top }, 1.1f, () => o.Beat == "戻り")); Check(how + "石段の上へ戻れる", walked && o.Beat == "戻り", why); }
             yield return Do(Until(() => o.Now == Maku.Tea, 150)); yield return 60; Check(how + "戻ると、次の幕へ一度だけ進む", o.Now == Maku.Tea && teas == 1, $"{teas}回"); Check(how + (flip ? "戻ると、着地の演出が出る" : "戻ると、着地の演出は出ない"), caught == flip);
+            string mine = flip ? "c3_back" : "c3_afoot", other = flip ? "c3_afoot" : "c3_back"; Check($"{how}戻ると、{mine} のあとに c3_fish へ続く", Whole(mine) && Whole("c3_fish") && order.IndexOf(mine) >= 0 && order.IndexOf("c3_fish") == order.IndexOf(mine) + 1, string.Join(">", order)); Check($"{how}戻ると、{other} は出ない", !order.Contains(other) && !heard.Any(k => k.StartsWith(other)));
         }
     }
     /// <summary>勝ちの知らせを待っている者の数</summary>

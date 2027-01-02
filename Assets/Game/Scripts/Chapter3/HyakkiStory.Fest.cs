@@ -173,6 +173,7 @@ public partial class HyakkiStory
     void LateUpdate()
     {
         if (!Active) return;
+        Nod();
         foreach (var h in held12) { var p = h.Value(); h.Key.SetPositionAndRotation(p.position, p.rotation); }
         if (T("金魚").gameObject.activeSelf && !fishy) School(0);
         if (T("池の紅葉").gameObject.activeSelf) Drift();

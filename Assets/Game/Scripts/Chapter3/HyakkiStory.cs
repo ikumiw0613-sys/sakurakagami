@@ -263,6 +263,7 @@ public partial class HyakkiStory : StoryStage
         Tip = null;
         keep = null;
         white.Led = false;
+        Unbow(true);
         Quiet9();
         player.Controls.Rooted = false;
         player.Combat.Health.floor = 0;

@@ -43,12 +43,16 @@ public partial class HyakkiStory
             it.position = G(it.position) + Vector3.up * .03f;
             Place("荷", it.position);
             Aim("parcels", it.position);
+            chidori.Walk(G(it.position + Flat(it.position - P).normalized * 1.1f), it.position, 3);   // 千鳥が先に駆け寄り、次の荷を教える
             yield return Use("荷");
             CombatSound.Play("step_soil", .6f);
             it.gameObject.SetActive(false);
         }
         Come(chidori, By(1.1f, .35f), P);
-        yield return Pause(.7f);
+        // 拾った布に、つぐみの目が留まる。何を見たかは、次の構図で見せる
+        Bow(0, 26);
+        yield return Film(1.1f, t => Shoot(P + player.transform.forward * 1.25f - player.transform.right * .5f + Vector3.up * 1.3f, P + Vector3.up * 1.26f, 34));
+        Unbow();
         var print = T("手形");
         print.gameObject.SetActive(true);
         print.SetPositionAndRotation(P + player.transform.forward * .5f + Vector3.up * .96f, Quaternion.LookRotation(player.transform.forward) * Quaternion.Euler(35, 0, 0));
@@ -131,8 +135,17 @@ public partial class HyakkiStory
         yield return Pause(1);
         Come(mio, By(-.2f, 1.6f), P);
         Come(chidori, By(.9f, -1.1f), P);
-        yield return Pause(.9f);
+        yield return Pause(.5f);
         yield return Talk("c3_gate2");
+        // 「また引っこ抜いたの？」に、山獄が据わった門を振り返り、向き直る。紅葉の話から山獄の話へ移る間
+        momiji.Gaze = sangoku.Eye;
+        step = 0;
+        yield return Film(1.2f, t =>
+        {
+            if (Once(ref step, 1, true)) sangoku.Stay(axis.position);
+            if (Once(ref step, 2, t > .75f)) sangoku.Stay(P);
+            Shoot(axis.position + axis.forward * 8.6f - axis.right * 2.6f + Vector3.up * 1.7f, axis.position - axis.right * .4f + Vector3.up * 2.5f, 46);
+        });
         yield return Talk("c3_gate3");
 
         // 山獄の手が伸びたとたん、つぐみの鞘がその手首を撥ねる
@@ -167,6 +180,10 @@ public partial class HyakkiStory
     {
         mio.Follow();
         chidori.Walk(HyakkiMap.Plaza + new Vector3(14, 0, -10), HyakkiMap.Plaza, 2.6f);
+        // 二人は門の仕事へ戻る。先では、小太郎の打つ音が、もう聞こえている
+        sangoku.Walk(G(HyakkiMap.Gate + new Vector3(-9.5f, 0, -1)), HyakkiMap.Gate, 2);
+        momiji.Walk(G(HyakkiMap.Gate + new Vector3(-7, 0, -3)), HyakkiMap.Gate, 2);
+        Side(Tapping());
         Aim("drum", TubSpot);
         Place("桶", TubSpot + new Vector3(0, 0, -.5f));
         yield return Use("桶");
@@ -221,6 +238,18 @@ public partial class HyakkiStory
         yield return Talk("c3_tri");
         player.Anim.Play(PlayerAnimation.Locomotion, .4f);
         atori.Follow();
+    }
+
+    // 小太郎のひとり稽古。片方の手だけが早い。近いほど大きく聞こえ、桶に手をかけるとやむ
+    IEnumerator Tapping()
+    {
+        while (true)
+            foreach (float rest in new[] { .55f, .55f, .3f, 1.5f })
+            {
+                if (Now != Maku.Drum || Beat != "") yield break;
+                CombatSound.Play("step_wood", Mathf.Lerp(.5f, 0, Far(P, TubSpot) / 45));
+                yield return Pause(rest);
+            }
     }
 
     IEnumerator Round(System.Action start)
