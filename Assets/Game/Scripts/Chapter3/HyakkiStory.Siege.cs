@@ -146,32 +146,6 @@ public partial class HyakkiStory
     }
     float[] firstWinds;
 
-    // ---- 城へ向かう前の、別の保存 ----
-    const string EveKey = "sk_save_ch3eve";
-    static ISaveStore eve;
-    static ISaveStore EveStore => eve ??= Application.isBatchMode ? new MemoryStore() : (ISaveStore)new PrefsStore(EveKey);
-    /// <summary>城へ向かう前夜の保存があるか</summary>
-    public static bool HasEve => !string.IsNullOrEmpty(EveStore.Load());
-
-    void KeepEve()
-    {
-        if (Save == null) return;
-        EveStore.Save(Save.Export().ToJson());
-        SkEve(1);
-    }
-
-    /// <summary>起動画面から: 城へ向かう前夜に残した保存で始める。ふだんの保存は、この内容で置き換わる</summary>
-    public void FromEve()
-    {
-        if (!waiting || !HasEve || !GameProgress.I) return;
-        ISaveStore main = Application.isBatchMode || !GameProgress.I.persist ? new MemoryStore() : new PrefsStore();
-        main.Save(EveStore.Load());
-        GameProgress.I.Bind(GameProgress.I.Fresh(main), load: true);
-        Now = Saved();
-        if (things.Count > 0) World(Now);
-        SkResume((int)Now);
-    }
-
     // ---- 暗転しない幕の切り替え ----
     /// <summary>最上階では、つぐみと王の立ち位置をそのままに、次の形へ移る</summary>
     IEnumerator Seam(Maku a)

@@ -190,6 +190,20 @@ public sealed class ProgressState
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// prefixes のどれかで始まる印と討伐の記録だけを、from の内容へ戻す。
+    /// ほかの印、収集物、加護、衣装、戦績には触れない。保存は、戻し終えてから一度だけ
+    /// </summary>
+    public void Rewind(SaveData from, params string[] prefixes)
+    {
+        if (from == null || prefixes == null || prefixes.Length == 0) return;
+        bool Mine(string id) => prefixes.Any(p => id.StartsWith(p, StringComparison.Ordinal));
+        flags.RemoveWhere(Mine);
+        foreach (var f in from.flags.Where(Mine)) flags.Add(f);
+        Wars.Load(Wars.Export().Where(r => !Mine(r.id)).Concat(from.wars.Where(r => Mine(r.id))).ToArray());
+        Notify(save: true);
+    }
+
     /// <summary>保存データを消して初期状態へ戻す</summary>
     public void Reset(bool clearStore = true)
     {

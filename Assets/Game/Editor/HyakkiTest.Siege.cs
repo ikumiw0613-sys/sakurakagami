@@ -54,9 +54,11 @@ public static partial class HyakkiTest
         yield return Do(Reload(old.Export().ToJson(), null)); Check("前の段階の終わりの保存は、再戦から続く", o.Now == Maku.Rematch && Wars.Sum().Total == 1, $"{o.Now} 討伐 {Wars.Sum().Total}");
     }
     /// <summary>この保存で、シーンを開き直す。begin があれば、起動画面で待っているあいだに呼ぶ</summary>
-    static IEnumerator<int> Reload(string json, Action begin)
+    static IEnumerator<int> Reload(string json, Action begin) { var store = new MemoryStore(); store.Save(json); return Reopen(store, begin); }
+    /// <summary>この保存先(メモリ)につないで、シーンを開き直す。遊んだ分も、同じ保存先へ書かれる</summary>
+    static IEnumerator<int> Reopen(MemoryStore store, Action begin)
     {
-        void Restore(Scene s, LoadSceneMode m) { var store = new MemoryStore(); store.Save(json); GameProgress.I.Bind(GameProgress.I.Fresh(store), load: true); }
+        void Restore(Scene s, LoadSceneMode m) => GameProgress.I.Bind(GameProgress.I.Fresh(store), load: true);
         pump = false; o = null; SceneManager.sceneLoaded += Restore; SceneManager.LoadScene("Hyakki"); yield return 30; SceneManager.sceneLoaded -= Restore;
         if (begin != null) { o = UnityEngine.Object.FindFirstObjectByType<HyakkiStory>(); p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Hyakki>(); begin(); }
         Find(); yield return 20; pump = true;

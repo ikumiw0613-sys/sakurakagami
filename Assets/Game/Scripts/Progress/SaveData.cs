@@ -61,18 +61,19 @@ public sealed class SaveData
     /// <summary>JSON から復元する。空文字や破損データの場合は初期データを返す</summary>
     public static SaveData FromJson(string raw)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return new SaveData();
-        try
-        {
-            var data = JsonUtility.FromJson<SaveData>(raw);
-            if (data == null) return new SaveData();
-            data.Sanitize();
-            return data;
-        }
-        catch
-        {
-            return new SaveData();
-        }
+        return TryParse(raw, out var data) ? data : new SaveData();
+    }
+
+    /// <summary>JSON から復元する。空文字や破損データなら、初期データで代えずに false を返す</summary>
+    public static bool TryParse(string raw, out SaveData data)
+    {
+        data = null;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        try { data = JsonUtility.FromJson<SaveData>(raw); }
+        catch { data = null; }
+        if (data == null) return false;
+        data.Sanitize();
+        return true;
     }
 
     public void Sanitize()

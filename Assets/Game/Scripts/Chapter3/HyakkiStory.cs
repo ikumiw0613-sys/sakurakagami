@@ -186,12 +186,7 @@ public partial class HyakkiStory : StoryStage
     }
 
     // ---- 途中からの再開 ----
-    static Maku Saved()
-    {
-        if (Save == null) return Maku.Stairs;
-        for (var a = Maku.End; a > Maku.Stairs; a--) if (Save.HasFlag(Flag + a)) return After3(a);   // 前の段階の終わりまで進めてあれば、そのつづきから
-        return Maku.Stairs;
-    }
+    static Maku Saved() => Save == null ? Maku.Stairs : After3(Furthest(Save.HasFlag));   // 前の段階の終わりまで進めてあれば、そのつづきから
     /// <summary>前の段階の終わりだった所は、そのつづきの幕へ読み替える</summary>
     static Maku After3(Maku a) => a switch { Maku.Camp => Maku.Rematch, Maku.Edge => Maku.Home, _ => a };
 

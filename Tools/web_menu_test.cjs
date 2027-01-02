@@ -14,15 +14,19 @@ function element() {
   };
 }
 
-async function open(saved, search = "") {
+const MODES = ["初めから", "続きから", "城の前夜から"];
+/** broken: 起動画面には前夜の目印があるのに、Unity では前夜の保存を読めない */
+async function open(saved, search = "", broken = false) {
   const ids = {}, sent = [], data = new Map(Object.entries(saved)), groups = {};
   const $ = id => ids[id] ??= element();
-  for (const g of ["n", "w", "o", "q", "h"]) groups[g] = [...html.matchAll(new RegExp(`data-${g}="(\\d)"`, "g"))].map(m => Object.assign(element(), { dataset: { [g]: m[1] } }));
+  for (const g of ["n", "w", "o", "q", "h", "k"]) groups[g] = [...html.matchAll(new RegExp(`data-${g}="(\\d)"`, "g"))].map(m => Object.assign(element(), { dataset: { [g]: m[1] } }));
+  $("w").lastElementChild = groups.w.at(-1);
   let box;
   const game = { SendMessage(to, what, v) {
     sent.push([to, what, v].filter(x => x !== undefined).join(" "));
-    // 章を選ぶと、Unity はその場面を読み込み、場面の番号と、保存した幕を知らせてくる
-    if (what === "Choose" && v > 1) setTimeout(() => { box.onScene(v); box.onResume(+data.get(v === 3 ? "sk_act3" : "sk_act") || 0) });
+    // 章を選ぶと、Unity はその場面を読み込み、場面の番号と、保存した幕と、前夜の保存の有無を知らせてくる
+    if (what === "Choose" && v > 1) setTimeout(() => { box.onScene(v); box.onResume(+data.get(v === 3 ? "sk_act3" : "sk_act") || 0); if (v === 3) box.onEve(+data.get("sk_eve") || 0) });
+    if (what === "FromEve" && broken) box.onEve(0);   // Unity からの知らせは、SendMessage の中で返ってくる
   } };
   box = {
     console, setTimeout, performance, URLSearchParams, location: { search }, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
@@ -40,13 +44,18 @@ async function open(saved, search = "") {
   const click = (g, v) => $(g).onclick({ target: { dataset: { [g]: String(v) } } });
   return {
     chapter: v => click("n", v), pick: v => click("w", v), sent,
-    get shown() { return $("where").style.display === "none" ? null : $("where").firstChild.textContent + (groups.w.find(b => b.attrs["aria-pressed"] === "true").dataset.w === "1" ? "続きから" : "初めから") },
+    get shown() { return $("where").style.display === "none" ? null : $("where").firstChild.textContent + groups.w.filter(b => b.attrs["aria-pressed"] === "true").map(b => MODES[b.dataset.w]).join("と") },
+    get choices() { return $("where").style.display === "none" ? [] : groups.w.filter(b => b.style.display !== "none").map(b => MODES[b.dataset.w]) },
+    get asking() { return $("sure").style.display === "" },
+    get lost() { return $("lost").style.display === "" },
+    get eves() { return sent.filter(s => s.endsWith(" FromEve")) },
+    yes: async () => { $("sureYes").onclick(); await tick(150) }, no: () => $("sureNo").onclick(),
     get restarts() { return sent.filter(s => s.endsWith(" Restart")) },
     go: async () => { $("go").onclick(); await tick(150) },
   };
 }
 
-const both = { sk_ch: "2", sk_act: "3", sk_act3: "8" }, CONTINUE = 1, FRESH = 0;
+const both = { sk_ch: "2", sk_act: "3", sk_act3: "8" }, CONTINUE = 1, FRESH = 0, EVE = 2, all = { ...both, sk_eve: "1" };
 const cases = {
   "第二章で「初めから」→ 第三章は「続きから」のまま": async () => {
     const m = await open(both); m.pick(FRESH); assert.equal(m.shown, "第二章初めから");
@@ -76,6 +85,48 @@ const cases = {
   "?ch=3 でじかに開いても、表示どおりに送る": async () => {
     const m = await open(both, "?ch=3"); await tick(50); assert.equal(m.shown, "第三章続きから"); m.pick(FRESH); assert.equal(m.shown, "第三章初めから");
     await m.go(); assert.deepEqual(m.restarts, ["HyakkiStory Restart"]);
+  },
+  "通常保存と前夜保存の有無4通りで、選べるものだけが出る": async () => {
+    for (const [act3, eve, choices, shown] of [
+      ["0", "0", [], null],
+      ["8", "0", ["続きから", "初めから"], "第三章続きから"],
+      ["0", "1", ["初めから", "城の前夜から"], "第三章初めから"],
+      ["8", "1", ["続きから", "初めから", "城の前夜から"], "第三章続きから"],
+    ]) {
+      const m = await open({ sk_ch: "3", sk_act: "3", sk_act3: act3, sk_eve: eve }), name = `通常 ${act3} 前夜 ${eve}`;
+      assert.deepEqual(m.choices, choices, name); assert.equal(m.shown, shown, name);
+      if (eve === "1") { m.pick(EVE); assert.equal(m.shown, "第三章城の前夜から", name); await m.go(); await m.yes(); assert.deepEqual(m.eves, ["HyakkiStory FromEve"], name) }
+      else { await m.go(); assert.equal(m.asking, false, name); assert.deepEqual(m.eves, [], name) }
+      assert.deepEqual(m.restarts, [], name); assert.ok(m.sent.includes("Tsugumi Begin"), name);
+    }
+  },
+  "第二章では前夜を出さず、往復しても章ごとの選びが残る": async () => {
+    const m = await open(all); assert.deepEqual(m.choices, ["続きから", "初めから"]);
+    m.chapter(3); m.pick(EVE); m.chapter(2); assert.deepEqual(m.choices, ["続きから", "初めから"]); assert.equal(m.shown, "第二章続きから");
+    m.chapter(3); assert.equal(m.shown, "第三章城の前夜から"); m.chapter(2); await m.go();
+    assert.equal(m.asking, false); assert.deepEqual(m.eves, []); assert.ok(m.sent.includes("Prologue Choose 2"));
+  },
+  "第二章の保存がなければ、前夜保存があっても第二章の欄は出ない": async () => {
+    const m = await open({ sk_ch: "2", sk_eve: "1" }); assert.equal(m.shown, null); m.chapter(3); assert.deepEqual(m.choices, ["初めから", "城の前夜から"]);
+  },
+  "前夜は確かめてから、始める合図の前に一度だけ送る": async () => {
+    const m = await open({ ...all, sk_ch: "3" }); m.pick(EVE); const before = m.sent.length; await m.go(); assert.equal(m.asking, true); assert.equal(m.sent.length, before);
+    await m.yes(); assert.equal(m.asking, false); assert.deepEqual(m.eves, ["HyakkiStory FromEve"]); assert.deepEqual(m.restarts, []);
+    assert.ok(m.sent.indexOf("HyakkiStory FromEve") < m.sent.indexOf("Tsugumi Begin"));
+  },
+  "前夜をやめると何も送らず、ほかの始め方を選べる": async () => {
+    const m = await open({ ...all, sk_ch: "3" }); m.pick(EVE); const before = m.sent.length; await m.go(); m.no(); assert.equal(m.asking, false); assert.equal(m.sent.length, before);
+    await m.go(); assert.equal(m.asking, true); m.pick(CONTINUE); assert.equal(m.asking, false); await m.go();
+    assert.deepEqual(m.eves, []); assert.deepEqual(m.restarts, []); assert.ok(m.sent.includes("Tsugumi Begin"));
+  },
+  "前夜の保存を読めなければ、始めずに起動画面へ戻す": async () => {
+    const m = await open({ ...all, sk_ch: "3" }, "", true); m.pick(EVE); await m.go(); await m.yes();
+    assert.equal(m.lost, true); assert.ok(!m.sent.includes("Tsugumi Begin")); assert.deepEqual(m.choices, ["続きから", "初めから"]); assert.equal(m.shown, "第三章続きから");
+    await m.go(); assert.equal(m.lost, false); assert.ok(m.sent.includes("Tsugumi Begin")); assert.equal(m.eves.length, 1); assert.deepEqual(m.restarts, []);
+  },
+  "?ch=3 でじかに開いても、前夜を確かめてから送る": async () => {
+    const m = await open(all, "?ch=3"); await tick(50); m.pick(EVE); await m.go(); assert.equal(m.asking, true); assert.deepEqual(m.eves, []);
+    await m.yes(); assert.deepEqual(m.eves, ["HyakkiStory FromEve"]); assert.ok(m.sent.includes("Tsugumi Begin"));
   },
 };
 (async () => { for (const [name, run] of Object.entries(cases)) { await run(); console.log("OK   " + name) } })().catch(e => { console.error(e); process.exitCode = 1 });
