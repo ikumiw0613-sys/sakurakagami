@@ -7,12 +7,12 @@ using Map = HyakkiMap;
 public partial class HyakkiStory
 {
     // make_story.py の、15番からの話す人
-    static readonly string[] Names = { "玄風", "子供", "若い天狗", "羅刹", "猪助", "獄門", "白蛇", "夜叉鴉", "絡繰蜘蛛", "小太郎の母", "弥助", "弥一", "農夫", "平吉", "鍵番", "隊士", "笛の老人", "蜘蛛の母", "髷の男", "伊助", "職人の婆さん", "つぐみと紅葉", "女の子", "つぐみ・心", "澪の記憶" };
+    static readonly string[] Names = { "玄風", "子供", "若い天狗", "羅刹", "猪助", "獄門", "白蛇", "夜叉鴉", "絡繰蜘蛛", "小太郎の母", "弥助", "弥一", "農夫", "平吉", "鍵番", "隊士", "笛の老人", "蜘蛛の母", "髷の男", "伊助", "職人の婆さん", "つぐみと紅葉", "女の子", "つぐみ・心", "澪の記憶", "おかみさん", "店主", "つぐみとアトリ" };
     readonly Dictionary<string, PuppetActor> cast3 = new Dictionary<string, PuppetActor>();
     PuppetActor R(string name) => cast3[name];
     Actor Later(int who) => who - 15 < Names.Length ? Role3(Names[who - 15]) : null;
     /// <summary>台本の名前から人物へ。髷の男は伊助と同じ人で、名を知るまで表示だけが違う</summary>
-    Actor Role3(string n) => n switch { "若い天狗" => tengu, "鍵番" => bandits[0], "百鬼衆" => bandits[0], "髷の男" => R("伊助"), "つぐみと紅葉" => momiji, _ => cast3.TryGetValue(n, out var a) ? a : null };
+    Actor Role3(string n) => n switch { "若い天狗" => tengu, "鍵番" => bandits[0], "百鬼衆" => bandits[0], "髷の男" => R("伊助"), "つぐみと紅葉" => momiji, "おかみさん" when wife => wife, _ => cast3.TryGetValue(n, out var a) ? a : null };
 
     IEnumerator Onward3(Maku a) => a > Maku.Camp ? Onward9(a) : a switch
     {

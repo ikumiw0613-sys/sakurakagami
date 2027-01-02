@@ -47,6 +47,13 @@ public static class HyakkiMap
     /// <summary>大橋の上の、四つ目と五つ目の見張り小屋。その右に、張り出しがある</summary>
     public static readonly Vector3 Hut4 = new Vector3(-131, 31, 140), Hut5 = new Vector3(-146, 31, 140), Ledge5 = new Vector3(-138.6f, 31, 143.1f);
 
+    /// <summary>里の広場の屋台(祭りの夜に、店ごとの品を並べる)</summary>
+    public static readonly Vector3 DangoShop = new Vector3(12.5f, 24, -12), SobaShop = new Vector3(17, 24, -3.8f), Goldfish = new Vector3(-3.6f, 24, -14.5f), PinShop = new Vector3(-13.6f, 24, -9);
+    /// <summary>城の裏から上の宮への百段。下から順に、上りきるまで</summary>
+    public static readonly Vector3 UpFoot = new Vector3(-206, 36.4f, 190), UpA = new Vector3(-196, 42, 204), UpB = new Vector3(-206, 49, 218), UpTop = new Vector3(-222, 56, 222);
+    /// <summary>上の宮の鳥居、分かれ道の松、池、鏡、右の坂</summary>
+    public static readonly Vector3 UpTorii = new Vector3(-231, 60, 226), UpPine = new Vector3(-233, 60, 219.6f), UpPond = new Vector3(-242.5f, 60, 222.2f), UpMirror = new Vector3(-241.2f, 60, 228.5f), UpSlope = new Vector3(-237.2f, 60, 216), UpSlopeEnd = new Vector3(-243, 60, 205);
+
     /// <summary>橇で下る斜面の、まん中の線</summary>
     public static readonly Vector3[] Slide = { SledTop, new Vector3(150, 50.5f, -94), new Vector3(124, 41, -78), new Vector3(106, 34.5f, -67), SledEnd };
 }

@@ -50,3 +50,22 @@ for n, t in (
     ('keepbows', '弓隊を退ける'), ('tatami', '畳の砦を越える'), ('armor', '鎧武者を退ける'), ('stairs3', '階段を上がる'), ('table', '膳の前へ'), ('cup', '湯呑みを、戦いから離して置く'), ('club', '羅刹と戦う'), ('runup', '刺さった金棒を駆け上がる'), ('fists', '四つの拳をしのぐ'), ('flipFist', '鏡転で戻って、拳を斬る'), ('onebeat', '一拍、待つ')): make('goal_hyakki_' + n, t, 52, .10)
 for n, t in (('fish1', 'E  魚を返す'), ('fish2', 'E  串を斜めに刺す'), ('flake', 'E  身をほぐす'), ('birdpinky', 'E 長押し  小指を出す'), ('wake', 'E  起こす'), ('peel', 'E 長押し  栗を剥く'), ('dawn', 'E 長押し  夜明けを待つ'), ('twin', 'E 長押し  手を取る'), ('send', 'E  アトリを送る'), ('grab', 'E  つかむ'), ('pullup', 'E 長押し  引く'), ('ride', 'E  背に乗る'), ('cup', 'E  湯呑みを置く'), ('runup', 'E  駆け上がる')): make('key_hyakki_' + n, t, 52, .10)
 for n, t in (('cover', '二人の間へ入り、刃を斬り返す'), ('sleeve', 'G で鏡影を残し、指が三本とも閉じたら F'), ('castle', '夜が明けると、城へ向かう。里の寄り道には、しばらく戻れない'), ('shields', '盾は正面の刃を弾く。横へ回るか、三度続けて斬る'), ('roofbows', '坂から、屋根へ上がる'), ('lunch', '影は右に、自分は正面に'), ('lunch2', '羽の舞う所が、千鳥の落ちる所'), ('inside', 'G で影を残し、振りに合わせて F。両腕の内側へ'), ('other', '同じ戻り方は読まれる。床に刺さった金棒へ'), ('third', '三打目までに G。入れ替わらずに、四打目を見送る'), ('shoulder', '四打目に合わせて F。空いた肩を斬る'), ('place', '決着の前に、G で影を残しておく'), ('first', '三つかわし、四つ目の振り抜きに F'), ('second', '桶の拍の、鳴らない最後を待ってから F'), ('strike', '自分の刀で斬る')): make('tip_hyakki_' + n, t, 52, .10, 600)
+# 第三章の第十二幕と第十三幕
+for n, t in (
+    ('home', '里の門へ帰る'), ('yukata', '浴衣を選ぶ'), ('cord', 'アトリの首に、赤い紐を結ぶ'), ('street', '屋台を回る。一休みするなら、広場裏の石垣へ'), ('pin', '髪飾りの店をのぞく'), ('clasp', '小さいほうの留め金を確かめる'), ('tryon', '鏡の前で、つけてみる'), ('wrap', '包みを、お守りと一緒にしまう'),
+    ('seat', '櫓の前で、見物席を探す'), ('dance', '太鼓に合わせて、右足を踏む'), ('anchorPond', '池の縁に、鏡影を残す'), ('apart', '池から、少し離れる'), ('flipPond', '池の縁へ、鏡転'), ('mochi', '味噌餅を、アトリと分ける'),
+    ('peek', '下の段をのぞく'), ('write', '三十五の横に、名前を書き添える'), ('mio', '広場の澪のところへ'), ('palms', '澪と、手を合わせる'), ('pole', '屋敷の裏の物干し竿へ'), ('turnmap', '地図を裏返す'), ('tile3', '門の前の、花の瓦へ'), ('crane', '千鳥のところへ'),
+    ('steps', '城の裏から、百段を上る'), ('moon', '上の宮の鏡の前へ'), ('wipe', '鏡の縁を拭く'), ('quell3', '三つ目の鏡を鎮める'), ('torii', '池の縁から、鳥居へ'), ('tie', '松に、手拭いを結ぶ'), ('anchorTop', '松のそばに、鏡影を残す'), ('down', '百段を下りて、澪のところへ'), ('flipTop', '鏡転で、松へ戻る'), ('untie', '手拭いを解く'), ('slope', '右の坂へ、踏み出す')): make('goal_hyakki_' + n, t, 52, .10)
+for n, t in (('yukata', 'E  山吹の浴衣を当てる'), ('cord', 'E 長押し  紐を結ぶ'), ('dango', 'E  団子を食べる'), ('soba', 'E  蕎麦を食べる'), ('goldfish', 'E  金魚をすくう'), ('wall', 'E  石垣で休む'), ('look', 'E  手に取る'), ('clasp', 'E 長押し  留め金を確かめる'), ('tryon', 'E  つけてみる'), ('wrap', 'E  しまう'), ('sit', 'E  座る'), ('stomp', 'E  右足を踏む'), ('mochi', 'E  大きいほうをやる'), ('peek', 'E  のぞく'), ('write', 'E 長押し  書き添える'), ('palms', 'E 長押し  手を合わせる'), ('towel', 'E  手拭いを取る'), ('turnmap', 'E  裏返す'), ('wipe', 'E 長押し  縁を拭く'), ('quell3', 'E 長押し  鏡を鎮める'), ('readmap', 'E  地図を見る'), ('tie', 'E  手拭いを結ぶ'), ('untie', 'E  手拭いを解く')): make('key_hyakki_' + n, t, 52, .10)
+for n, t in (('street', 'どこから回っても、寄らなくてもよい'), ('dance', '足もとに影が出る、静かな間に E。ずれても、輪はつづく'), ('pond', 'G で影を残し、少し離れて F。うまくいかなければ、縁へ戻って置き直せる'), ('apart2', '離れたら、F で縁へ戻る'), ('down', '影は、松のそばで待っている'), ('flipTop', 'F で、松のそばの鏡影と入れ替わる')): make('tip_hyakki_' + n, t, 52, .10, 600)
+make('fin3', '第三章「百鬼夜行」　了', 120, .18, 700)
+# 紅葉の帳面の、三十五の行。墨で書いた紙
+if not ONLY or any(o in 'hyakki_note' for o in ONLY):
+    f = ImageFont.truetype(FONT, 60); f.set_variation_by_axes([600]); im = Image.new('RGB', (640, 512), (236, 226, 200)); d = ImageDraw.Draw(im)
+    for i in range(6): d.line([(64 + i * 100, 24), (64 + i * 100, 488)], fill=(196, 150, 130), width=2)
+    [d.text((530, 60 + k * 50), c, font=f, fill=(40, 30, 32), anchor='mm') for k, c in enumerate('三十五　ほしがき')]
+    [d.text((430, 250 + k * 66), c, font=f, fill=(52, 36, 44), anchor='mm') for k, c in enumerate('ひわ')]
+    im.save(os.path.join(OUT, 'ui_hyakki_note.png')); print('hyakki_note', im.size)
+    im = Image.new('RGB', (288, 640), (226, 206, 168)); d = ImageDraw.Draw(im)   # 金魚屋の札
+    [d.text((190 - i * 96, 76 + i * 60 + k * 88), c, font=f.font_variant(size=72), fill=(40, 24, 24), anchor='mm') for i, t in enumerate(('龍のお方は', 'お断り')) for k, c in enumerate(t)]
+    im.save(os.path.join(OUT, 'ui_hyakki_nodragon.png')); print('hyakki_nodragon', im.size)

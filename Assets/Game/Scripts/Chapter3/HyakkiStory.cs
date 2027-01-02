@@ -7,13 +7,13 @@ using UnityEngine;
 /// 第三章「百鬼夜行」の物語の進行。第一幕・第二幕の流れは Pass / White / Letters / Village、第三幕から第八幕までは Raid / Market / Plain / Bamboo / Mine / Gorge、
 /// 第九幕から第十一幕までは Return / Assault / Keep / King、構図は Stage と Shots、道具は Tools と War、始まりの姿は Later(第三幕から)と Siege(第九幕から)に分けてある。
 /// 幕の始まりがそのままチェックポイントで、倒れたときも、次に遊ぶときも、その幕の初めの姿(World)を作り直してから始める。
-/// 次の段階は、Maku の Edge の前に幕を足し、Siege の対応(Onward9・Opening9・Scenery9)を書けば続けられる。
+/// 第十二幕と第十三幕は Festival / Street / Parting / Upper、その始まりの姿は Fest。次の章は End から続ける(Upper の After)。
 /// </summary>
 [DefaultExecutionOrder(105)]
 public partial class HyakkiStory : StoryStage
 {
     /// <summary>
-    /// 幕。名前は保存の印に使うので、変えない。Free は夕方の里(屋敷へ夕餉に向かう)、Edge は、いま作ってある所の終わり
+    /// 幕。名前は保存の印に使うので、変えない。Free は夕方の里(屋敷へ夕餉に向かう)、End は、章を終えたあと
     /// </summary>
     public enum Maku
     {
@@ -28,7 +28,10 @@ public partial class HyakkiStory : StoryStage
         Rematch, Mud, Pretend, Hearth, Eve, Fan,                  // 第九幕 03-32〜03-35
         Courier, Vanguard, Lunch, Dragon, Keep1, Keep2, Keep3,    // 第十幕 03-36〜03-40
         Table, Club, Fists, Beat,                                 // 第十一幕 03-41〜03-45
-        Edge                                                      // いま作ってある所の終わり。次の段階は、ここへつなぐ
+        Edge,                                                     // 前の段階の終わりだった所。Camp と同じで、いまは通らない。番号は保存の目印に使うので、幕は後ろへ足す
+        Home, Offday, Street, Wall, Pin, Dance, Hill,             // 第十二幕 03-46〜03-52
+        Mats, Fee, Crane, Upper, Steps,                           // 第十三幕 03-53〜03-56
+        End                                                       // 章を終えたあと。次の章は、ここへつなぐ
     }
     /// <summary>第三幕からの人物。名前は台本と同じ</summary>
     [Serializable] public class Role { public string name; public PuppetActor who; }
@@ -186,9 +189,11 @@ public partial class HyakkiStory : StoryStage
     static Maku Saved()
     {
         if (Save == null) return Maku.Stairs;
-        for (var a = Maku.Edge; a > Maku.Stairs; a--) if (Save.HasFlag(Flag + a)) return a == Maku.Camp ? Maku.Rematch : a;   // 前の段階の終わりまで進めてあれば、そのつづきから
+        for (var a = Maku.End; a > Maku.Stairs; a--) if (Save.HasFlag(Flag + a)) return After3(a);   // 前の段階の終わりまで進めてあれば、そのつづきから
         return Maku.Stairs;
     }
+    /// <summary>前の段階の終わりだった所は、そのつづきの幕へ読み替える</summary>
+    static Maku After3(Maku a) => a switch { Maku.Camp => Maku.Rematch, Maku.Edge => Maku.Home, _ => a };
 
     /// <summary>起動画面から: 第三章を初めからやり直す</summary>
     public void Restart()
@@ -238,11 +243,11 @@ public partial class HyakkiStory : StoryStage
                 Maku.Slide => Slide(), Maku.Brawl => Brawl(), Maku.Broker => Broker(), Maku.Gate => Gate(), Maku.Drum => Drum(), Maku.Free => Free(),
                 _ => Onward3(Now),
             };
-            if (Now is Maku.Camp or Maku.Edge) yield break;
+            if (Now is Maku.Camp or Maku.Edge or Maku.End) yield break;
             Break3();
             Save?.CommitWar();
             Disband();
-            Now = Now == Maku.Tiles ? Maku.Rematch : Now + 1;
+            Now = After3(Now + 1);
             if (Now > Maku.Free) yield return Turn3(Now);
         }
     }
@@ -275,7 +280,7 @@ public partial class HyakkiStory : StoryStage
     void World(Maku a)
     {
         foreach (var p in props) { var h = homes[p.name]; p.at.SetPositionAndRotation(h.position, h.rotation); p.at.gameObject.SetActive(p.always); }
-        foreach (var x in Everyone()) { x.Gaze = null; x.Mood = 0; x.Grounded = true; x.transform.localScale = Vector3.one; if (x is PuppetActor q && upended.Contains(q)) Invert(q, false); x.Show(false); }
+        foreach (var x in Everyone()) { x.Gaze = null; x.Mood = 0; x.Grounded = true; x.transform.localScale = Vector3.one; if (x is PuppetActor s) { s.Ledge = null; s.Swing = Vector2.zero; } if (x is PuppetActor q && upended.Contains(q)) Invert(q, false); x.Show(false); }
         foreach (var r in roles) { r.who.curious = true; r.who.gap = 1.7f; r.who.Armed = false; r.who.body.transform.localScale = Vector3.one * r.who.tall; }
         foreach (var f in allies) f.actor.Armed = false;
         mio.Armed = true;
@@ -303,6 +308,7 @@ public partial class HyakkiStory : StoryStage
         Water(0);
         People(a);
         chapter.Night = Dusk(a);
+        chapter.Starry = a is >= Maku.Street and <= Maku.Hill ? Mathf.Max(.92f, Dusk(a)) : 0;   // 祭りの夜だけは、空の色も夜にする
         var (at, to) = Entry(a);
         Put(at, to);
         if (a > Maku.Free) Scenery(a);
@@ -333,7 +339,7 @@ public partial class HyakkiStory : StoryStage
     {
         foreach (var p in posts)
         {
-            if (a < p.from || a > p.until || a is >= Maku.Supper and <= Maku.Castle or Maku.Hearth or >= Maku.Fan and < Maku.Edge) continue;   // 夜は、みな家の中。城へ向かう日は、里の様子を見せない
+            if (a < p.from || a > p.until && p.until != Maku.Edge || a is >= Maku.Supper and <= Maku.Castle or Maku.Hearth or >= Maku.Fan and < Maku.Edge or Maku.Home or Maku.Offday or Maku.Dance or Maku.Mats) continue;   // 夜は、みな家の中。城へ向かう日は、里の様子を見せない
             p.who.Place(p.at, p.toward);
             if (p.doing != "") p.who.Play(p.doing, 0);
             if (p.hook) p.hook.transform.position = p.who.transform.position;

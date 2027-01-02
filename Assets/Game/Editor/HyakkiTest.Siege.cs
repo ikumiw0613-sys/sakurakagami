@@ -80,7 +80,7 @@ public static partial class HyakkiTest
         {
             second = when; int m0 = k.Missed, r = o.Retries; yield return Do(Acting(() => k.Missed > m0 && !k.Rewind, 120)); Check($"一拍({name})は、倒れずに構えへ戻る", k.Missed == m0 + 1 && o.Now == Maku.Beat && o.Retries == r && !p.Combat.Health.Dead && p.Combat.Mirror.Count == 1, $"しくじり {k.Missed} 体力 {p.Combat.Health.Current:F0}"); Check("影の働きが、元に戻っている", o.will.enabled);
         }
-        second = 1.8f; yield return Do(Acting(() => false, 200)); yield return 10; var row = Wars.Find("ch3.act.Beat"); Check("一拍が合えば、自分の刃で決着する", o.Now == Maku.Edge && row != null && row.officers == 1 && row.OfficersSelf == 1, $"{o.Now} 幹部 {row?.officers} 本人 {row?.OfficersSelf}"); Check("決着の印が残る", Flagged("foe.ch3_rasetsu"));
-        yield return Do(Until(() => !Busy && !p.Controls.Muted, 30)); Check("終わったあとの里を歩ける", o.Now == Maku.Edge && !Busy && p.Motor.OnGround && o.atori.gameObject.activeSelf, $"{P}"); Snap("edge");
+        second = 1.8f; yield return Do(Acting(() => false, 200)); yield return 10; var row = Wars.Find("ch3.act.Beat"); Check("一拍が合えば、自分の刃で決着する", o.Now == Maku.Home && row != null && row.officers == 1 && row.OfficersSelf == 1, $"{o.Now} 幹部 {row?.officers} 本人 {row?.OfficersSelf}"); Check("決着の印が残る", Flagged("foe.ch3_rasetsu"));
+        yield return Do(Acting(() => false, 200)); Check("決着のあと、城の台所から次の幕へ続く", o.Now == Maku.Offday && p.Motor.OnGround, $"{o.Now} {P}"); Snap("home");
     }
 }

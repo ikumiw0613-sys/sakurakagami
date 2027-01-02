@@ -2,13 +2,13 @@ using System.Collections;
 using UnityEngine;
 using Map = HyakkiMap;
 
-// 第九幕から第十一幕までの、幕の対応と始まりの姿。Later と同じ役目で、次の段階の幕も、ここの五つ(Onward9・Opening9・Dusk9・Scenery9・Quiet9)に足す
+// 第九幕から第十一幕までの、幕の対応と始まりの姿。Later と同じ役目で、第十二幕からは Fest へ渡す
 public partial class HyakkiStory
 {
     [Header("第九幕から")] public RasetsuBoss king;
     [Tooltip("澪の龍の姿")] public LongBody dragon;
 
-    IEnumerator Onward9(Maku a) => a switch
+    IEnumerator Onward9(Maku a) => a > Maku.Edge ? Onward12(a) : a switch
     {
         Maku.Rematch => Rematch(), Maku.Mud => Mud(), Maku.Pretend => Pretend(), Maku.Hearth => Hearth(), Maku.Eve => Eve(), Maku.Fan => Fan(),
         Maku.Courier => Courier(), Maku.Vanguard => Vanguard(), Maku.Lunch => Lunch(), Maku.Dragon => Ride(),
@@ -17,14 +17,14 @@ public partial class HyakkiStory
     };
 
     /// <summary>時刻。戦いの日は、朝から夕方へ、少しずつ傾く</summary>
-    static float Dusk9(Maku a) => a switch { Maku.Pretend => .15f, Maku.Hearth or Maku.Eve => .9f, Maku.Fan => .4f, Maku.Courier => .1f, Maku.Keep2 => .06f, Maku.Keep3 => .12f, Maku.Table => .16f, >= Maku.Club and <= Maku.Beat => .2f, Maku.Edge => .5f, _ => 0 };
+    static float Dusk9(Maku a) => a > Maku.Edge ? Dusk12(a) : a switch { Maku.Pretend => .15f, Maku.Hearth or Maku.Eve => .9f, Maku.Fan => .4f, Maku.Courier => .1f, Maku.Keep2 => .06f, Maku.Keep3 => .12f, Maku.Table => .16f, >= Maku.Club and <= Maku.Beat => .2f, Maku.Edge => .5f, _ => 0 };
 
     static readonly Vector3 Out = new Vector3(-9, 0, 5);   // 門の内側の、子供たちが遊ぶ所
     static Vector3 Floor(int n, float x, float z) => Map.Keep[n] + new Vector3(x, 0, z);
     static Vector3 Top(float x, float z) => Map.Top5 + new Vector3(x, 0, z);
     static Vector3 OnBridge(float x, float z = 0) => new Vector3(x, 18.5f, 130 + z);
 
-    (Vector3, Vector3) Opening9(Maku a) => a switch
+    (Vector3, Vector3) Opening9(Maku a) => a > Maku.Edge ? Opening12(a) : a switch
     {
         Maku.Rematch => (Map.Field + new Vector3(8, 0, -3), Map.Field),
         Maku.Mud => (Map.Field + new Vector3(1.5f, 0, -.6f), Map.Field + new Vector3(-4, 0, 1)),
@@ -49,11 +49,12 @@ public partial class HyakkiStory
 
     void Scenery9(Maku a)
     {
-        chapter.Indoor = Inside9(a) ? 1 : a == Maku.Table ? .6f : 0;
+        chapter.Indoor = Inside9(a) || a is Maku.Home or Maku.Offday or Maku.Mats ? 1 : a == Maku.Table ? .6f : 0;
         atori.gameObject.SetActive(!Alone(a));
         foreach (var n in new[] { "座敷", "寝間", "城の間", "回想", "囲炉裏", "天守一", "天守二", "天守三", "最上階", "天守の屋根" }) Hide(n);
         foreach (Transform c in T("床板")) c.gameObject.SetActive(true);
         dragon.gameObject.SetActive(false);
+        if (a > Maku.Edge) { Scenery12(a); return; }
         var gate = Map.Gate + Out;
         switch (a)
         {
@@ -133,6 +134,7 @@ public partial class HyakkiStory
     void Quiet9()
     {
         mio.gap = 1.7f;
+        Quiet12();
         foreach (var r in roles) r.who.Storky = false;
         will.enabled = true;
         executioner.winds = firstWinds ??= executioner.winds;

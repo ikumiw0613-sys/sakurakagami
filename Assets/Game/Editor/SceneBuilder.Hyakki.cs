@@ -19,7 +19,7 @@ public static partial class SceneBuilder
     {
         AssetDatabase.Refresh(); WakeModels(); Random.InitState(33); Textures(); Materials(); VillageMaterials(); HyakkiMaterials();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); root = new GameObject("百鬼夜行").transform; var world = new GameObject("World").AddComponent<SakuraWorld>();
-        HyakkiGround(Node("地形").transform); Physics.SyncTransforms(); HyakkiRiver(root); Town(out var roofless); Physics.SyncTransforms(); HyakkiSolids(); var scat = HyakkiPlants();
+        HyakkiGround(Node("地形").transform); Physics.SyncTransforms(); HyakkiRiver(root); Town(out var roofless); Physics.SyncTransforms(); HyakkiSolids(); FestLand(); Physics.SyncTransforms(); var scat = HyakkiPlants();
 
         // ---- 光と空: 秋の、少し傾いた日 ----
         var toSun = new Vector3(-.52f, .56f, -.64f).normalized; var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(-toSun); sun.color = C(1f, .88f, .70f); sun.intensity = 1.55f; sun.shadows = LightShadows.Soft; sun.shadowStrength = .80f;
@@ -111,7 +111,19 @@ public static partial class SceneBuilder
     [MenuItem(Jumps + "第十一幕 王の膳(03-41)")] static void Play28() => PlayFrom("Table");
     [MenuItem(Jumps + "第十一幕 羅刹(03-43)")] static void Play29() => PlayFrom("Club");
     [MenuItem(Jumps + "第十一幕 一拍(03-44)")] static void Play30() => PlayFrom("Beat");
-    [MenuItem(Jumps + "第十一幕のあと")] static void Play31() => PlayFrom("Edge");
+    [MenuItem(Jumps + "第十一幕のあと(確認用)")] static void Play31() => PlayFrom("Edge");
+    [MenuItem(Jumps + "第十二幕 お帰り(03-46)")] static void Play32() => PlayFrom("Home");
+    [MenuItem(Jumps + "第十二幕 非番(03-47)")] static void Play33() => PlayFrom("Offday");
+    [MenuItem(Jumps + "第十二幕 紅葉祭り(03-48)")] static void Play34() => PlayFrom("Street");
+    [MenuItem(Jumps + "第十二幕 髪飾りの店(03-50)")] static void Play35() => PlayFrom("Pin");
+    [MenuItem(Jumps + "第十二幕 帰り太鼓(03-51)")] static void Play36() => PlayFrom("Dance");
+    [MenuItem(Jumps + "第十二幕 丘の上(03-52)")] static void Play37() => PlayFrom("Hill");
+    [MenuItem(Jumps + "第十三幕 紅葉の部屋(03-53)")] static void Play38() => PlayFrom("Mats");
+    [MenuItem(Jumps + "第十三幕 お代(03-54)")] static void Play39() => PlayFrom("Fee");
+    [MenuItem(Jumps + "第十三幕 金の鶴(03-55)")] static void Play40() => PlayFrom("Crane");
+    [MenuItem(Jumps + "第十三幕 上の宮(03-56)")] static void Play41() => PlayFrom("Upper");
+    [MenuItem(Jumps + "第十三幕 百段(03-56)")] static void Play42() => PlayFrom("Steps");
+    [MenuItem(Jumps + "章を終えたあと")] static void Play43() => PlayFrom("End");
     static void PlayFrom(string act)
     {
         if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

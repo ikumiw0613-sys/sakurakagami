@@ -18,7 +18,7 @@ public partial class HyakkiStory
         var eye = a.Eye;
         if (a == chidori && T("吊り枝").gameObject.activeSelf) eye = a.transform.position + Vector3.up * (HungUp - a.eye);   // 逆さに吊られている
         if (upended.Contains(a)) eye = a.transform.position + Vector3.up * .28f * a.eye;
-        if (a is PuppetActor { State: PlayerAnimation.Sit } p) eye.y -= PlayerAnimation.SitDrop * p.tall;
+        if (a is PuppetActor p) eye.y -= p.Drop;
         return (eye, a.Forward, a == sangoku ? 1.7f : a is PuppetActor { tall: > 1.3f } big ? big.tall * 1.05f : 1);
     }
 
@@ -165,6 +165,7 @@ public partial class HyakkiStory
 
     public override void Act(Story.Line line, bool speaking)
     {
+        Act12(line);
         if (speaking && Speaker(line.who) is { } s && s.Shown) s.Speak();
         // 手に持つ小物は、それを見せる構図のときだけ出す。ほかの人の顔にかからないように
         foreach (var n in new[] { "名札", "手形" }) T(n).localScale = line.view == "@" + n ? Vector3.one : Vector3.zero;

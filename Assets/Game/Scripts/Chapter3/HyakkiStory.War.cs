@@ -44,7 +44,7 @@ public partial class HyakkiStory
     }
     IEnumerable<Boss> Bosses() { yield return snake; yield return spider; yield return ox; yield return crow; yield return king; }
 
-    void Wipe() { if (Save == null) return; Save.Wars.Clear(); Save.ClearFlags(Flag); Save.Save(); }
+    void Wipe() { if (Save == null) return; Save.Wars.Clear(); Save.ClearFlags(Flag); Save.ClearFlags(Fest); Save.Save(); }
 
     /// <summary>幕の終わり・やり直しで、戦いを片づける</summary>
     void Disband()
@@ -192,7 +192,7 @@ public partial class HyakkiStory
     {
         foreach (var c in camps)
         {
-            bool there = Now >= c.from && !Taken(c);
+            bool there = Now >= c.from && Now <= Maku.Edge && !Taken(c);   // 城の戦いが終われば、旗は下りる
             if (c.flag.gameObject.activeSelf != there && raid3 != c) c.flag.gameObject.SetActive(there);
             if (there && raid3 == null && Roaming && Far(P, c.flag.position) < 17 && Mathf.Abs(P.y - c.flag.position.y) < 8) { raid3 = c; main3 = Save?.Wars.Open; storm = Side(Storm(c)); }
         }

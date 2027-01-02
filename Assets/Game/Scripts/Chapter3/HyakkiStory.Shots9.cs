@@ -39,6 +39,6 @@ public partial class HyakkiStory
                 return (k.Hand + k.Forward * 1.1f + Vector3.Cross(up, k.Forward) * .55f + up * .1f, Vector3.Lerp(k.Hand, k.Eye, .4f), 48);
             }
         }
-        return null;
+        return Shots12(n, slow);
     }
 }

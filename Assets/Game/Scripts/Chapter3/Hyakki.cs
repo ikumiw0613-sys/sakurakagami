@@ -215,6 +215,12 @@ public class Hyakki : MonoBehaviour
     // ---- 夜 ----
     /// <summary>夜の深さ。0 は昼、1 は夜更け。幕の初めに物語が決める</summary>
     public float Night { get; set; }
+    /// <summary>空の色と、山や地面の照り返しまで夜にする深さ。Night だけでは、空は昼の色のまま星が出る(祭りより前の幕はそのまま)</summary>
+    public float Starry { get; set; }
+    float starry, painted;
+    static readonly string[] SkyTints = { "_Top", "_Mid", "_Low", "_Glow", "_CloudLit", "_CloudDark" };
+    static readonly Color[] NightTints = { new Color(.018f, .05f, .18f), new Color(.04f, .11f, .32f), new Color(.14f, .22f, .44f), new Color(.24f, .20f, .30f), new Color(.30f, .38f, .62f), new Color(.07f, .12f, .28f) };
+    Color[] dayTints;
     /// <summary>屋根の下か。行灯の色に寄せ、霧を消す</summary>
     public float Indoor { get; set; }
     float night, indoor, light = 1.5f;
@@ -224,12 +230,14 @@ public class Hyakki : MonoBehaviour
 
     void Darken(float sun, bool now)
     {
-        if (!sky) { sky = RenderSettings.skybox = new Material(RenderSettings.skybox); day = world.moon.color; }   // 元のマテリアルは書き換えない
+        if (!sky) { sky = RenderSettings.skybox = new Material(RenderSettings.skybox); day = world.moon.color; dayTints = System.Array.ConvertAll(SkyTints, t => sky.GetColor(t)); }   // 元のマテリアルは書き換えない
         light = now ? sun : Mathf.Lerp(light, sun, 1 - Mathf.Exp(-1.2f * Time.deltaTime));
         bool cut = now || hud.Fade > .9f;   // 暗転のあいだに、時刻を切り替える
         night = cut ? Night : Mathf.MoveTowards(night, Night, Time.deltaTime * .25f);
         indoor = cut ? Indoor : Mathf.MoveTowards(indoor, Indoor, Time.deltaTime);
-        if (night <= 0 && indoor <= 0) { world.Place = shown; world.moon.intensity = light; world.moon.color = day; sky.SetFloat("_Night", 0); return; }
+        starry = cut ? Starry : Mathf.MoveTowards(starry, Starry, Time.deltaTime * .25f);
+        if (starry != painted) { painted = starry; for (int i = 0; i < SkyTints.Length; i++) sky.SetColor(SkyTints[i], Color.Lerp(dayTints[i], NightTints[i], starry)); }
+        if (night <= 0 && indoor <= 0 && starry <= 0) { world.Place = shown; world.moon.intensity = light; world.moon.color = day; sky.SetFloat("_Night", 0); return; }
         float n = night;
         Color C(Color a, Color dark, Color lamp) => Color.Lerp(Color.Lerp(a, dark, n), lamp, indoor * .8f);
         seen.fogAway = C(shown.fogAway, new Color(.05f, .08f, .19f), new Color(.20f, .15f, .12f));
@@ -244,7 +252,16 @@ public class Hyakki : MonoBehaviour
         world.Place = seen;
         world.moon.color = Color.Lerp(day, new Color(.72f, .80f, 1), n);
         world.moon.intensity = Mathf.Lerp(Mathf.Lerp(light, .62f, n), .75f, indoor);
-        sky.SetFloat("_Night", n);
+        sky.SetFloat("_Night", Mathf.Max(n, starry));
+        if (starry <= 0) return;
+        // 遠い山は夜空に沈め、人と道は、月と空の青で見えるだけ残す
+        float s = starry * (1 - indoor);
+        seen.fogAway = Color.Lerp(seen.fogAway, new Color(.05f, .09f, .22f), s);
+        seen.fogToward = Color.Lerp(seen.fogToward, new Color(.12f, .17f, .34f), s);
+        seen.sky = Color.Lerp(seen.sky, new Color(.25f, .31f, .52f), s);
+        seen.ground = Color.Lerp(seen.ground, new Color(.16f, .15f, .22f), s);
+        seen.fill = Color.Lerp(seen.fill, new Color(.09f, .09f, .13f), s);
+        world.moon.intensity = Mathf.Lerp(world.moon.intensity, .62f, s);
     }
     SakuraWorld.Mood shown;
     void Clear() { mood.fogAway = mood.fogToward = mood.sky = mood.ground = mood.fill = mood.sun = mood.fire = Color.clear; mood.density = mood.low = mood.height = mood.start = mood.people = 0; }

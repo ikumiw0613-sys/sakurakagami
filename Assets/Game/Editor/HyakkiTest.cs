@@ -1,5 +1,6 @@
 // 第三章の自動テスト: bash Tools/unity.sh HyakkiTest.Run -parts tale,walk,save,retry,stairs,fight,miss,link,views [-snap]
 //   tale … 03-01〜03-31 を初めから通す(tale_Cliff なら、その幕だけ)  walk … すべての道と橋を歩く  save … 途中の保存と再開
+//   fest … 祭りの寄り道の順番、もらった物、池と百段の鏡影、章の終わりの保存
 //   retry … 倒れたときのやり直し  stairs … 石段へ、歩いて・鏡影を失って・鏡転で戻る  fight … 勝てない立ち合いを、受け続け・避け続け・触れない の3通り  miss … 橇と太鼓のしくじり  link … 第二章の終わりからの移動  views … 各地の眺めを撮る
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.SceneManagement;
 using Map = HyakkiMap; using Maku = HyakkiStory.Maku;
@@ -41,7 +42,7 @@ public static partial class HyakkiTest
         {
             Debug.Log("SAKURA --- " + parts[i]); pump = false; o = null; HyakkiStory.Silent = parts[i] is "walk" or "views"; if (i > 0) { if (GameProgress.I) GameProgress.I.State.ClearFlags("ch3.act."); p = null; SceneManager.LoadScene(parts[i] == "link" ? "Suikyo" : "Hyakki"); yield return 30; }
             if (parts[i] == "link") { yield return Do(Link()); continue; }
-            Find(); yield return 20; yield return Do(parts[i] switch { "walk" => Roads(), "views" => Views(), "save" => Save(), "retry" => Retry(), "stairs" => Return(), "fight" => Fight(), "miss" => Miss(), "each" => Each(), "ledger" => Ledger(), "record" => Record(), "camp" => Camps3(), "crowd" => Crowd(), "bank" => Bank(),"hurry" => Hurry(), "corner" => Corner(), "words" => Words(), "siege" => Siege9(), "king" => King9(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
+            Find(); yield return 20; yield return Do(parts[i] switch { "walk" => Roads(), "views" => Views(), "save" => Save(), "retry" => Retry(), "stairs" => Return(), "fight" => Fight(), "miss" => Miss(), "each" => Each(), "ledger" => Ledger(), "record" => Record(), "camp" => Camps3(), "crowd" => Crowd(), "bank" => Bank(),"hurry" => Hurry(), "corner" => Corner(), "words" => Words(), "siege" => Siege9(), "king" => King9(), "fest" => Fest12(), var t when t.StartsWith("tale") => Tale(t.Substring(4).TrimStart('_')), _ => throw new Exception(parts[i]) });
         }
     }
     static void Find() { p = UnityEngine.Object.FindFirstObjectByType<PlayerController>(); ch = UnityEngine.Object.FindFirstObjectByType<Hyakki>(); o = UnityEngine.Object.FindFirstObjectByType<HyakkiStory>(); p.Controls.scripted = true; }
@@ -109,14 +110,16 @@ public static partial class HyakkiTest
         Check(miss ? "しくじっても、実演で先へ進む" : "拍を打てる", o.Beat == (miss ? "実演" : "合奏") || !miss && o.Beat == "右手", $"{o.Beat} {hits}打");
     }
 
-    /// <summary>次に来る幕。前の段階の終わり(Camp)は、いまは通らない</summary>
-    static Maku After(Maku a) => a == Maku.Tiles ? Maku.Rematch : a + 1;
+    /// <summary>次に来る幕。前の段階の終わり(Camp・Edge)は、いまは通らない</summary>
+    static Maku After(Maku a) => Resumed(a + 1);
+    /// <summary>その幕の保存を読み直したとき、始まる幕</summary>
+    static Maku Resumed(Maku a) => a switch { Maku.Camp => Maku.Rematch, Maku.Edge => Maku.Home, _ => a };
     static IEnumerator<int> Tale(string act)
     {
         pump = true; shots = 0; heard.Clear(); var from = act == "" ? Maku.Stairs : (Maku)Enum.Parse(typeof(Maku), act); int more = act == "" ? 99 : int.Parse(Arg("-through", "1")); if (act != "") { o.Jump(act); yield return 5; }
-        for (var a = from; a < Maku.Edge && more-- > 0; a = After(a)) { float t = clock; Check($"{a} が始まる", o.Now == a); int r = o.Retries; yield return Do(Play(a)); Release(); yield return Do(Until(() => o.Now != a, a < Maku.Free ? 150 : 1)); Check($"{a} が終わる", o.Now == After(a) && o.Retries <= r + (a < Maku.Free ? 0 : 1), $"{clock - t:F1}秒{(a < Maku.Free ? "" : $" 最低体力 {lowest:F0} 倒れた {o.Retries - r}")}"); if (o.Now != After(a)) yield break; yield return 2; }
+        for (var a = from; a < Maku.End && more-- > 0; a = After(a)) { float t = clock; Check($"{a} が始まる", o.Now == a); int r = o.Retries; yield return Do(Play(a)); Release(); yield return Do(Until(() => o.Now != a, a < Maku.Free ? 150 : 1)); Check($"{a} が終わる", o.Now == After(a) && o.Retries <= r + (a < Maku.Free ? 0 : 1), $"{clock - t:F1}秒{(a < Maku.Free ? "" : $" 最低体力 {lowest:F0} 倒れた {o.Retries - r}")}"); if (o.Now != After(a)) yield break; yield return 2; }
         if (act == "") { var lines = o.story.script.lines; var missing = lines.Select(l => l.scene).Distinct().Where(s => !lines.Where(l => l.scene == s).Select((l, i) => s + i).All(heard.Contains)).ToArray(); Debug.Log("SAKURA 会話としては出なかった場面(下りながらの掛け合いなど、歩きながら出る字幕を含む): " + string.Join(",", missing)); }
-        if (o.Now is Maku.Camp or Maku.Edge) { yield return Do(Until(() => !o.Busy && o.Goal == "free", 60)); yield return 30; Check("終わったあとも歩ける", !p.Controls.Muted && !o.Busy); Snap("free"); int g = o.Greetings; var post = o.posts[0]; yield return Do(Walk(new[] { post.at }, 1.6f)); yield return 4; for (int i = 0; i < 20; i++) { p.Controls.script.finish = i == 4; yield return 1; } Check("里の者に話しかけられる", o.Greetings == g + 1, why); Snap("villager"); yield return 60; }
+        if (o.Now is Maku.Camp or Maku.Edge or Maku.End) { bool end = o.Now == Maku.End; yield return Do(Until(() => !o.Busy && o.Goal == "free", 60)); yield return 30; Check("終わったあとも歩ける", !p.Controls.Muted && !o.Busy); Snap("free"); int g = o.Greetings; var post = o.posts[0]; if (end) { yield return Do(Walk(new[] { Map.UpTop, Map.UpB, Map.UpA, Map.UpFoot }, 1.6f)); Check("終わったあと、百段を下りて戻れる", walked, why); yield return Do(Go(post.at + (Map.Plaza - post.at).normalized * 4)); }   /* 上の宮から里までは遠いので、石段の下からは移して確かめる */ yield return Do(Walk(new[] { post.at }, 1.6f)); yield return 4; for (int i = 0; i < 20; i++) { p.Controls.script.finish = i == 4; yield return 1; } Check("里の者に話しかけられる", o.Greetings == g + 1, why); Snap("villager"); yield return 60; }
     }
 
     // ---- 立ち合い・やり直し・保存・つながり ----
@@ -169,13 +172,13 @@ public static partial class HyakkiTest
     static IEnumerator<int> Miss() { pump = true; o.Jump("Slide"); yield return 10; yield return Do(Slide(true)); yield return Do(Until(() => o.sled.Now == SledRun.Step.Ride, 20)); yield return Do(Slide()); yield return Do(Until(() => o.Now == Maku.Brawl, 30)); Check("二度目で斬って進む", o.Now == Maku.Brawl); o.Jump("Drum"); yield return 10; yield return Do(Drum(true)); yield return Do(Until(() => o.Now == Maku.Free, 120)); Check("太鼓をしくじっても終わりまで進む", o.Now == Maku.Free); }
     static IEnumerator<int> Save()
     {
-        pump = true; Check("保存なしなら、初めから", o.Now == Maku.Stairs); foreach (var a in Arg("-acts", "Tea,Letters,Gate,Free,Supper,Raid,Market,Serpent,Spider,Ox,Crow,Rematch,Mud,Eve,Courier,Lunch,Keep2,Table,Club,Fists,Beat,Edge").Split(',').Select(n => (Maku)Enum.Parse(typeof(Maku), n)))
+        pump = true; Check("保存なしなら、初めから", o.Now == Maku.Stairs); foreach (var a in Arg("-acts", "Tea,Letters,Gate,Free,Supper,Raid,Market,Serpent,Spider,Ox,Crow,Rematch,Mud,Eve,Courier,Lunch,Keep2,Table,Club,Fists,Beat,Edge,Home,Offday,Street,Wall,Pin,Dance,Hill,Mats,Fee,Crane,Upper,Steps,End").Split(',').Select(n => (Maku)Enum.Parse(typeof(Maku), n)))
         {
             o.Jump(a.ToString()); yield return 30; Check($"{a} の始まりが保存される", GameProgress.I.State.HasFlag("ch3.act." + a)); var json = GameProgress.I.State.Export().ToJson(); Check("保存データに書き出される", json.Contains("ch3.act." + a), json.Length + "字");
             // バッチでは保存先がメモリだけなので、書き出した文字を、次のシーンの Awake のあと(Start の前)に読み込ませる
             void Restore(Scene s, LoadSceneMode m) { var store = new MemoryStore(); store.Save(json); GameProgress.I.Bind(GameProgress.I.Fresh(store), load: true); }
             pump = false; o = null; SceneManager.sceneLoaded += Restore; SceneManager.LoadScene("Hyakki"); yield return 30; SceneManager.sceneLoaded -= Restore; Find(); yield return 20; pump = true;
-            Check($"読み直すと {a} から", o.Now == a, $"{P}"); Check("立つ所も、その幕の初め", ch.Rescues == 0 && p.Motor.OnGround);
+            Check($"{a} の保存を読み直すと {Resumed(a)} から", o.Now == Resumed(a), $"{o.Now} {P}"); Check("立つ所も、その幕の初め", ch.Rescues == 0 && p.Motor.OnGround);
         }
     }
     static IEnumerator<int> Link()

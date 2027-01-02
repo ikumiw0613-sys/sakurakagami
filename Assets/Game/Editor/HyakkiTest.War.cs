@@ -192,9 +192,9 @@ public static partial class HyakkiTest
     /// <summary>会話を長押しで飛ばし、演出も飛ばして、最後まで行けるか</summary>
     static IEnumerator<int> Hurry()
     {
-        pump = false; foreach (var a in Arg("-acts", "Supper,Castle,Chores,Reply,Wings,Rematch,Mud,Pretend,Hearth,Eve,Fan,Courier,Lunch,Dragon,Keep3,Table,Fists,Beat").Split(',').Select(n => (Maku)Enum.Parse(typeof(Maku), n)))
+        pump = false; foreach (var a in Arg("-acts", "Supper,Castle,Chores,Reply,Wings,Rematch,Mud,Pretend,Hearth,Eve,Fan,Courier,Lunch,Dragon,Keep3,Table,Fists,Beat,Home,Offday,Street,Wall,Pin,Dance,Hill,Mats,Fee,Crane,Upper,Steps").Split(',').Select(n => (Maku)Enum.Parse(typeof(Maku), n)))
         {
-            o.Jump(a.ToString()); yield return 5; float t = clock; while (o.Now == a && clock - t < 200) { tick++; Release(); p.Controls.script.finish = false; if (o.story.Talking) o.story.PressSkip = true; else if (o.Filming) o.PressSkip = true; Act(); yield return 1; } Release(); Check($"{a} を、飛ばしながら終えられる", o.Now == a + 1, $"{clock - t:F0}秒"); yield return 60; Check("飛ばしたあとも操作できる", o.Busy || !p.Controls.Muted);
+            o.Jump(a.ToString()); yield return 5; float t = clock; while (o.Now == a && clock - t < 200) { tick++; Release(); p.Controls.script.finish = false; if (o.story.Talking) o.story.PressSkip = true; else if (o.Filming) o.PressSkip = true; Act(); yield return 1; } Release(); Check($"{a} を、飛ばしながら終えられる", o.Now == After(a), $"{clock - t:F0}秒"); yield return 60; Check("飛ばしたあとも操作できる", o.Busy || !p.Controls.Muted);
         }
     }
 
